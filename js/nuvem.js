@@ -230,12 +230,9 @@
     inicio.innerHTML = `
       <div class="nv-pg-cab"><div><small class="nv-trilha">AVELL FORMS</small><h1>INÍCIO</h1></div></div>
       <div class="nv-kpis" id="nvKpis"></div>
-      <h2 class="nv-sec">INDICADORES</h2>
+      <h2 class="nv-sec">INDICADORES <small>TODOS OS TICKETS DA EQUIPE · SEM NOMES</small></h2>
+      <div class="nv-bloco nv-lmes"><div class="nv-lmes-cab"><div><h3 class="nv-h3">ABERTOS NO MÊS</h3><small class="nv-sub2" id="nvMesRot"></small></div><b id="nvMesTot"></b></div><div id="nvGrafMes"></div></div>
       <div class="nv-ind" id="nvInd"></div>
-      <div class="nv-graf">
-        <div class="nv-bloco"><h3 class="nv-h3">ABERTOS POR SEMANA</h3><small class="nv-sub2">ÚLTIMAS 8 SEMANAS</small><div class="nv-barras" id="nvGrafSem"></div></div>
-        <div class="nv-bloco"><h3 class="nv-h3">POR TIPO DE SOLICITAÇÃO</h3><small class="nv-sub2">TODOS OS TICKETS</small><div class="nv-hbar" id="nvGrafTipo"></div></div>
-      </div>
 `;
     main.insertBefore(inicio, main.firstChild);
     /* workflow: quadro ou lista */
@@ -351,39 +348,46 @@
     desenharIndicadores();
   }
 
-  /* indicadores do início: só números agregados, sem nomes (o solicitante vê os dele; a gestão vê todos) */
-  function desenharIndicadores(){
-    const L = NUVEM.lista, D = 864e5, agora = new Date();
-    const fmt1 = n => n.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: n % 1 ? 1 : 0 });
-    const ini = new Date(agora.getFullYear(), agora.getMonth(), 1), iniAnt = new Date(agora.getFullYear(), agora.getMonth() - 1, 1);
-    const mes = L.filter(s => new Date(s.criado_em) >= ini).length;
-    const mesAnt = L.filter(s => { const d = new Date(s.criado_em); return d >= iniAnt && d < ini; }).length;
-    const fin = L.filter(s => ["aprovado", "recusado"].includes(s.status));
-    const apr = fin.filter(s => s.status === "aprovado").length;
-    const tempos = fin.filter(s => s.analisado_em).map(s => (new Date(s.analisado_em) - new Date(s.criado_em)) / D);
-    const medio = tempos.length ? tempos.reduce((a, b) => a + b, 0) / tempos.length : null;
+  /* indicadores do início: base geral da equipe (todos veem), só números agregados e sem nomes.
+     Vem da função indicadores_base (status e datas, sem identificação); sem ela, usa os tickets visíveis. */
+  async function baseIndicadores(){
+    const { data, error } = await sb.rpc("indicadores_base");
+    return !error && Array.isArray(data) ? data : NUVEM.lista;
+  }
+  async function desenharIndicadores(){
+    const L = await baseIndicadores(); if(!$$("nvInd")) return;
+    const agora = new Date(), ini = new Date(agora.getFullYear(), agora.getMonth(), 1);
+    /* 1) abertos no mês: linha por dia */
+    const ult = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate(), hoje = agora.getDate();
+    const dias = [...Array(ult)].map(() => 0);
+    L.forEach(s => { const d = new Date(s.criado_em); if(d >= ini && d.getMonth() === agora.getMonth()) dias[d.getDate() - 1]++; });
+    const tot = dias.reduce((a, b) => a + b, 0);
+    $$("nvMesRot").textContent = agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).toUpperCase().replace(" DE ", "/") + " · POR DIA";
+    $$("nvMesTot").innerHTML = `${tot}<small>${tot === 1 ? "TICKET" : "TICKETS"}</small>`;
+    const W = 1000, H = 220, pl = 34, pr = 14, pt = 14, pb = 28, max = Math.max(2, ...dias);
+    const passo = max <= 5 ? 1 : Math.ceil(max / 4), topo = Math.ceil(max / passo) * passo;
+    const x = i => pl + (W - pl - pr) * (ult === 1 ? 0 : i / (ult - 1)), y = v => pt + (H - pt - pb) * (1 - v / topo);
+    const pts = dias.slice(0, hoje).map((v, i) => [x(i), y(v), v, i + 1]);
+    const grade = [...Array(topo / passo + 1)].map((_, k) => { const v = k * passo; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; }).join("");
+    const eixo = dias.map((_, i) => (i === 0 || (i + 1) % 5 === 0 || i === ult - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${String(i + 1).padStart(2, "0")}</text>` : "").join("");
+    const linha = pts.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    const area = pts.length ? `${linha} L${pts[pts.length - 1][0].toFixed(1)} ${y(0)} L${pts[0][0].toFixed(1)} ${y(0)} Z` : "";
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    $$("nvGrafMes").innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="nv-svg" role="img" aria-label="Tickets abertos por dia no mês: ${tot} no total">${grade}${eixo}
+      <path d="${area}" class="a"/><path d="${linha}" class="l"/>
+      ${pts.map(p => `<g class="pt"><rect x="${p[0] - 14}" y="${pt}" width="28" height="${H - pt - pb}" fill="transparent"/><line x1="${p[0]}" x2="${p[0]}" y1="${pt}" y2="${y(0)}" class="cruz"/><circle cx="${p[0]}" cy="${p[1]}" r="${p[2] ? 4.5 : 3}" class="${p[2] ? "c" : "c z"}"/><title>${String(p[3]).padStart(2, "0")}/${mes}: ${p[2]} ${p[2] === 1 ? "ticket aberto" : "tickets abertos"}</title></g>`).join("")}</svg>`;
+    /* 2) aprovação, 3) correção, 4) SLA vencido por etapa */
+    const fin = L.filter(s => ["aprovado", "recusado"].includes(s.status)), apr = fin.filter(s => s.status === "aprovado").length;
     const corr = L.filter(s => s.versao > 1).length;
-    const andamento = L.filter(s => ["analise", "segunda", "diretoria", "correcao", "enviado", "ajustes"].includes(s.status));
-    const parados = andamento.filter(foraSla).length;
-    const delta = mes - mesAnt;
-    const tiles = [
-      ["ABERTOS NESTE MÊS", String(mes), mesAnt || mes ? `${delta > 0 ? "+" : ""}${delta} EM RELAÇÃO AO MÊS ANTERIOR` : "SEM TICKETS NO MÊS ANTERIOR"],
-      ["TAXA DE APROVAÇÃO", fin.length ? Math.round(apr / fin.length * 100) + "%" : "—", fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"],
-      ["TEMPO MÉDIO ATÉ A DECISÃO FINAL", medio === null ? "—" : fmt1(medio) + (medio === 1 ? " DIA" : " DIAS"), "DA ABERTURA À FINALIZAÇÃO"],
-      ["TICKETS QUE PRECISARAM DE CORREÇÃO", L.length ? Math.round(corr / L.length * 100) + "%" : "—", `${corr} DE ${L.length} TICKETS`],
-      ["FORA DO SLA", String(parados), andamento.length ? `DE ${andamento.length} EM ANDAMENTO · ${Math.round((andamento.length - parados) / andamento.length * 100)}% NO PRAZO` : "NENHUM EM ANDAMENTO"]
-    ];
-    $$("nvInd").innerHTML = tiles.map(([t, v, n]) => `<div class="nv-tile"><span>${t}</span><b>${v}</b><small>${n}</small></div>`).join("");
-    /* abertos por semana (segunda a domingo), últimas 8 semanas */
-    const seg = new Date(agora); seg.setHours(0, 0, 0, 0); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7));
-    const sem = [...Array(8)].map((_, i) => { const a = new Date(seg.getTime() - (7 - i) * 7 * D), b = new Date(a.getTime() + 7 * D);
-      return { rot: a.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), n: L.filter(s => { const d = new Date(s.criado_em); return d >= a && d < b; }).length }; });
-    const max = Math.max(1, ...sem.map(x => x.n));
-    $$("nvGrafSem").innerHTML = sem.map(x => `<div class="nv-bar-col" title="Semana de ${x.rot}: ${x.n} ${x.n === 1 ? "ticket" : "tickets"}"><span class="nv-bar-v">${x.n || ""}</span><i style="height:${Math.max(x.n ? 4 : 0, x.n / max * 100)}%"></i><small>${x.rot}</small></div>`).join("");
-    /* por tipo */
-    const tipos = [["TROCA", "ANÁLISE DE SUBSTITUIÇÃO"], ["ESTORNO", "ANÁLISE DE RESTITUIÇÃO"]].map(([k, t]) => ({ t, n: L.filter(s => s.tipo === k).length }));
-    const tot = Math.max(1, L.length);
-    $$("nvGrafTipo").innerHTML = tipos.map(x => `<div class="nv-hb" title="${x.t}: ${x.n}"><div class="nv-hb-cab"><span>${x.t}</span><b>${x.n} · ${Math.round(x.n / tot * 100)}%</b></div><div class="nv-hb-trilho"><i style="width:${x.n / tot * 100}%"></i></div></div>`).join("");
+    const etapas = [["analise", "AGUARDANDO ANÁLISE"], ["segunda", "AGUARDANDO 1ª APROVAÇÃO"], ["correcao", "PENDENTES DE CORREÇÃO"], ["diretoria", "AGUARDANDO 2ª APROVAÇÃO"]];
+    const norm = s => s.status === "enviado" ? "analise" : s.status === "ajustes" ? "correcao" : s.status;
+    const venc = etapas.map(([k, t]) => [t, L.filter(s => norm(s) === k && foraSla(s)).length, L.filter(s => norm(s) === k).length]);
+    const vt = venc.reduce((a, v) => a + v[1], 0);
+    $$("nvInd").innerHTML = `
+      <div class="nv-tile"><span>TAXA DE APROVAÇÃO</span><b>${fin.length ? Math.round(apr / fin.length * 100) + "%" : "—"}</b><small>${fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
+      <div class="nv-tile"><span>TICKETS QUE PRECISARAM DE CORREÇÃO</span><b>${L.length ? Math.round(corr / L.length * 100) + "%" : "—"}</b><small>${corr} DE ${L.length} TICKETS</small></div>
+      <div class="nv-tile nv-tile-sla"><span>SLA VENCIDO</span><b>${vt}</b>
+        <ul>${venc.map(([t, n, de]) => `<li class="${n ? "v" : ""}"><em>${t}</em><strong>${n}</strong><small>de ${de}</small></li>`).join("")}</ul></div>`;
   }
 
   function filtrados(){
