@@ -181,7 +181,8 @@
     conta.className = "nv-conta";
     conta.innerHTML = `<span class="nv-av">${escH(iniciais(p.nome))}</span><span class="nv-quem"><b>${escH(p.nome)}</b><small>${PAPEL[p.papel] || ""}</small></span>
       <button type="button" class="nv-ico" id="nvSair" aria-label="Sair" data-tip="Sair">${ICO.sair}</button>`;
-    if(sw) sw.after(conta); else document.querySelector(".topbar").appendChild(conta);
+    const barra = document.querySelector(".topbar-in") || document.querySelector(".topbar");
+    barra.appendChild(conta);   /* usuário no canto direito, depois da versão */
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
     /* atalho para o workflow no lugar do histórico local, com o número do que está na sua vez */
     const hist = $$("histBtn");

@@ -187,3 +187,7 @@ body.nv-on.home.nv-v-tipos .nv-tipos-voltar{display:flex;margin:0 auto 18px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nv-alerta{background:#3A2614;color:#FC9A52}}
 .nv-modal .nv-box{max-width:1240px}
 body.nv-on .loja-links,body.nv-on .loja-site{display:none!important}
+/* topo: marca e sininho à esquerda; atalhos, versão e usuário no canto direito */
+body.nv-on .topbar-in{max-width:none;padding-inline:24px}
+body.nv-on .topbar-in #nvSolBtn{margin-left:auto!important}
+body.nv-on .nv-conta{margin-left:6px}
