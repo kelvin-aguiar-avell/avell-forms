@@ -347,8 +347,8 @@ body.nv-gestao.nv-coringa .nv-quadro{--ncol:6}
 .nv-sec small{margin-left:10px;font-size:10px;letter-spacing:.1em;font-weight:700;opacity:.8}
 .nv-lmes{margin-bottom:14px}
 .nv-lmes-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-.nv-lmes-cab>b{font-family:var(--display);font-size:32px;font-weight:800;line-height:1;display:flex;align-items:baseline;gap:6px}
-.nv-lmes-cab>b small{font-size:10px;letter-spacing:.12em;color:var(--muted)}
+.nv-lmes-cab b#nvMesTot{font-family:var(--display);font-size:32px;font-weight:800;line-height:1;display:flex;align-items:baseline;gap:6px}
+.nv-lmes-cab b#nvMesTot small{font-size:10px;letter-spacing:.12em;color:var(--muted)}
 .nv-svg{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
 .nv-svg text{font-size:11px;fill:var(--muted);font-family:inherit}
 .nv-svg .g{stroke:var(--line);stroke-width:1}
@@ -370,3 +370,9 @@ body.nv-gestao.nv-coringa .nv-quadro{--ncol:6}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nv-tile-sla li.v strong{color:#FF8C98}}
 :root[data-theme="dark"] .nv-tile-sla li.v strong{color:#FF8C98}
 @media (max-width:1100px){#nvInd{grid-template-columns:1fr 1fr}.nv-tile-sla{grid-column:1/-1}}
+
+.nv-lmes-dir{display:flex;align-items:center;gap:18px}
+.nv-seg{display:inline-flex;padding:4px;border-radius:14px;background:var(--field);gap:2px}
+.nv-seg button{height:32px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:10.5px;font-weight:800;letter-spacing:.1em;cursor:pointer}
+.nv-seg button:hover{color:var(--ink)}
+.nv-seg button.on{background:var(--surface);color:#0090E0;box-shadow:0 1px 3px rgba(40,50,70,.12)}

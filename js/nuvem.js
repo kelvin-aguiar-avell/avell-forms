@@ -231,7 +231,8 @@
       <div class="nv-pg-cab"><div><small class="nv-trilha">AVELL FORMS</small><h1>INÍCIO</h1></div></div>
       <div class="nv-kpis" id="nvKpis"></div>
       <h2 class="nv-sec">INDICADORES <small>TODOS OS TICKETS DA EQUIPE · SEM NOMES</small></h2>
-      <div class="nv-bloco nv-lmes"><div class="nv-lmes-cab"><div><h3 class="nv-h3">ABERTOS NO MÊS</h3><small class="nv-sub2" id="nvMesRot"></small></div><b id="nvMesTot"></b></div><div id="nvGrafMes"></div></div>
+      <div class="nv-bloco nv-lmes"><div class="nv-lmes-cab"><div><h3 class="nv-h3" id="nvMesTit">ABERTOS NO MÊS</h3><small class="nv-sub2" id="nvMesRot"></small></div>
+        <div class="nv-lmes-dir"><div class="nv-seg" id="nvPeriodo" role="tablist" aria-label="Período">${[["dia","DIA"],["semana","SEMANA"],["mes","MÊS"],["ano","ANO"]].map(([k,t]) => `<button type="button" role="tab" data-p="${k}"${k === "mes" ? ' class="on" aria-selected="true"' : ""}>${t}</button>`).join("")}</div><b id="nvMesTot"></b></div></div><div id="nvGrafMes"></div></div>
       <div class="nv-ind" id="nvInd"></div>
 `;
     main.insertBefore(inicio, main.firstChild);
@@ -354,28 +355,55 @@
     const { data, error } = await sb.rpc("indicadores_base");
     return !error && Array.isArray(data) ? data : NUVEM.lista;
   }
+  /* abertos no período: DIA (hoje, por hora) · SEMANA (por dia) · MÊS (por dia) · ANO (por mês) */
+  function desenharAbertos(){
+    const L = NUVEM.baseInd || [], per = NUVEM.periodo || "mes", agora = new Date();
+    const dd = n => String(n).padStart(2, "0");
+    const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+    const DSEM = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
+    let ini, n, idx, rot, dica, ate, marca, tit, sub;
+    if(per === "dia"){
+      ini = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()); n = 24; idx = d => d.getHours();
+      rot = i => dd(i) + "h"; dica = i => `${dd(i)}h–${dd(i)}h59`; ate = agora.getHours(); marca = i => i % 3 === 0 || i === 23;
+      tit = "ABERTOS HOJE"; sub = agora.toLocaleDateString("pt-BR") + " · POR HORA";
+    } else if(per === "semana"){
+      ini = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - ((agora.getDay() + 6) % 7)); n = 7;
+      idx = d => Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - ini) / 864e5);
+      const dia = i => new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + i);
+      rot = i => `${DSEM[i]} ${dd(dia(i).getDate())}`; dica = i => `${DSEM[i]} ${dia(i).toLocaleDateString("pt-BR")}`; ate = (agora.getDay() + 6) % 7; marca = () => true;
+      tit = "ABERTOS NA SEMANA"; sub = `${dia(0).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} A ${dia(6).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · POR DIA`;
+    } else if(per === "ano"){
+      ini = new Date(agora.getFullYear(), 0, 1); n = 12; idx = d => d.getMonth();
+      rot = i => MESES[i]; dica = i => `${MESES[i]}/${agora.getFullYear()}`; ate = agora.getMonth(); marca = () => true;
+      tit = "ABERTOS NO ANO"; sub = agora.getFullYear() + " · POR MÊS";
+    } else {
+      ini = new Date(agora.getFullYear(), agora.getMonth(), 1); n = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate(); idx = d => d.getDate() - 1;
+      rot = i => dd(i + 1); dica = i => `${dd(i + 1)}/${dd(agora.getMonth() + 1)}`; ate = agora.getDate() - 1; marca = i => i === 0 || (i + 1) % 5 === 0 || i === n - 1;
+      tit = "ABERTOS NO MÊS"; sub = agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).toUpperCase().replace(" DE ", "/") + " · POR DIA";
+    }
+    const vals = [...Array(n)].map(() => 0);
+    L.forEach(s => { const d = new Date(s.criado_em); if(d < ini || d > agora) return; const k = idx(d); if(k >= 0 && k < n) vals[k]++; });
+    const tot = vals.reduce((a, b) => a + b, 0);
+    $$("nvMesTit").textContent = tit; $$("nvMesRot").textContent = sub;
+    $$("nvMesTot").innerHTML = `${tot}<small>${tot === 1 ? "TICKET" : "TICKETS"}</small>`;
+    document.querySelectorAll("#nvPeriodo button").forEach(b => { const on = b.dataset.p === per; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+    const W = 1000, H = 220, pl = 34, pr = 14, pt = 14, pb = 28, max = Math.max(2, ...vals);
+    const passo = max <= 5 ? 1 : Math.ceil(max / 4), topo = Math.ceil(max / passo) * passo;
+    const x = i => pl + (W - pl - pr) * (n === 1 ? 0 : i / (n - 1)), y = v => pt + (H - pt - pb) * (1 - v / topo);
+    const pts = vals.slice(0, ate + 1).map((v, i) => [x(i), y(v), v, i]);
+    const grade = [...Array(topo / passo + 1)].map((_, k) => { const v = k * passo; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; }).join("");
+    const eixo = vals.map((_, i) => marca(i) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${rot(i)}</text>` : "").join("");
+    const linha = pts.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+    const area = pts.length > 1 ? `${linha} L${pts[pts.length - 1][0].toFixed(1)} ${y(0)} L${pts[0][0].toFixed(1)} ${y(0)} Z` : "";
+    const larg = Math.max(10, (W - pl - pr) / Math.max(1, n - 1));
+    $$("nvGrafMes").innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="nv-svg" role="img" aria-label="${tit}: ${tot} no total">${grade}${eixo}
+      <path d="${area}" class="a"/><path d="${linha}" class="l"/>
+      ${pts.map(p => `<g class="pt"><rect x="${p[0] - larg / 2}" y="${pt}" width="${larg}" height="${H - pt - pb}" fill="transparent"/><line x1="${p[0]}" x2="${p[0]}" y1="${pt}" y2="${y(0)}" class="cruz"/><circle cx="${p[0]}" cy="${p[1]}" r="${p[2] ? 4.5 : 3}" class="${p[2] ? "c" : "c z"}"/><title>${dica(p[3])}: ${p[2]} ${p[2] === 1 ? "ticket aberto" : "tickets abertos"}</title></g>`).join("")}</svg>`;
+  }
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#nvPeriodo button"); if(!b) return; NUVEM.periodo = b.dataset.p; desenharAbertos(); });
   async function desenharIndicadores(){
     const L = await baseIndicadores(); if(!$$("nvInd")) return;
-    const agora = new Date(), ini = new Date(agora.getFullYear(), agora.getMonth(), 1);
-    /* 1) abertos no mês: linha por dia */
-    const ult = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate(), hoje = agora.getDate();
-    const dias = [...Array(ult)].map(() => 0);
-    L.forEach(s => { const d = new Date(s.criado_em); if(d >= ini && d.getMonth() === agora.getMonth()) dias[d.getDate() - 1]++; });
-    const tot = dias.reduce((a, b) => a + b, 0);
-    $$("nvMesRot").textContent = agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).toUpperCase().replace(" DE ", "/") + " · POR DIA";
-    $$("nvMesTot").innerHTML = `${tot}<small>${tot === 1 ? "TICKET" : "TICKETS"}</small>`;
-    const W = 1000, H = 220, pl = 34, pr = 14, pt = 14, pb = 28, max = Math.max(2, ...dias);
-    const passo = max <= 5 ? 1 : Math.ceil(max / 4), topo = Math.ceil(max / passo) * passo;
-    const x = i => pl + (W - pl - pr) * (ult === 1 ? 0 : i / (ult - 1)), y = v => pt + (H - pt - pb) * (1 - v / topo);
-    const pts = dias.slice(0, hoje).map((v, i) => [x(i), y(v), v, i + 1]);
-    const grade = [...Array(topo / passo + 1)].map((_, k) => { const v = k * passo; return `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; }).join("");
-    const eixo = dias.map((_, i) => (i === 0 || (i + 1) % 5 === 0 || i === ult - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${String(i + 1).padStart(2, "0")}</text>` : "").join("");
-    const linha = pts.map((p, k) => (k ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-    const area = pts.length ? `${linha} L${pts[pts.length - 1][0].toFixed(1)} ${y(0)} L${pts[0][0].toFixed(1)} ${y(0)} Z` : "";
-    const mes = String(agora.getMonth() + 1).padStart(2, "0");
-    $$("nvGrafMes").innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="nv-svg" role="img" aria-label="Tickets abertos por dia no mês: ${tot} no total">${grade}${eixo}
-      <path d="${area}" class="a"/><path d="${linha}" class="l"/>
-      ${pts.map(p => `<g class="pt"><rect x="${p[0] - 14}" y="${pt}" width="28" height="${H - pt - pb}" fill="transparent"/><line x1="${p[0]}" x2="${p[0]}" y1="${pt}" y2="${y(0)}" class="cruz"/><circle cx="${p[0]}" cy="${p[1]}" r="${p[2] ? 4.5 : 3}" class="${p[2] ? "c" : "c z"}"/><title>${String(p[3]).padStart(2, "0")}/${mes}: ${p[2]} ${p[2] === 1 ? "ticket aberto" : "tickets abertos"}</title></g>`).join("")}</svg>`;
+    NUVEM.baseInd = L; desenharAbertos();
     /* 2) aprovação, 3) correção, 4) SLA vencido por etapa */
     const fin = L.filter(s => ["aprovado", "recusado"].includes(s.status)), apr = fin.filter(s => s.status === "aprovado").length;
     const corr = L.filter(s => s.versao > 1).length;
