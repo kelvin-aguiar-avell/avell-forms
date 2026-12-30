@@ -305,6 +305,7 @@ button.nv-kpi:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(40,50,7
 .k-analise{--c:#0090E0}.k-segunda{--c:#7A5AF8}.k-correcao{--c:#E5484D}.k-diretoria{--c:#E0892B}.k-aprovado{--c:#2EB872}.k-recusado{--c:#6B6F78}
 .nv-quadro{grid-template-columns:repeat(var(--ncol,6),minmax(170px,1fr))!important}
 body.nv-gestao .nv-quadro{--ncol:5}
+body.nv-gestao.nv-coringa .nv-quadro{--ncol:6}
 .nv-col-cab small{text-transform:uppercase;font-size:9.5px;font-weight:800;letter-spacing:.08em}
 /* início: resumo e indicadores */
 .nv-sec{margin:28px 0 14px;font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:.14em;color:var(--muted)}
@@ -329,3 +330,15 @@ body.nv-gestao .nv-quadro{--ncol:5}
 .nv-hb-trilho{height:10px;border-radius:999px;background:var(--field);overflow:hidden}
 .nv-hb-trilho i{display:block;height:100%;border-radius:999px;background:#0090E0}
 @media (max-width:1000px){.nv-graf{grid-template-columns:1fr}}
+/* SLA */
+.nv-sla{display:inline-flex;align-items:center;align-self:flex-start;padding:3px 8px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.nv-sla.ok{background:rgba(0,144,224,.10);color:#0070B0}
+.nv-sla.fora{background:rgba(220,53,69,.12);color:#C0283A}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nv-sla.ok{background:rgba(64,170,240,.16);color:#7CC4F5}:root:not([data-theme="light"]) .nv-sla.fora{background:rgba(240,80,95,.18);color:#FF8C98}}
+:root[data-theme="dark"] .nv-sla.ok{background:rgba(64,170,240,.16);color:#7CC4F5}
+:root[data-theme="dark"] .nv-sla.fora{background:rgba(240,80,95,.18);color:#FF8C98}
+.nv-tk .nv-sla{margin-top:2px}
+/* coringa: testar como outro solicitante */
+.nv-como{display:flex;flex-direction:column;gap:2px;margin:-14px 6px 0 0}
+.nv-como small{font-size:9px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+.nv-como select{height:40px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;min-width:190px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:12px;font-weight:700}

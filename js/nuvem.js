@@ -128,10 +128,10 @@
   /* ---------- workflow: etapas e papéis ---------- */
   /* etapas na ordem do solicitante; a gestão não vê a coluna de correção */
   const ETAPAS_TODAS = [
-    ["analise",   "AGUARDANDO ANÁLISE",       "Kelvin"],
-    ["segunda",   "AGUARDANDO 1ª APROVAÇÃO",  "Henry"],
-    ["correcao",  "PENDENTES DE CORREÇÃO",    "Pedida por Kelvin ou Henry"],
-    ["diretoria", "AGUARDANDO 2ª APROVAÇÃO",  "Com a diretoria"],
+    ["analise",   "AGUARDANDO ANÁLISE",       "Kelvin · SLA 1 dia útil"],
+    ["segunda",   "AGUARDANDO 1ª APROVAÇÃO",  "Henry · SLA 2 dias úteis"],
+    ["correcao",  "PENDENTES DE CORREÇÃO",    "Solicitante · SLA 1 dia útil"],
+    ["diretoria", "AGUARDANDO 2ª APROVAÇÃO",  "Diretoria · SLA 2 dias úteis"],
     ["aprovado",  "FINALIZADO - APROVADO",    "Encerrado"],
     ["recusado",  "FINALIZADO - REPROVADO",   "Encerrado"]
   ];
@@ -152,9 +152,26 @@
   const minhaVez = s => (s.status === "analise" && papel() === "supervisao")
     || (["segunda", "diretoria"].includes(s.status) && papel() === "gerencia")
     || (s.status === "correcao" && NUVEM.perfil && s.solicitante_id === NUVEM.perfil.id);
+  /* usuário coringa (testes): tem as permissões de todos — decide em qualquer etapa e corrige qualquer ticket */
+  const coringa = () => !!(NUVEM.perfil && NUVEM.perfil.coringa);
+  const podeAgir = s => minhaVez(s) || (coringa() && ["analise", "segunda", "diretoria", "correcao"].includes(s.status));
+  /* SLA por etapa, em dias úteis (segunda a sexta) contados a partir da entrada na etapa */
+  const SLA = { analise: 1, enviado: 1, segunda: 2, diretoria: 2, correcao: 1, ajustes: 1 };
+  function prazoSla(s){
+    const n = SLA[s.status]; if(!n) return null;
+    const d = new Date(s.etapa_desde || s.atualizado_em); let uteis = 0;
+    while(uteis < n){ d.setDate(d.getDate() + 1); const w = d.getDay(); if(w !== 0 && w !== 6) uteis++; }
+    return d;
+  }
+  const foraSla = s => { const p = prazoSla(s); return !!p && Date.now() > p.getTime(); };
+  function selo(s){
+    const p = prazoSla(s); if(!p) return "";
+    const dt = p.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + p.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    return foraSla(s) ? `<span class="nv-sla fora" title="Prazo venceu em ${dt}">FORA DO SLA</span>` : `<span class="nv-sla ok" title="Prazo até ${dt}">SLA ATÉ ${dt}</span>`;
+  }
   const numero = s => s.protocolo || ("Nº " + s.id);
   const diasNaEtapa = s => Math.max(0, Math.floor((Date.now() - new Date(s.etapa_desde || s.atualizado_em).getTime()) / 864e5));
-  const atrasoDiretoria = s => s.status === "diretoria" && diasNaEtapa(s) >= 2;
+  const atrasoDiretoria = s => s.status === "diretoria" && foraSla(s);
   function textoEvento(e){
     if(e.acao === "enviado") return "Enviou para análise";
     if(e.acao === "reenviado") return "Reenviou com as correções";
@@ -178,19 +195,21 @@
   function montarApp(p){
     if(document.querySelector(".nv-conta")) return;   /* já montado */
     document.body.classList.add("nv-on", ehGestao() ? "nv-gestao" : "nv-solic", "nv-p-" + p.papel);
+    if(p.coringa) document.body.classList.add("nv-coringa");
     window.__semEtapas = true;
-    ETAPAS = ehGestao() ? ETAPAS_TODAS.filter(([k]) => k !== "correcao") : ETAPAS_TODAS;   /* cadastro de CRM: todas as seções abertas, sem fechar uma ao abrir a outra */
+    ETAPAS = ehGestao() && !coringa() ? ETAPAS_TODAS.filter(([k]) => k !== "correcao") : ETAPAS_TODAS;   /* cadastro de CRM: todas as seções abertas, sem fechar uma ao abrir a outra */
     /* solicitante = usuário logado, sem seletor nem senha */
     const nomeForm = p.nome_form || p.nome.toUpperCase();
     NUVEM.nomeForm = nomeForm;
     const sel = $$("solicitante");
     if(sel && ![...sel.options].some(o => o.value === nomeForm)) sel.add(new Option(nomeForm, nomeForm));
     A.solLiberados.add(nomeForm);
+    if(p.coringa && sel) [...sel.options].forEach(o => o.value && A.solLiberados.add(o.value));
     A.solEscolher(nomeForm);
     /* usuário no canto direito do topo, depois da versão */
     const conta = document.createElement("div");
     conta.className = "nv-conta";
-    conta.innerHTML = `<span class="nv-av">${escH(iniciais(p.nome))}</span><span class="nv-quem"><b>${escH(p.nome)}</b><small>${PAPEL[p.papel] || ""}</small></span>
+    conta.innerHTML = `<span class="nv-av">${escH(iniciais(p.nome))}</span><span class="nv-quem"><b>${escH(p.nome)}</b><small>${PAPEL[p.papel] || ""}${p.coringa ? " · CORINGA" : ""}</small></span>
       <button type="button" class="nv-ico" id="nvSair" aria-label="Sair" data-tip="Sair">${ICO.sair}</button>`;
     (document.querySelector(".topbar-in") || document.querySelector(".topbar")).appendChild(conta);
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
@@ -236,7 +255,7 @@
       </div>
       <div class="nv-quadro" id="nvQuadro"></div>
       <div class="nv-tabela-box" id="nvTabelaBox" hidden><table class="nv-tabela"><thead><tr>
-        <th>PROTOCOLO</th><th>SOLICITAÇÃO</th><th>CLIENTE</th>${ehGestao() ? "<th>SOLICITANTE</th>" : ""}<th>ETAPA</th><th>NA ETAPA</th><th>ATUALIZADO</th></tr></thead><tbody id="nvTabela"></tbody></table></div>`;
+        <th>PROTOCOLO</th><th>SOLICITAÇÃO</th><th>CLIENTE</th>${ehGestao() ? "<th>SOLICITANTE</th>" : ""}<th>ETAPA</th><th>NA ETAPA</th><th>SLA</th><th>ATUALIZADO</th></tr></thead><tbody id="nvTabela"></tbody></table></div>`;
     main.insertBefore(wf, inicio.nextSibling);
     /* página do ticket */
     const tk = document.createElement("section");
@@ -253,6 +272,7 @@
     rec.innerHTML = `<div class="nv-rec-tit"><small class="nv-trilha" id="nvRecTrilha">NOVA SOLICITAÇÃO</small><h1 id="nvRecNome"></h1>
         <span class="nv-st st-ras" id="nvRecSt">Rascunho</span></div>
       <div class="nv-rec-acoes">
+        ${p.coringa ? `<label class="nv-como" data-tip="Testar como"><small>TESTAR COMO</small><select id="nvComo">${[...$$("solicitante").options].filter(o => o.value).map(o => `<option${o.value === nomeForm ? " selected" : ""}>${escH(o.value)}</option>`).join("")}</select></label>` : ""}
         <button type="button" class="nv-ico nv-ico-box" id="nvRecVoltar" aria-label="Voltar para a escolha da solicitação" data-tip="Voltar">${ICO.voltar}</button>
         <button type="button" class="nv-ico nv-ico-box" id="nvRecExemplo" aria-label="Carregar exemplo" data-tip="Exemplo">${ICO2.exemplo}</button>
         <button type="button" class="nv-ico nv-ico-box nv-perigo" id="nvRecLimpar" aria-label="Limpar a solicitação" data-tip="Limpar">${ICO2.borracha}</button>
@@ -260,6 +280,7 @@
       </div>`;
     const form = $$("form"); form.insertBefore(rec, form.firstElementChild);
     $$("nvRecVoltar").addEventListener("click", () => irPara("tipos"));
+    if($$("nvComo")) $$("nvComo").addEventListener("change", e => { A.solEscolher(e.target.value); A.notifica(`Testando como ${e.target.value}: as regras desse solicitante foram aplicadas.`, "ok"); });
     $$("nvRecExemplo").addEventListener("click", () => { const b = $$("exampleBtn"); if(b) b.click(); });
     $$("nvRecLimpar").addEventListener("click", () => { const b = $$("clearBtn"); if(b) b.click(); });
     $$("nvRecEnviar").addEventListener("click", () => { const b = $$("submitBtn"); if(b) b.click(); });
@@ -343,14 +364,14 @@
     const medio = tempos.length ? tempos.reduce((a, b) => a + b, 0) / tempos.length : null;
     const corr = L.filter(s => s.versao > 1).length;
     const andamento = L.filter(s => ["analise", "segunda", "diretoria", "correcao", "enviado", "ajustes"].includes(s.status));
-    const parados = andamento.filter(s => diasNaEtapa(s) >= 2).length;
+    const parados = andamento.filter(foraSla).length;
     const delta = mes - mesAnt;
     const tiles = [
       ["ABERTOS NESTE MÊS", String(mes), mesAnt || mes ? `${delta > 0 ? "+" : ""}${delta} EM RELAÇÃO AO MÊS ANTERIOR` : "SEM TICKETS NO MÊS ANTERIOR"],
       ["TAXA DE APROVAÇÃO", fin.length ? Math.round(apr / fin.length * 100) + "%" : "—", fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"],
       ["TEMPO MÉDIO ATÉ A DECISÃO FINAL", medio === null ? "—" : fmt1(medio) + (medio === 1 ? " DIA" : " DIAS"), "DA ABERTURA À FINALIZAÇÃO"],
       ["TICKETS QUE PRECISARAM DE CORREÇÃO", L.length ? Math.round(corr / L.length * 100) + "%" : "—", `${corr} DE ${L.length} TICKETS`],
-      ["PARADOS HÁ 2 DIAS OU MAIS", String(parados), `DE ${andamento.length} EM ANDAMENTO`]
+      ["FORA DO SLA", String(parados), andamento.length ? `DE ${andamento.length} EM ANDAMENTO · ${Math.round((andamento.length - parados) / andamento.length * 100)}% NO PRAZO` : "NENHUM EM ANDAMENTO"]
     ];
     $$("nvInd").innerHTML = tiles.map(([t, v, n]) => `<div class="nv-tile"><span>${t}</span><b>${v}</b><small>${n}</small></div>`).join("");
     /* abertos por semana (segunda a domingo), últimas 8 semanas */
@@ -378,11 +399,11 @@
     const itens = filtrados();
     if(lista){
       $$("nvTabela").innerHTML = itens.length ? itens.map(s => { const st = STATUS[s.status] || STATUS.analise, d = diasNaEtapa(s);
-        return `<tr data-id="${s.id}" class="${minhaVez(s) ? "vez" : ""}${atrasoDiretoria(s) ? " atraso" : ""}" tabindex="0">
+        return `<tr data-id="${s.id}" class="${minhaVez(s) ? "vez" : ""}${foraSla(s) ? " atraso" : ""}" tabindex="0">
           <td class="nv-td-num">${escH(numero(s))}${s.versao > 1 ? ` <i>v${s.versao}</i>` : ""}</td><td>${escH(tipoNome(s.tipo))}</td><td>${escH(s.cliente || "—")}</td>
           ${ehGestao() ? `<td>${escH(s.solicitante_nome)}</td>` : ""}<td><span class="nv-st ${st.cls}">${st.txt}</span></td>
-          <td>${d === 0 ? "hoje" : d === 1 ? "1 dia" : d + " dias"}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("")
-        : `<tr><td colspan="7" class="nv-vazio">Nenhum ticket encontrado.</td></tr>`;
+          <td>${d === 0 ? "hoje" : d === 1 ? "1 dia" : d + " dias"}</td><td>${selo(s) || "—"}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("")
+        : `<tr><td colspan="8" class="nv-vazio">Nenhum ticket encontrado.</td></tr>`;
       $$("nvTabela").querySelectorAll("tr[data-id]").forEach(tr => { const abre = () => abrirDetalhe(+tr.dataset.id); tr.addEventListener("click", abre); tr.addEventListener("keydown", e => { if(e.key === "Enter") abre(); }); });
       return;
     }
@@ -391,12 +412,13 @@
       return `<div class="nv-col nv-col-${st}">
         <div class="nv-col-cab"><b>${tit}</b><span>${col.length}</span><small>${sub}</small></div>
         <div class="nv-col-lista">${col.length ? col.map(s => {
-          const d = diasNaEtapa(s), vez = minhaVez(s), atraso = atrasoDiretoria(s);
+          const d = diasNaEtapa(s), vez = minhaVez(s), atraso = foraSla(s);
           return `<button type="button" class="nv-tk${vez ? " vez" : ""}${atraso ? " atraso" : ""}" data-id="${s.id}">
             <span class="nv-tk-num">${escH(numero(s))}${s.versao > 1 ? `<i>v${s.versao}</i>` : ""}</span>
             <span class="nv-tk-tipo">${escH(tipoNome(s.tipo))}</span>
             <span class="nv-tk-cli">${escH(s.cliente || "Cliente não informado")}</span>
             <span class="nv-tk-rod"><span>${escH(s.solicitante_nome)}</span><span class="nv-tk-dias">${ICO.relogio}${d === 0 ? "hoje" : d === 1 ? "1 dia" : d + " dias"}</span></span>
+            ${selo(s)}
             ${vez ? `<span class="nv-tk-vez">${s.status === "correcao" ? "CORRIGIR" : s.status === "diretoria" ? "INFORMAR RESULTADO" : "SUA ANÁLISE"}</span>` : ""}
           </button>`; }).join("") : `<p class="nv-col-vazio">Nenhum ticket</p>`}</div></div>`;
     }).join("");
@@ -405,13 +427,16 @@
 
   /* aviso de 2 dias na diretoria para a segunda aprovação (uma vez por ticket a cada dia) */
   function avisarDiretoria(){
-    if(papel() !== "gerencia") return;
+    if(!NUVEM.perfil) return;
     const hoje = new Date().toISOString().slice(0, 10);
-    NUVEM.lista.filter(atrasoDiretoria).forEach(s => {
-      const k = "nv-dir-" + s.id + "-" + hoje;
+    NUVEM.lista.filter(s => foraSla(s) && (minhaVez(s) || (coringa() && s.status === "diretoria"))).forEach(s => {
+      const k = "nv-sla-" + s.id + "-" + s.status + "-" + hoje;
       if(sessionStorage.getItem(k)) return;
       sessionStorage.setItem(k, "1");
-      A.notifica(`O ticket ${numero(s)} (${s.cliente || "cliente não informado"}) está há ${diasNaEtapa(s)} dias aguardando a 2ª aprovação (diretoria): informe se foi aprovado ou reprovado.`, "warn");
+      const tk = `O ticket ${numero(s)} (${s.cliente || "cliente não informado"})`;
+      A.notifica(s.status === "diretoria" ? `${tk} passou do SLA de 2 dias úteis aguardando a 2ª aprovação (diretoria): informe se foi aprovado ou reprovado.`
+        : s.status === "correcao" ? `${tk} passou do SLA de 1 dia útil para correção.`
+        : `${tk} passou do SLA de ${SLA[s.status]} ${SLA[s.status] === 1 ? "dia útil" : "dias úteis"} em ${(STATUS[s.status] || STATUS.analise).txt.toLowerCase()}.`, "warn");
     });
   }
   setInterval(() => { if(NUVEM.perfil) avisarDiretoria(); }, 30 * 60 * 1000);
@@ -455,7 +480,7 @@
     const previa = await comDados(sol, () => $$("sheet").innerHTML);
     const st = STATUS[sol.status] || STATUS.analise;
     const ultRecusa = [...evs].reverse().find(e => e.acao === "recusado" || e.acao === "ajustes");
-    const vez = minhaVez(sol);
+    const vez = podeAgir(sol);
     const etapaDecisao = vez && ["analise", "segunda", "diretoria"].includes(sol.status) ? sol.status : null;
     const corrigir = vez && sol.status === "correcao";
     const rotulos = {
@@ -485,8 +510,9 @@
               <div><dt>Aberto em</dt><dd>${quando(sol.criado_em)}</dd></div>
               <div><dt>Na etapa desde</dt><dd>${quando(sol.etapa_desde || sol.atualizado_em)}</dd></div>
               <div><dt>Versão</dt><dd>${sol.versao}</dd></div>
+              ${prazoSla(sol) ? `<div><dt>Prazo da etapa (SLA)</dt><dd>${quando(prazoSla(sol).toISOString())}</dd></div>` : ""}
             </dl>
-            ${atrasoDiretoria(sol) ? `<p class="nv-alerta">Há ${diasNaEtapa(sol)} dias aguardando a diretoria.</p>` : ""}
+            ${foraSla(sol) ? `<p class="nv-alerta">Fora do SLA: a etapa ${escH(st.txt.toLowerCase())} passou do prazo.</p>` : ""}
           </div>
           <div class="nv-bloco nv-card-reg"><h3 class="nv-h3">REGISTRO DA SOLICITAÇÃO</h3>
             <div class="nv-previa"><div class="nv-previa-in"><div class="sheet nv-sheet">${previa}</div></div></div></div>
@@ -542,6 +568,12 @@
     fecharDetalhe();
     NUVEM.editId = sol.id; NUVEM.editComentario = comentario || "";
     const carrega = () => {
+      /* coringa corrigindo ticket de outro solicitante: mantém o solicitante original e as regras dele */
+      const solOrig = sol.dados && sol.dados.solicitante;
+      if(coringa() && solOrig){
+        A.solLiberados.add(solOrig); A.solEscolher(solOrig);
+        const como = $$("nvComo"); if(como){ if(![...como.options].some(o => o.value === solOrig)) como.add(new Option(solOrig, solOrig)); como.value = solOrig; }
+      }
       A.write({ ...A.blankData(), ...sol.dados, tipo: sol.tipo }); A.clearInvalid(); A.render(); A.saveDraft();
       $$("nvBannerTit").textContent = `CORRIGINDO O TICKET ${numero(sol)}`;
       $$("nvBannerTxt").textContent = comentario ? "Motivo da correção: " + comentario : "Faça as correções e reenvie para análise.";
