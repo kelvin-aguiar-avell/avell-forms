@@ -186,3 +186,4 @@ body.nv-on.home.nv-v-tipos .nv-tipos-voltar{display:flex;margin:0 auto 18px}
 .nv-alerta{margin:0;padding:10px 12px;border-radius:12px;background:#FDF3E6;color:#C46F12;font-size:13px;font-weight:700;text-transform:none}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nv-alerta{background:#3A2614;color:#FC9A52}}
 .nv-modal .nv-box{max-width:1240px}
+body.nv-on .loja-links,body.nv-on .loja-site{display:none!important}
