@@ -101,11 +101,15 @@
   if(tipoLink === "invite" || tipoLink === "recovery") modo("definir");
 
   /* ---------- sessão ---------- */
-  let entrou = false;
+  let entrou = false, entrando = false;
   async function entrar(sessao){
-    if(entrou || !sessao) return;
+    if(entrou || entrando || !sessao) return;   /* o Supabase avisa o login mais de uma vez: entra uma só */
     if(modoLogin === "definir") return;   /* primeiro cria a senha */
-    const { data: p, error } = await sb.from("perfis").select("*").eq("id", sessao.user.id).maybeSingle();
+    entrando = true;
+    let p, error;
+    try{ ({ data: p, error } = await sb.from("perfis").select("*").eq("id", sessao.user.id).maybeSingle()); }
+    finally{ entrando = false; }
+    if(entrou) return;
     if(error || !p || !p.ativo){
       modo("entrar");
       msgLogin(error ? "Não foi possível carregar o seu perfil: " + error.message : "O seu usuário ainda não tem acesso ao AVELL FORMS. Fale com a gestão.", "err");
@@ -126,6 +130,7 @@
 
   /* ---------- app logado ---------- */
   function montarApp(p){
+    if(document.querySelector(".nv-conta")) return;   /* já montado */
     document.body.classList.add("nv-on", p.papel === "gestao" ? "nv-gestao" : "nv-solic");
     /* solicitante = usuário logado, sem seletor nem senha */
     const nomeForm = p.nome_form || p.nome.toUpperCase();
