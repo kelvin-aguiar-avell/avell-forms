@@ -155,12 +155,27 @@
   /* usuário coringa (testes): tem as permissões de todos — decide em qualquer etapa e corrige qualquer ticket */
   const coringa = () => !!(NUVEM.perfil && NUVEM.perfil.coringa);
   const podeAgir = s => minhaVez(s) || (coringa() && ["analise", "segunda", "diretoria", "correcao"].includes(s.status));
-  /* SLA por etapa, em dias úteis (segunda a sexta) contados a partir da entrada na etapa */
+  /* dias úteis: sem sábados, domingos e feriados nacionais (fixos e móveis: Carnaval, Sexta-feira Santa, Corpus Christi) */
+  const FERIADOS = {};
+  function feriados(ano){
+    if(FERIADOS[ano]) return FERIADOS[ano];
+    const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const pascoa = new Date(ano, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+    const rel = n => { const x = new Date(pascoa); x.setDate(x.getDate() + n); return chaveDia(x); };
+    return FERIADOS[ano] = new Set(["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"].map(md => ano + "-" + md)
+      .concat([rel(-48), rel(-47), rel(-2), rel(60)]));   /* carnaval (seg e ter), sexta-feira santa, corpus christi */
+  }
+  const chaveDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const diaUtil = d => { const w = d.getDay(); return w !== 0 && w !== 6 && !feriados(d.getFullYear()).has(chaveDia(d)); };
+  /* SLA por etapa, em dias úteis contados a partir da entrada na etapa (entrada em dia não útil conta do início do próximo dia útil) */
   const SLA = { analise: 1, enviado: 1, segunda: 2, diretoria: 2, correcao: 1, ajustes: 1 };
   function prazoSla(s){
     const n = SLA[s.status]; if(!n) return null;
-    const d = new Date(s.etapa_desde || s.atualizado_em); let uteis = 0;
-    while(uteis < n){ d.setDate(d.getDate() + 1); const w = d.getDay(); if(w !== 0 && w !== 6) uteis++; }
+    const d = new Date(s.etapa_desde || s.atualizado_em);
+    if(!diaUtil(d)){ d.setHours(0, 0, 0, 0); while(!diaUtil(d)) d.setDate(d.getDate() + 1); }
+    let uteis = 0;
+    while(uteis < n){ d.setDate(d.getDate() + 1); if(diaUtil(d)) uteis++; }
     return d;
   }
   const foraSla = s => { const p = prazoSla(s); return !!p && Date.now() > p.getTime(); };
@@ -365,22 +380,27 @@
     if(per === "dia"){
       ini = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()); n = 24; idx = d => d.getHours();
       rot = i => dd(i) + "h"; dica = i => `${dd(i)}h–${dd(i)}h59`; ate = agora.getHours(); marca = i => i % 3 === 0 || i === 23;
-      tit = "ABERTOS HOJE"; sub = agora.toLocaleDateString("pt-BR") + " · POR HORA";
-    } else if(per === "semana"){
-      ini = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - ((agora.getDay() + 6) % 7)); n = 7;
-      idx = d => Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - ini) / 864e5);
-      const dia = i => new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + i);
-      rot = i => `${DSEM[i]} ${dd(dia(i).getDate())}`; dica = i => `${DSEM[i]} ${dia(i).toLocaleDateString("pt-BR")}`; ate = (agora.getDay() + 6) % 7; marca = () => true;
-      tit = "ABERTOS NA SEMANA"; sub = `${dia(0).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} A ${dia(6).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} · POR DIA`;
+      tit = "ABERTOS HOJE"; sub = agora.toLocaleDateString("pt-BR") + (diaUtil(agora) ? " · POR HORA" : " · NÃO É DIA ÚTIL");
+    } else if(per === "semana" || per === "mes"){
+      const semana = per === "semana";
+      ini = semana ? new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() - ((agora.getDay() + 6) % 7)) : new Date(agora.getFullYear(), agora.getMonth(), 1);
+      const fim = semana ? new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + 6) : new Date(agora.getFullYear(), agora.getMonth() + 1, 0);
+      const uteis = []; for(const d = new Date(ini); d <= fim; d.setDate(d.getDate() + 1)) if(diaUtil(d)) uteis.push(new Date(d));
+      n = uteis.length;
+      idx = d => { const k = chaveDia(d); let j = -1; uteis.forEach((u, q) => { if(chaveDia(u) <= k) j = q; }); return Math.max(0, j); };
+      const hojeK = chaveDia(agora); ate = -1; uteis.forEach((u, q) => { if(chaveDia(u) <= hojeK) ate = q; });
+      rot = i => semana ? `${DSEM[(uteis[i].getDay() + 6) % 7]} ${dd(uteis[i].getDate())}` : dd(uteis[i].getDate());
+      dica = i => `${DSEM[(uteis[i].getDay() + 6) % 7]} ${uteis[i].toLocaleDateString("pt-BR")}`;
+      marca = i => semana || n <= 12 || i === 0 || i === n - 1 || i % 2 === 0;
+      tit = semana ? "ABERTOS NA SEMANA" : "ABERTOS NO MÊS";
+      sub = (semana ? `${ini.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} A ${fim.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`
+        : agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).toUpperCase().replace(" DE ", "/")) + " · POR DIA ÚTIL";
     } else if(per === "ano"){
       ini = new Date(agora.getFullYear(), 0, 1); n = 12; idx = d => d.getMonth();
       rot = i => MESES[i]; dica = i => `${MESES[i]}/${agora.getFullYear()}`; ate = agora.getMonth(); marca = () => true;
       tit = "ABERTOS NO ANO"; sub = agora.getFullYear() + " · POR MÊS";
-    } else {
-      ini = new Date(agora.getFullYear(), agora.getMonth(), 1); n = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate(); idx = d => d.getDate() - 1;
-      rot = i => dd(i + 1); dica = i => `${dd(i + 1)}/${dd(agora.getMonth() + 1)}`; ate = agora.getDate() - 1; marca = i => i === 0 || (i + 1) % 5 === 0 || i === n - 1;
-      tit = "ABERTOS NO MÊS"; sub = agora.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).toUpperCase().replace(" DE ", "/") + " · POR DIA";
     }
+    if(!n){ n = 1; ate = -1; rot = () => ""; dica = () => ""; marca = () => false; }
     const vals = [...Array(n)].map(() => 0);
     L.forEach(s => { const d = new Date(s.criado_em); if(d < ini || d > agora) return; const k = idx(d); if(k >= 0 && k < n) vals[k]++; });
     const tot = vals.reduce((a, b) => a + b, 0);
