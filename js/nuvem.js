@@ -126,25 +126,27 @@
   });
 
   /* ---------- workflow: etapas e papéis ---------- */
-  const ETAPAS = [
-    ["analise",   "SOB ANÁLISE",          "Primeira aprovação"],
-    ["segunda",   "SEGUNDA APROVAÇÃO",    "Antes da diretoria"],
-    ["diretoria", "APROVAÇÃO DIRETORIA",  "Aguardando a diretoria"],
-    ["correcao",  "PENDENTE DE CORREÇÃO", "Com o solicitante"],
-    ["aprovado",  "FINALIZADO APROVADO",  "Encerrado"],
-    ["recusado",  "FINALIZADO RECUSADO",  "Encerrado"]
+  /* etapas na ordem do solicitante; a gestão não vê a coluna de correção */
+  const ETAPAS_TODAS = [
+    ["analise",   "AGUARDANDO ANÁLISE",       "Kelvin"],
+    ["segunda",   "AGUARDANDO 1ª APROVAÇÃO",  "Henry"],
+    ["correcao",  "PENDENTES DE CORREÇÃO",    "Pedida por Kelvin ou Henry"],
+    ["diretoria", "AGUARDANDO 2ª APROVAÇÃO",  "Com a diretoria"],
+    ["aprovado",  "FINALIZADO - APROVADO",    "Encerrado"],
+    ["recusado",  "FINALIZADO - REPROVADO",   "Encerrado"]
   ];
+  let ETAPAS = ETAPAS_TODAS;
   const STATUS = {
-    analise:   { txt: "Sob análise",          cls: "st-env" },
-    segunda:   { txt: "Segunda aprovação",    cls: "st-seg" },
-    diretoria: { txt: "Aprovação diretoria",  cls: "st-dir" },
-    correcao:  { txt: "Pendente de correção", cls: "st-aju" },
-    aprovado:  { txt: "Finalizado aprovado",  cls: "st-apr" },
-    recusado:  { txt: "Finalizado recusado",  cls: "st-rec" },
-    enviado:   { txt: "Sob análise",          cls: "st-env" },
-    ajustes:   { txt: "Pendente de correção", cls: "st-aju" }
+    analise:   { txt: "Aguardando análise",      cls: "st-env" },
+    segunda:   { txt: "Aguardando 1ª aprovação", cls: "st-seg" },
+    diretoria: { txt: "Aguardando 2ª aprovação", cls: "st-dir" },
+    correcao:  { txt: "Pendente de correção",    cls: "st-aju" },
+    aprovado:  { txt: "Finalizado - aprovado",   cls: "st-apr" },
+    recusado:  { txt: "Finalizado - reprovado",  cls: "st-rec" },
+    enviado:   { txt: "Aguardando análise",      cls: "st-env" },
+    ajustes:   { txt: "Pendente de correção",    cls: "st-aju" }
   };
-  const PAPEL = { solicitante: "SOLICITANTE", supervisao: "SUPERVISÃO", gerencia: "SEGUNDA APROVAÇÃO", gestao: "GESTÃO" };
+  const PAPEL = { solicitante: "SOLICITANTE", supervisao: "SUPERVISÃO", gerencia: "1ª APROVAÇÃO", gestao: "GESTÃO" };
   const papel = () => NUVEM.perfil ? NUVEM.perfil.papel : "";
   const ehGestao = () => ["supervisao", "gerencia"].includes(papel());
   const minhaVez = s => (s.status === "analise" && papel() === "supervisao")
@@ -158,10 +160,10 @@
     if(e.acao === "reenviado") return "Reenviou com as correções";
     if(e.acao === "ajustes") return "Pediu ajustes";
     const ok = e.acao === "aprovado";
-    if(e.de === "analise") return ok ? "Aprovou na primeira análise" : "Recusou na primeira análise";
-    if(e.de === "segunda") return ok ? "Aprovou na segunda aprovação e enviou à diretoria" : "Recusou na segunda aprovação";
-    if(e.de === "diretoria") return ok ? "Informou: a diretoria aprovou" : "Informou: a diretoria recusou";
-    return ok ? "Aprovou" : "Recusou";
+    if(e.de === "analise") return ok ? "Aprovou na análise" : "Pediu correção na análise";
+    if(e.de === "segunda") return ok ? "Deu a 1ª aprovação e enviou à diretoria" : "Pediu correção na 1ª aprovação";
+    if(e.de === "diretoria") return ok ? "Informou: a diretoria aprovou (2ª aprovação)" : "Informou: a diretoria reprovou (2ª aprovação)";
+    return ok ? "Aprovou" : "Reprovou";
   }
 
   /* ---------- app logado: estrutura de CRM (menu lateral + páginas) ---------- */
@@ -176,7 +178,8 @@
   function montarApp(p){
     if(document.querySelector(".nv-conta")) return;   /* já montado */
     document.body.classList.add("nv-on", ehGestao() ? "nv-gestao" : "nv-solic", "nv-p-" + p.papel);
-    window.__semEtapas = true;   /* cadastro de CRM: todas as seções abertas, sem fechar uma ao abrir a outra */
+    window.__semEtapas = true;
+    ETAPAS = ehGestao() ? ETAPAS_TODAS.filter(([k]) => k !== "correcao") : ETAPAS_TODAS;   /* cadastro de CRM: todas as seções abertas, sem fechar uma ao abrir a outra */
     /* solicitante = usuário logado, sem seletor nem senha */
     const nomeForm = p.nome_form || p.nome.toUpperCase();
     NUVEM.nomeForm = nomeForm;
@@ -231,7 +234,7 @@
         </div></div>
       <div class="nv-filtros-wf">
         <label class="nv-busca">${ICO.busca}<input type="search" id="nvWfBusca" placeholder="Buscar protocolo, cliente${ehGestao() ? " ou solicitante" : ""}"></label>
-        <select id="nvFiltroEtapa" class="nv-sel" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
+        <select id="nvFiltroEtapa" class="nv-sel" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS_TODAS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
         <select id="nvFiltroTipo" class="nv-sel" aria-label="Tipo"><option value="">Todos os tipos</option><option value="TROCA">Análise de substituição</option><option value="ESTORNO">Análise de restituição</option></select>
         <label class="nv-chk"><input type="checkbox" id="nvFiltroVez"><span>Só os que aguardam a minha ação</span></label>
       </div>
@@ -323,16 +326,13 @@
     avisarDiretoria();
   }
   function desenharKpis(){
-    const L = NUVEM.lista, cnt = f => L.filter(f).length;
-    const kp = [
-      /* solicitante: a ação dele é corrigir o que voltou; gestão: analisar o que está na sua etapa */
-      [ehGestao() ? "AGUARDANDO A SUA ANÁLISE" : "PENDENTES DE CORREÇÃO", cnt(minhaVez), "k-vez"],
-      [ehGestao() ? "EM ANDAMENTO" : "EM ANÁLISE", cnt(s => ["analise", "segunda", "diretoria", "enviado"].includes(s.status) || (ehGestao() && ["correcao", "ajustes"].includes(s.status))), "k-and"],
-      ["NA DIRETORIA", cnt(s => s.status === "diretoria"), "k-dir"],
-      ["FINALIZADOS APROVADOS", cnt(s => s.status === "aprovado"), "k-apr"],
-      ["FINALIZADOS RECUSADOS", cnt(s => s.status === "recusado"), "k-rec"]
-    ];
-    $$("nvKpis").innerHTML = kp.map(([t, n, c]) => `<div class="nv-kpi ${c}"><b>${n}</b><span>${t}</span></div>`).join("");
+    /* um indicador por etapa do workflow (a gestão não tem a etapa de correção) */
+    const norm = s => s.status === "enviado" ? "analise" : s.status === "ajustes" ? "correcao" : s.status;
+    $$("nvKpis").innerHTML = ETAPAS.map(([k, t]) => {
+      const n = NUVEM.lista.filter(s => norm(s) === k).length, vez = NUVEM.lista.filter(s => norm(s) === k && minhaVez(s)).length;
+      return `<button type="button" class="nv-kpi k-${k}" data-etapa="${k}"><b>${n}</b><span>${t}</span>${vez ? `<em>${vez} com você</em>` : ""}</button>`;
+    }).join("");
+    $$("nvKpis").querySelectorAll(".nv-kpi").forEach(b => b.addEventListener("click", () => { irPara("workflow"); NUVEM.modo = "lista"; $$("nvFiltroEtapa").value = b.dataset.etapa; desenharWorkflow(); }));
   }
 
   function filtrados(){
@@ -381,7 +381,7 @@
       const k = "nv-dir-" + s.id + "-" + hoje;
       if(sessionStorage.getItem(k)) return;
       sessionStorage.setItem(k, "1");
-      A.notifica(`O ticket ${numero(s)} (${s.cliente || "cliente não informado"}) está há ${diasNaEtapa(s)} dias na aprovação da diretoria: informe se foi aprovado ou recusado.`, "warn");
+      A.notifica(`O ticket ${numero(s)} (${s.cliente || "cliente não informado"}) está há ${diasNaEtapa(s)} dias aguardando a 2ª aprovação (diretoria): informe se foi aprovado ou reprovado.`, "warn");
     });
   }
   setInterval(() => { if(NUVEM.perfil) avisarDiretoria(); }, 30 * 60 * 1000);
@@ -429,12 +429,12 @@
     const etapaDecisao = vez && ["analise", "segunda", "diretoria"].includes(sol.status) ? sol.status : null;
     const corrigir = vez && sol.status === "correcao";
     const rotulos = {
-      analise:   { tit: "PRIMEIRA APROVAÇÃO", sim: "APROVAR", nao: "RECUSAR", ph: "Motivo da decisão (obrigatório)" },
-      segunda:   { tit: "SEGUNDA APROVAÇÃO", sim: "APROVAR E ENVIAR À DIRETORIA", nao: "RECUSAR", ph: "Motivo da decisão (obrigatório)" },
-      diretoria: { tit: "RESULTADO DA DIRETORIA", sim: "DIRETORIA APROVOU", nao: "DIRETORIA RECUSOU", ph: "Motivo (obrigatório se a diretoria recusou)" }
+      analise:   { tit: "ANÁLISE", sim: "APROVAR", nao: "PEDIR CORREÇÃO", ph: "Motivo da decisão (obrigatório)" },
+      segunda:   { tit: "1ª APROVAÇÃO", sim: "APROVAR E ENVIAR À DIRETORIA", nao: "PEDIR CORREÇÃO", ph: "Motivo da decisão (obrigatório)" },
+      diretoria: { tit: "2ª APROVAÇÃO (DIRETORIA)", sim: "DIRETORIA APROVOU", nao: "DIRETORIA REPROVOU", ph: "Motivo (obrigatório se a diretoria reprovou)" }
     }[etapaDecisao] || null;
     const ordem = ["analise", "segunda", "diretoria"], idx = ordem.indexOf(sol.status === "enviado" ? "analise" : sol.status);
-    const trilho = [["analise", "Sob análise"], ["segunda", "Segunda aprovação"], ["diretoria", "Aprovação diretoria"], ["fim", sol.status === "recusado" ? "Finalizado recusado" : "Finalizado aprovado"]]
+    const trilho = [["analise", "Aguardando análise"], ["segunda", "Aguardando 1ª aprovação"], ["diretoria", "Aguardando 2ª aprovação"], ["fim", sol.status === "recusado" ? "Finalizado - reprovado" : "Finalizado - aprovado"]]
       .map(([k, t], i) => { const fim = ["aprovado", "recusado"].includes(sol.status); const cls = fim ? (k === "fim" ? (sol.status === "recusado" ? "rec" : "atual") : "feito") : (sol.status === "correcao" ? (i === 0 ? "volta" : "") : i < idx ? "feito" : i === idx ? "atual" : "");
         return `<li class="${cls}"><i></i><span>${t}</span></li>`; }).join("");
     pg.innerHTML = `
@@ -468,7 +468,7 @@
             <div class="nv-bts"><button type="button" class="nv-btn sec" id="nvRecusar">${rotulos.nao}</button><button type="button" class="nv-btn" id="nvAprovar">${rotulos.sim}</button></div></div>` : ""}
           ${corrigir ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">CORREÇÃO PEDIDA</h3>${ultRecusa && ultRecusa.comentario ? `<p class="nv-pedido">${escH(ultRecusa.comentario)}</p>` : ""}
             <div class="nv-bts"><button type="button" class="nv-btn" id="nvCorrigir">CORRIGIR E REENVIAR</button></div></div>` : ""}
-          ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">MOTIVO DA RECUSA</h3><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
+          ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">MOTIVO DA REPROVAÇÃO</h3><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
           <div class="nv-bloco"><h3 class="nv-h3">HISTÓRICO</h3>
             <ol class="nv-linha">${evs.map(e => `<li class="ac-${e.acao}${e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
         </aside>
@@ -490,7 +490,7 @@
         $$("nvRecusar").disabled = $$("nvAprovar").disabled = true;
         const { error } = await sb.rpc("decidir_solicitacao", { p_id: sol.id, p_aprovar: aprovar, p_motivo: c || null });
         if(error){ m.textContent = "Não foi possível concluir: " + error.message; m.hidden = false; $$("nvRecusar").disabled = $$("nvAprovar").disabled = false; return; }
-        const destino = { analise: aprovar ? "segunda aprovação" : "pendente de correção", segunda: aprovar ? "aprovação da diretoria" : "pendente de correção", diretoria: aprovar ? "finalizado aprovado" : "finalizado recusado" }[etapaDecisao];
+        const destino = { analise: aprovar ? "aguardando 1ª aprovação" : "pendentes de correção", segunda: aprovar ? "aguardando 2ª aprovação (diretoria)" : "pendentes de correção", diretoria: aprovar ? "finalizado - aprovado" : "finalizado - reprovado" }[etapaDecisao];
         A.notifica(`Ticket ${numero(sol)} movido para ${destino}.`, aprovar ? "ok" : "warn");
         await carregarLista(); abrirDetalhe(sol.id);
       };
@@ -553,10 +553,10 @@
         if(ev.acao === "enviado") msg = `Novo ${tk} de ${ev.autor_nome}, aguardando análise.`;
         else if(ev.acao === "reenviado") msg = `${ev.autor_nome} reenviou o ${tk} com as correções.`;
         else if(ev.acao === "recusado" && ev.para === "correcao"){ msg = meu ? `O seu ${tk} precisa de correção.` : `${ev.autor_nome} devolveu o ${tk} para correção.`; tipo = "warn"; }
-        else if(ev.acao === "aprovado" && ev.para === "segunda") msg = papel() === "gerencia" ? `O ${tk} foi aprovado na primeira análise e aguarda a sua aprovação.` : `O ${tk} passou para a segunda aprovação.`;
-        else if(ev.acao === "aprovado" && ev.para === "diretoria") msg = `O ${tk} foi enviado à aprovação da diretoria.`;
-        else if(ev.para === "aprovado"){ msg = `O ${tk} foi aprovado pela diretoria.`; tipo = "ok"; }
-        else if(ev.para === "recusado"){ msg = `O ${tk} foi recusado pela diretoria.`; tipo = "err"; }
+        else if(ev.acao === "aprovado" && ev.para === "segunda") msg = papel() === "gerencia" ? `O ${tk} foi aprovado na análise e aguarda a sua 1ª aprovação.` : `O ${tk} passou para aguardando 1ª aprovação.`;
+        else if(ev.acao === "aprovado" && ev.para === "diretoria") msg = `O ${tk} recebeu a 1ª aprovação e aguarda a 2ª aprovação (diretoria).`;
+        else if(ev.para === "aprovado"){ msg = `O ${tk} foi aprovado pela diretoria: finalizado - aprovado.`; tipo = "ok"; }
+        else if(ev.para === "recusado"){ msg = `O ${tk} foi reprovado pela diretoria: finalizado - reprovado.`; tipo = "err"; }
         if(msg) A.notifica(msg, tipo);
       })
       .subscribe();
