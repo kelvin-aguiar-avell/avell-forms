@@ -262,9 +262,9 @@
         </div></div>
       <div class="nv-filtros-wf">
         <label class="nv-busca">${ICO.busca}<input type="search" id="nvWfBusca" placeholder="Buscar protocolo, cliente${ehGestao() ? " ou solicitante" : ""}"></label>
-        <select id="nvFiltroEtapa" class="nv-sel" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS_TODAS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
-        <select id="nvFiltroTipo" class="nv-sel" aria-label="Tipo"><option value="">Todos os tipos</option><option value="TROCA">Análise de substituição</option><option value="ESTORNO">Análise de restituição</option></select>
-        <label class="nv-chk"><input type="checkbox" id="nvFiltroVez"><span>Só os que aguardam a minha ação</span></label>
+        <select id="nvFiltroEtapa" class="nv-sel" aria-label="Etapa"><option value="">TODAS AS ETAPAS</option>${ETAPAS_TODAS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
+        <select id="nvFiltroTipo" class="nv-sel" aria-label="Tipo"><option value="">TODOS OS TIPOS</option><option value="TROCA">ANÁLISE DE SUBSTITUIÇÃO</option><option value="ESTORNO">ANÁLISE DE RESTITUIÇÃO</option></select>
+        <label class="nv-chk"><input type="checkbox" id="nvFiltroVez"><span>SÓ OS QUE AGUARDAM A MINHA AÇÃO</span></label>
       </div>
       <div class="nv-quadro" id="nvQuadro"></div>
       <div class="nv-tabela-box" id="nvTabelaBox" hidden><table class="nv-tabela"><thead><tr>
@@ -293,6 +293,7 @@
       </div>`;
     const form = $$("form"); form.insertBefore(rec, form.firstElementChild);
     $$("nvRecVoltar").addEventListener("click", () => irPara("tipos"));
+    menuBonito($$("nvComo"), true); menuBonito($$("nvFiltroEtapa"), true); menuBonito($$("nvFiltroTipo"), true);
     if($$("nvComo")) $$("nvComo").addEventListener("change", e => { A.solEscolher(e.target.value); A.notifica(`Testando como ${e.target.value}: as regras desse solicitante foram aplicadas.`, "ok"); });
     $$("nvRecExemplo").addEventListener("click", () => { const b = $$("exampleBtn"); if(b) b.click(); });
     $$("nvRecLimpar").addEventListener("click", () => { const b = $$("clearBtn"); if(b) b.click(); });
@@ -554,7 +555,47 @@
     return NUVEM.lista.filter(s => (!q || [s.protocolo, s.cliente, s.solicitante_nome, s.id].join(" ").toLowerCase().includes(q))
       && (!et || norm(s) === et) && (!tp || s.tipo === tp) && (!vez || minhaVez(s)));
   }
+  /* ---------- menus no padrão do app (no lugar da lista nativa do sistema) ---------- */
+  const MENUS = [];
+  function sincMenus(){ MENUS.forEach(m => { const o = m.sel.options[m.sel.selectedIndex]; m.btn.textContent = o ? o.textContent : "Selecione…"; m.btn.classList.toggle("vazio", !m.sel.value && !m.vazioOk); }); }
+  function menuBonito(sel, vazioOk){
+    if(!sel || sel.dataset.nvMenu) return; sel.dataset.nvMenu = "1";
+    const wrap = document.createElement("div"); wrap.className = "csel nv-csel";
+    sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "csel-btn"; btn.id = sel.id + "-btn";
+    btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-label", sel.getAttribute("aria-label") || "");
+    sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true"); wrap.appendChild(btn);
+    const lbl = sel.closest("label"); if(lbl) lbl.htmlFor = btn.id;
+    const m = { sel, btn, wrap, vazioOk }; MENUS.push(m);
+    const fechar = foco => { const l = wrap.querySelector(".csel-list"); if(l) l.remove(); wrap.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); if(foco) btn.focus(); };
+    const escolher = i => { sel.selectedIndex = i; sel.dispatchEvent(new Event("input", { bubbles: true })); sel.dispatchEvent(new Event("change", { bubbles: true })); fechar(true); sincMenus(); };
+    const abrir = () => {
+      document.querySelectorAll(".nv-csel.open").forEach(w => w !== wrap && w.querySelector(".csel-btn").dispatchEvent(new Event("nv-fechar")));
+      const ul = document.createElement("ul"); ul.className = "csel-list"; ul.setAttribute("role", "listbox");
+      [...sel.options].forEach((o, i) => { if(o.hidden) return; const li = document.createElement("li"); li.className = "csel-opt"; li.setAttribute("role", "option"); li.dataset.i = i; li.textContent = o.textContent; li.setAttribute("aria-selected", String(i === sel.selectedIndex)); ul.appendChild(li); });
+      wrap.appendChild(ul); wrap.classList.add("open"); btn.setAttribute("aria-expanded", "true");
+      const at = ul.querySelector('[aria-selected="true"]') || ul.firstChild; if(at){ at.classList.add("ativo"); at.scrollIntoView({ block: "nearest" }); }
+      ul.addEventListener("mousedown", e => e.preventDefault());
+      ul.addEventListener("click", e => { e.preventDefault(); const li = e.target.closest(".csel-opt"); if(li) escolher(+li.dataset.i); });
+      ul.addEventListener("mousemove", e => { const li = e.target.closest(".csel-opt"); if(!li) return; ul.querySelectorAll(".ativo").forEach(x => x.classList.remove("ativo")); li.classList.add("ativo"); });
+    };
+    btn.addEventListener("nv-fechar", () => fechar());
+    btn.addEventListener("click", () => wrap.classList.contains("open") ? fechar() : abrir());
+    btn.addEventListener("blur", () => setTimeout(() => { if(wrap.classList.contains("open") && !wrap.contains(document.activeElement)) fechar(); }, 120));
+    btn.addEventListener("keydown", e => {
+      const aberto = wrap.classList.contains("open");
+      if(!aberto){ if(["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)){ e.preventDefault(); abrir(); } return; }
+      const ops = [...wrap.querySelectorAll(".csel-opt")]; let k = ops.findIndex(x => x.classList.contains("ativo"));
+      if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); k = e.key === "ArrowDown" ? Math.min(ops.length - 1, k + 1) : Math.max(0, k - 1); ops.forEach(x => x.classList.remove("ativo")); ops[k].classList.add("ativo"); ops[k].scrollIntoView({ block: "nearest" }); }
+      else if(e.key === "Enter" || e.key === " "){ e.preventDefault(); if(ops[k]) escolher(+ops[k].dataset.i); }
+      else if(e.key === "Escape"){ e.preventDefault(); fechar(true); }
+      else if(e.key === "Tab") fechar();
+      else if(e.key.length === 1){ const x = ops.find(o => o.textContent.toUpperCase().startsWith(e.key.toUpperCase())); if(x){ ops.forEach(o => o.classList.remove("ativo")); x.classList.add("ativo"); x.scrollIntoView({ block: "nearest" }); } }
+    });
+    sincMenus();
+  }
   function desenharWorkflow(){
+    sincMenus();
     const lista = NUVEM.modo === "lista";
     $$("nvVerQuadro").classList.toggle("on", !lista); $$("nvVerLista").classList.toggle("on", lista);
     $$("nvQuadro").hidden = lista; $$("nvTabelaBox").hidden = !lista;
@@ -734,7 +775,7 @@
       const solOrig = sol.dados && sol.dados.solicitante;
       if(coringa() && solOrig){
         A.solLiberados.add(solOrig); A.solEscolher(solOrig);
-        const como = $$("nvComo"); if(como){ if(![...como.options].some(o => o.value === solOrig)) como.add(new Option(solOrig, solOrig)); como.value = solOrig; }
+        const como = $$("nvComo"); if(como){ if(![...como.options].some(o => o.value === solOrig)) como.add(new Option(solOrig, solOrig)); como.value = solOrig; sincMenus(); }
       }
       A.write({ ...A.blankData(), ...sol.dados, tipo: sol.tipo }); A.clearInvalid(); A.render(); A.saveDraft();
       $$("nvBannerTit").textContent = `CORRIGINDO O TICKET ${numero(sol)}`;

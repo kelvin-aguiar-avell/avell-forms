@@ -443,3 +443,28 @@ body.nv-on:not(.home) .nv-rec .nv-rec-tit{flex:1 1 360px;min-width:0}
 body.nv-on:not(.home) .nv-rec .nv-rec-acoes{flex:none;margin-left:auto;align-items:flex-end}
 .nv-sabas{flex-wrap:wrap!important;overflow:visible!important;row-gap:6px}
 body.nv-abas-on:not(.home) #propFs .grid.g12{grid-template-columns:repeat(12,minmax(0,1fr))!important}
+/* menus no padrão do app (filtros do workflow e "testar como") */
+.nv-csel{display:inline-block;vertical-align:middle}
+.nv-csel > select{position:absolute;inset:0;opacity:0;pointer-events:none}
+.nv-filtros-wf .nv-csel{min-width:220px;flex:none}
+.nv-csel .csel-btn,#form .nv-csel .csel-btn{height:40px!important;min-height:40px!important;padding:0 38px 0 14px!important;font-size:12.5px;font-weight:700;color:var(--ink)!important}
+.nv-filtros-wf .nv-csel .csel-btn{border-radius:999px!important;background:var(--surface)!important;border:1px solid transparent!important;box-shadow:0 1px 2px rgba(40,50,70,.06)}
+.nv-filtros-wf .nv-csel .csel-btn:hover{border-color:var(--accent)!important}
+.nv-como .nv-csel{min-width:210px}
+#form .nv-como .nv-csel .csel-btn{border-radius:12px!important}
+.nv-csel .csel-list{min-width:100%;width:max-content;max-width:340px;right:auto;z-index:60}
+.nv-como .nv-csel .csel-list{right:0;left:auto}
+.nv-csel .csel-opt{font-size:13px;white-space:nowrap}
+.nv-csel .csel-btn,.nv-csel .csel-opt{text-transform:uppercase;letter-spacing:.04em}
+.nv-csel .csel-btn{font-size:11.5px!important}
+.nv-csel .csel-opt{font-size:12px}
+/* "só os que aguardam a minha ação" como chave liga/desliga */
+.nv-filtros-wf .nv-chk{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);border:1px solid transparent;transition:border-color .15s,color .15s}
+.nv-filtros-wf .nv-chk:hover{border-color:var(--accent)}
+.nv-filtros-wf .nv-chk:has(input:checked){color:var(--accent);background:color-mix(in srgb, var(--accent) 10%, var(--surface))}
+.nv-chk input{appearance:none;-webkit-appearance:none;flex:none;width:30px;height:18px;margin:0;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s}
+.nv-chk input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.nv-chk input:checked{background:var(--accent)}
+.nv-chk input:checked::after{transform:translateX(12px)}
+.nv-chk input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nv-filtros-wf .nv-busca{flex:1 1 360px!important;min-width:360px}
