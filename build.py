@@ -1,8 +1,13 @@
 """Gera o index.html do aplicativo a partir de src/app.html (o mesmo formulário do AVELL FORMS),
 trocando as bibliotecas de CDN pelas cópias locais e ligando a parte de login / nuvem."""
 from pathlib import Path
-import time
-V = str(int(time.time()))   # muda a cada geração: força o navegador a baixar os arquivos novos
+import time, subprocess
+V = str(int(time.time()))
+# versão do aplicativo: sobe sozinha a cada atualização enviada (nº de envios ao GitHub)
+try: N = int(subprocess.check_output(['git', 'rev-list', '--count', 'HEAD'], cwd=Path(__file__).parent).strip()) + 1
+except Exception: N = 1
+IDX = 325 + N   # continua a numeração do AVELL FORMS (325 = V33.5), mesma regra: 10 versões por número
+VERSAO = f'V{(IDX - 1) // 10 + 1}.{(IDX - 1) % 10 + 1}'   # muda a cada geração: força o navegador a baixar os arquivos novos
 raiz = Path(__file__).parent
 app = (raiz / "src" / "app.html").read_text(encoding="utf-8")
 trocas = {
@@ -30,7 +35,7 @@ html = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
         f'<link rel="stylesheet" href="css/nuvem.css?v={V}">\n</head>\n<body style="margin:0">\n'
         + app +
-        f'\n<script src="vendor/supabase.js"></script>\n<script src="config.js?v={V}"></script>\n<script src="js/nuvem.js?v={V}"></script>\n'
+        f'\n<script>window.AVELL_VERSAO = "{VERSAO}";</script>\n<script src="vendor/supabase.js"></script>\n<script src="config.js?v={V}"></script>\n<script src="js/nuvem.js?v={V}"></script>\n'
         '</body>\n</html>\n')
 (raiz / "index.html").write_text(html, encoding="utf-8")
-print("index.html gerado")
+print("index.html gerado", VERSAO)

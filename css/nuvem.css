@@ -294,3 +294,6 @@ body.nv-on:not(.home) #form fieldset legend + *{clear:both}
 .nv-filtros-wf .nv-busca{flex:0 1 340px}
 body.nv-on:not(.home){background:var(--bg)!important}
 body.nv-on:not(.home) .vitrine{top:84px}
+/* topo: atalhos, versão e usuário no canto direito */
+body.nv-on .topbar-in #appVer{margin-left:auto!important}
+.nv-kpi span{font-size:10.5px!important;font-weight:800;letter-spacing:.1em;text-transform:uppercase!important}

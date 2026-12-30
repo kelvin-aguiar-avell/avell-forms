@@ -192,6 +192,7 @@
     (document.querySelector(".topbar-in") || document.querySelector(".topbar")).appendChild(conta);
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
     const sub = $$("submitBtn"); if(sub) sub.textContent = "ENVIAR PARA ANÁLISE";
+    if(window.AVELL_VERSAO){ const v = $$("appVerTxt"); if(v){ v.textContent = window.AVELL_VERSAO; new MutationObserver(() => { if(v.textContent !== window.AVELL_VERSAO) v.textContent = window.AVELL_VERSAO; }).observe(v, { childList: true, characterData: true, subtree: true }); } }
 
     /* menu lateral fixo */
     const menu = document.createElement("nav");
@@ -324,11 +325,12 @@
   function desenharKpis(){
     const L = NUVEM.lista, cnt = f => L.filter(f).length;
     const kp = [
-      ["Aguardando a sua ação", cnt(minhaVez), "k-vez"],
-      ["Em andamento", cnt(s => ["analise", "segunda", "diretoria", "correcao", "enviado", "ajustes"].includes(s.status)), "k-and"],
-      ["Na diretoria", cnt(s => s.status === "diretoria"), "k-dir"],
-      ["Finalizados aprovados", cnt(s => s.status === "aprovado"), "k-apr"],
-      ["Finalizados recusados", cnt(s => s.status === "recusado"), "k-rec"]
+      /* solicitante: a ação dele é corrigir o que voltou; gestão: analisar o que está na sua etapa */
+      [ehGestao() ? "AGUARDANDO A SUA ANÁLISE" : "PENDENTES DE CORREÇÃO", cnt(minhaVez), "k-vez"],
+      [ehGestao() ? "EM ANDAMENTO" : "EM ANÁLISE", cnt(s => ["analise", "segunda", "diretoria", "enviado"].includes(s.status) || (ehGestao() && ["correcao", "ajustes"].includes(s.status))), "k-and"],
+      ["NA DIRETORIA", cnt(s => s.status === "diretoria"), "k-dir"],
+      ["FINALIZADOS APROVADOS", cnt(s => s.status === "aprovado"), "k-apr"],
+      ["FINALIZADOS RECUSADOS", cnt(s => s.status === "recusado"), "k-rec"]
     ];
     $$("nvKpis").innerHTML = kp.map(([t, n, c]) => `<div class="nv-kpi ${c}"><b>${n}</b><span>${t}</span></div>`).join("");
   }
