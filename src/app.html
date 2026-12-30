@@ -1998,7 +1998,9 @@ const CRIT_PERMITIDA = {
   "CLIENTE PRIORITÁRIO": ["ANA SCHULZ","JORDAN NAVARRO","GUILHERME EVARISTO","IRLEIDE SANTANA"],
   "NÃO SE APLICA":       ["RUAN JOSE","ADRIANO PEDRO","JOÃO POLACCI"]
 };
-const critOk = (c, sol) => !CRIT_PERMITIDA[c] || CRIT_PERMITIDA[c].includes(sol);
+/* versão com login: quem é da gestão pode usar qualquer origem e criticidade */
+const solGestao = sol => !!(window.NUVEM && window.NUVEM.perfil && window.NUVEM.perfil.papel === "gestao" && sol === window.NUVEM.nomeForm);
+const critOk = (c, sol) => solGestao(sol) || !CRIT_PERMITIDA[c] || CRIT_PERMITIDA[c].includes(sol);
 /* criticidades jurídicas andam junto com a origem JURÍDICO (e vice-versa) */
 const CRIT_JUR = ["PROCESSO JUDICIAL","PROCON"];
 const critOrigemOk = (c, ori) => CRIT_JUR.includes(c) === (ori === "JURÍDICO");
@@ -2320,7 +2322,7 @@ function renderBase(){
   let d = read();
   /* origem fixa para solicitantes com regra (vale também após borracha, desfazer, exemplo ou rascunho) */
   const regra = REGRAS_SOLICITANTE[d.solicitante];
-  const origensSol = ORIGEM_LIVRE[d.solicitante];   /* ANA: SUPORTE ou JURÍDICO */
+  const origensSol = ORIGEM_LIVRE[d.solicitante] || (solGestao(d.solicitante) ? ["SUPORTE","JURÍDICO"] : undefined);   /* ANA: SUPORTE ou JURÍDICO */
   $("origem").disabled = !!regra && (!origensSol || origensSol.length === 1);
   if(regra && (origensSol ? !origensSol.includes(d.origem) : d.origem !== regra.origem)){ $("origem").value = regra.origem; d.origem = regra.origem; }
   /* origem JURÍDICO: só para quem atua em demandas jurídicas (ANA SCHULZ) */

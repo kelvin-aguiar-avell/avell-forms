@@ -134,6 +134,7 @@
     document.body.classList.add("nv-on", p.papel === "gestao" ? "nv-gestao" : "nv-solic");
     /* solicitante = usuário logado, sem seletor nem senha */
     const nomeForm = p.nome_form || p.nome.toUpperCase();
+    NUVEM.nomeForm = nomeForm;
     const sel = $$("solicitante");
     if(sel && ![...sel.options].some(o => o.value === nomeForm)) sel.add(new Option(nomeForm, nomeForm));
     A.solLiberados.add(nomeForm);
