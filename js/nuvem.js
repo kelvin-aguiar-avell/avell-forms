@@ -89,7 +89,9 @@
         if(s1.length < 8){ msgLogin("A senha precisa ter pelo menos 8 caracteres.", "err"); return; }
         if(s1 !== s2){ msgLogin("As senhas não são iguais.", "err"); return; }
         const { error } = await sb.auth.updateUser({ password: s1 });
-        if(error){ msgLogin("Não foi possível salvar a senha: " + error.message, "err"); return; }
+        /* "nova senha igual à anterior" = a senha já está salva (ex.: clique duplo): segue para o app */
+        if(error && !/different from the old/i.test(error.message)){ msgLogin("Não foi possível salvar a senha: " + error.message, "err"); return; }
+        modoLogin = "entrar";
         history.replaceState(null, "", location.pathname);
         const { data } = await sb.auth.getSession();
         if(data.session) await entrar(data.session);
