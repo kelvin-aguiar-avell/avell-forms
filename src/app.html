@@ -1999,7 +1999,7 @@ const CRIT_PERMITIDA = {
   "NÃO SE APLICA":       ["RUAN JOSE","ADRIANO PEDRO","JOÃO POLACCI"]
 };
 /* versão com login: quem é da gestão pode usar qualquer origem e criticidade */
-const solGestao = sol => !!(window.NUVEM && window.NUVEM.perfil && window.NUVEM.perfil.papel === "gestao" && sol === window.NUVEM.nomeForm);
+const solGestao = sol => !!(window.NUVEM && window.NUVEM.perfil && ["gestao","supervisao","gerencia"].includes(window.NUVEM.perfil.papel) && sol === window.NUVEM.nomeForm);
 const critOk = (c, sol) => solGestao(sol) || !CRIT_PERMITIDA[c] || CRIT_PERMITIDA[c].includes(sol);
 /* criticidades jurídicas andam junto com a origem JURÍDICO (e vice-versa) */
 const CRIT_JUR = ["PROCESSO JUDICIAL","PROCON"];

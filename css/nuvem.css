@@ -376,3 +376,70 @@ body.nv-gestao.nv-coringa .nv-quadro{--ncol:6}
 .nv-seg button{height:32px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:10.5px;font-weight:800;letter-spacing:.1em;cursor:pointer}
 .nv-seg button:hover{color:var(--ink)}
 .nv-seg button.on{background:var(--surface);color:#0090E0;box-shadow:0 1px 3px rgba(40,50,70,.12)}
+/* ===== registro em formato de CRM: abas, uma seção por vez, resumo ao lado ===== */
+body.nv-on:not(.home) main.wrap{display:grid!important;grid-template-columns:minmax(0,1fr) 340px!important;gap:24px!important;align-items:start!important}
+body.nv-on:not(.home) main.wrap > .rail, body.nv-on:not(.home) main.wrap > .vitrine{display:none!important}
+body.nv-on:not(.home) main.wrap > section{grid-column:1!important;grid-row:1!important}
+body.nv-on:not(.home) #nvResumo{display:block;grid-column:2;grid-row:1;position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;border-radius:20px}
+#nvResumo{display:none}
+body.nv-on:not(.home) #form{gap:16px!important}
+body.nv-on:not(.home) #jumpBtn{display:none!important}
+body.nv-abas-on:not(.home) #form > fieldset.nv-fora{display:none!important}
+body.nv-abas-on:not(.home) #form .actions{position:absolute!important;left:-99999px!important}
+/* cabeçalho fixo com as abas */
+body.nv-on:not(.home) #nvRec{position:sticky;top:72px;z-index:30;flex-wrap:wrap;row-gap:14px}
+.nv-sabas{flex:1 0 100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:2px 0 0;margin:0 -4px;border-top:1px solid var(--line);padding-top:12px}
+.nv-sab{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 8px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:inherit;font-size:10.5px;font-weight:800;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+.nv-sab:hover:not(:disabled){background:var(--field);color:var(--ink)}
+.nv-sab.on{background:rgba(0,144,224,.10);color:#0090E0}
+.nv-sab:disabled{cursor:not-allowed;opacity:.55}
+.nv-sab-ico{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;font-weight:800;background:var(--field);color:var(--muted)}
+.nv-sab-ico svg{width:12px;height:12px}
+.nv-sab.on .nv-sab-ico,.nv-res-sec.on .nv-sab-ico{background:#0090E0;color:#fff}
+.nv-sab.done .nv-sab-ico,.nv-res-sec.done .nv-sab-ico{background:#1F9D55;color:#fff}
+.nv-sab.conf{color:#C0283A}
+.nv-sab.conf .nv-sab-ico{background:#C0283A;color:#fff}
+/* seção ativa compacta */
+body.nv-abas-on:not(.home) #form > fieldset:not([hidden]){padding:20px 24px 22px!important;border-radius:20px!important}
+body.nv-abas-on:not(.home) #form > fieldset > legend{font-size:15px!important;margin-bottom:14px!important;padding-bottom:10px!important;letter-spacing:.06em}
+body.nv-abas-on:not(.home) #form > fieldset > legend::after{display:inline!important;font-size:12.5px!important;font-weight:600!important;margin:0 0 0 10px!important}
+body.nv-abas-on:not(.home) #form .grid{row-gap:14px!important}
+/* navegação entre seções */
+.nv-secnav{display:none}
+body.nv-abas-on:not(.home) .nv-secnav{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.nv-secnav span{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+.nv-secnav .nv-btn{display:inline-flex;align-items:center;gap:8px}
+.nv-secnav .nv-btn svg{width:16px;height:16px}
+.nv-secnav .nv-btn:disabled{opacity:.4;cursor:not-allowed}
+.nv-secnav .nv-btn.pronto{box-shadow:0 0 0 4px rgba(0,144,224,.18)}
+/* resumo */
+.nv-res-cab{display:flex;justify-content:space-between;align-items:baseline}
+.nv-res-cab b{font-family:var(--display);font-size:22px;font-weight:800}
+.nv-res-bar{height:6px;border-radius:999px;background:var(--field);overflow:hidden;margin:10px 0 6px}
+.nv-res-bar i{display:block;height:100%;border-radius:999px;background:#1F9D55;transition:width .25s}
+.nv-res-lista{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.nv-res-sec{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.nv-res-sec:hover:not(:disabled){background:var(--field)}
+.nv-res-sec.on{border-color:#0090E0;background:rgba(0,144,224,.05)}
+.nv-res-sec:disabled{cursor:default;opacity:.6}
+.nv-res-tit{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:800;letter-spacing:.08em}
+.nv-res-sec dl{margin:0;display:grid;gap:5px}
+.nv-res-sec dl div{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:8px;font-size:11.5px}
+.nv-res-sec dt{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:9.5px;letter-spacing:.06em;padding-top:2px}
+.nv-res-sec dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.nv-res-sec .mais dd{grid-column:1/-1;color:var(--muted);font-weight:600}
+.nv-res-sec em{font-style:normal;font-size:11.5px;color:var(--muted)}
+@media (max-width:1180px){body.nv-on:not(.home) main.wrap{grid-template-columns:minmax(0,1fr)!important}body.nv-on:not(.home) #nvResumo{display:none}}
+.nv-sabas .nv-sab{color:var(--muted)!important;background:transparent!important}
+.nv-sabas .nv-sab:hover:not(:disabled){background:var(--field)!important;color:var(--ink)!important}
+.nv-sabas .nv-sab.on{background:rgba(0,144,224,.12)!important;color:#0078C0!important}
+.nv-sabas .nv-sab.done:not(.on){color:var(--ink)!important}
+.nv-sabas .nv-sab.conf{color:#C0283A!important}
+body.nv-abas-on:not(.home) #form > fieldset > legend::after{display:block!important;margin:4px 0 0!important;padding:0!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nv-sabas .nv-sab.on{color:#7CC4F5!important;background:rgba(64,170,240,.16)!important}}
+:root[data-theme="dark"] .nv-sabas .nv-sab.on{color:#7CC4F5!important;background:rgba(64,170,240,.16)!important}
+
+body.nv-on:not(.home) .nv-rec .nv-rec-tit{flex:1 1 360px;min-width:0}
+body.nv-on:not(.home) .nv-rec .nv-rec-acoes{flex:none;margin-left:auto;align-items:flex-end}
+.nv-sabas{flex-wrap:wrap!important;overflow:visible!important;row-gap:6px}
+body.nv-abas-on:not(.home) #propFs .grid.g12{grid-template-columns:repeat(12,minmax(0,1fr))!important}

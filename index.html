@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="css/nuvem.css?v=1798601144">
+<link rel="stylesheet" href="css/nuvem.css?v=1798601730">
 </head>
 <body style="margin:0">
 <title>AVELL FORMS V33.5</title>
@@ -2007,7 +2007,7 @@ const CRIT_PERMITIDA = {
   "NÃO SE APLICA":       ["RUAN JOSE","ADRIANO PEDRO","JOÃO POLACCI"]
 };
 /* versão com login: quem é da gestão pode usar qualquer origem e criticidade */
-const solGestao = sol => !!(window.NUVEM && window.NUVEM.perfil && window.NUVEM.perfil.papel === "gestao" && sol === window.NUVEM.nomeForm);
+const solGestao = sol => !!(window.NUVEM && window.NUVEM.perfil && ["gestao","supervisao","gerencia"].includes(window.NUVEM.perfil.papel) && sol === window.NUVEM.nomeForm);
 const critOk = (c, sol) => solGestao(sol) || !CRIT_PERMITIDA[c] || CRIT_PERMITIDA[c].includes(sol);
 /* criticidades jurídicas andam junto com a origem JURÍDICO (e vice-versa) */
 const CRIT_JUR = ["PROCESSO JUDICIAL","PROCON"];
@@ -4812,9 +4812,9 @@ window.AVELL_APP = {
 };
 })();
 </script>
-<script>window.AVELL_VERSAO = "V35.4";</script>
+<script>window.AVELL_VERSAO = "V35.5";</script>
 <script src="vendor/supabase.js"></script>
-<script src="config.js?v=1798601144"></script>
-<script src="js/nuvem.js?v=1798601144"></script>
+<script src="config.js?v=1798601730"></script>
+<script src="js/nuvem.js?v=1798601730"></script>
 </body>
 </html>

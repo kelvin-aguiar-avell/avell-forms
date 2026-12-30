@@ -247,7 +247,7 @@
       <div class="nv-kpis" id="nvKpis"></div>
       <h2 class="nv-sec">INDICADORES <small>TODOS OS TICKETS DA EQUIPE · SEM NOMES</small></h2>
       <div class="nv-bloco nv-lmes"><div class="nv-lmes-cab"><div><h3 class="nv-h3" id="nvMesTit">ABERTOS NO MÊS</h3><small class="nv-sub2" id="nvMesRot"></small></div>
-        <div class="nv-lmes-dir"><div class="nv-seg" id="nvPeriodo" role="tablist" aria-label="Período">${[["dia","DIA"],["semana","SEMANA"],["mes","MÊS"],["ano","ANO"]].map(([k,t]) => `<button type="button" role="tab" data-p="${k}"${k === "mes" ? ' class="on" aria-selected="true"' : ""}>${t}</button>`).join("")}</div><b id="nvMesTot"></b></div></div><div id="nvGrafMes"></div></div>
+        <div class="nv-lmes-dir"><div class="nv-seg" id="nvPeriodo" role="tablist" aria-label="Período">${[["semana","SEMANA"],["mes","MÊS"],["ano","ANO"]].map(([k,t]) => `<button type="button" role="tab" data-p="${k}"${k === "mes" ? ' class="on" aria-selected="true"' : ""}>${t}</button>`).join("")}</div><b id="nvMesTot"></b></div></div><div id="nvGrafMes"></div></div>
       <div class="nv-ind" id="nvInd"></div>
 `;
     main.insertBefore(inicio, main.firstChild);
@@ -306,6 +306,7 @@
     /* nome do registro acompanha a análise aberta */
     new MutationObserver(nomeRegistro).observe($$("formTitle"), { childList: true, characterData: true, subtree: true });
     nomeRegistro();
+    montarAbas(rec, form);
 
     $$("nvWfBusca").addEventListener("input", e => { NUVEM.busca = e.target.value; desenharWorkflow(); });
     ["nvFiltroEtapa", "nvFiltroTipo", "nvFiltroVez"].forEach(id => $$(id).addEventListener("change", desenharWorkflow));
@@ -313,6 +314,115 @@
     $$("nvVerLista").addEventListener("click", () => { NUVEM.modo = "lista"; desenharWorkflow(); });
     NUVEM.modo = "quadro";
     irPara("inicio");
+  }
+  /* ---------- registro em formato de CRM: abas por seção, uma seção por vez, resumo ao lado ---------- */
+  const ICO3 = {
+    ok: SV + '<path d="M20 6 9 17l-5-5"/></svg>',
+    cad: SV + '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    ant: SV + '<path d="m15 18-6-6 6-6"/></svg>',
+    prox: SV + '<path d="m9 18 6-6-6-6"/></svg>'
+  };
+  const nomeSec = fs => { const l = fs.querySelector(":scope > legend"); return l ? (l.childNodes[0] ? l.childNodes[0].textContent : l.textContent).trim().toUpperCase() : ""; };
+  function secoesVisiveis(){
+    /* a lista de ETAPAS do app diz quais seções valem para a análise e o estado de cada uma */
+    const todas = [...document.querySelectorAll("#form > fieldset")];
+    return [...document.querySelectorAll("#railList button[data-sec]")].filter(b => b.dataset.sec !== "send").map(b => {
+      const t = (b.getAttribute("title") || "").trim().toUpperCase();
+      const fs = todas.find(f => nomeSec(f) === t) || todas.find(f => t && nomeSec(f).startsWith(t));
+      return fs ? { fs, nome: t, st: b.closest("li").className.trim() || "current" } : null;
+    }).filter(Boolean);
+  }
+  function valoresSec(fs){
+    const out = [];
+    fs.querySelectorAll(".f").forEach(f => {
+      if(f.hidden || getComputedStyle(f).display === "none") return;
+      let p = f.parentElement, oculto = false; while(p && p !== fs){ if(p.hidden || getComputedStyle(p).display === "none") { oculto = true; break; } p = p.parentElement; }
+      if(oculto) return;
+      const rot = (f.querySelector(":scope > span, :scope > .lbl") || {}).textContent || "";
+      const marc = [...f.querySelectorAll("input[type=radio]:checked, input[type=checkbox]:checked")].map(i => { const l = f.querySelector(`label[for="${i.id}"]`); return l ? l.textContent.trim() : i.value; });
+      let v = marc.join(", ");
+      if(!v){
+        const tot = f.querySelector(".total-box strong"), comp = f.querySelector(".computed"), c = f.querySelector("select, textarea, input:not([type=radio]):not([type=checkbox]):not([type=hidden])");
+        if(tot) v = tot.textContent.trim(); else if(comp) v = comp.textContent.replace(/\s+/g, " ").trim();
+        else if(c && c.tagName === "SELECT") v = c.value ? ((c.selectedOptions[0] || {}).textContent || c.value) : "";
+        else if(c) v = (c.value || "").trim();
+        if(c && v && c.closest(".money")) v = "R$ " + v;
+        if(c && c.type === "date" && v){ const [a, m, d] = v.split("-"); v = `${d}/${m}/${a}`; }
+      }
+      if(rot.trim() && v) out.push([rot.replace("*", "").trim(), v.length > 60 ? v.slice(0, 58) + "…" : v]);
+    });
+    return out;
+  }
+  function montarAbas(rec, form){
+    const abas = document.createElement("nav");
+    abas.id = "nvAbas"; abas.className = "nv-sabas"; abas.setAttribute("role", "tablist"); abas.setAttribute("aria-label", "Seções da solicitação");
+    rec.appendChild(abas);
+    const nav = document.createElement("div");
+    nav.id = "nvSecNav"; nav.className = "nv-secnav";
+    nav.innerHTML = `<button type="button" class="nv-btn sec" id="nvSecAnt">${ICO3.ant}ANTERIOR</button><span id="nvSecPos"></span><button type="button" class="nv-btn" id="nvSecProx">PRÓXIMA${ICO3.prox}</button>`;
+    const acoes = form.querySelector(".actions"); form.insertBefore(nav, $$("unlockHint") || acoes);
+    const res = document.createElement("aside");
+    res.id = "nvResumo"; res.className = "nv-resumo"; res.setAttribute("aria-label", "Resumo do registro");
+    document.querySelector("main.wrap").appendChild(res);
+    let pend = 0;
+    const agenda = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(sincronizarAbas); };
+    new MutationObserver(agenda).observe($$("railList"), { childList: true, subtree: true, attributes: true });
+    ["input", "change"].forEach(ev => form.addEventListener(ev, () => { clearTimeout(agenda.t); agenda.t = setTimeout(agenda, 120); }));
+    new MutationObserver(() => { const home = document.body.classList.contains("home"); if(home !== agenda.home){ agenda.home = home; if(!home){ NUVEM.aba = null; agenda(); } } }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    abas.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if(b && !b.disabled) irAba(+b.dataset.i); });
+    res.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if(b && !b.disabled) irAba(+b.dataset.i); });
+    $$("nvSecAnt").addEventListener("click", () => irAba(NUVEM.abaIdx - 1));
+    $$("nvSecProx").addEventListener("click", () => {
+      const L = secoesVisiveis(), i = NUVEM.abaIdx;
+      if(i >= L.length - 1){ $$("nvRecEnviar").click(); return; }
+      if(L[i + 1] && L[i + 1].st === "locked"){ A.notifica(`Complete "${L[i].nome.toLowerCase()}" para liberar a próxima seção.`, "warn"); marcarFaltantes(L[i].fs); return; }
+      irAba(i + 1);
+    });
+    /* enviar: se faltar algo, abre a seção que precisa de atenção */
+    $$("submitBtn").addEventListener("click", () => setTimeout(() => {
+      const inv = document.querySelector("#form > fieldset .f.invalid"), L = secoesVisiveis();
+      const alvo = inv ? L.findIndex(x => x.fs.contains(inv)) : L.findIndex(x => x.st !== "done");
+      if(alvo >= 0 && (inv || $$("submitBtn").disabled)){ irAba(alvo); if(!inv) A.notifica(`Falta concluir "${L[alvo].nome.toLowerCase()}" para enviar.`, "warn"); }
+    }, 60), true);
+    sincronizarAbas();
+  }
+  function marcarFaltantes(fs){
+    const vazio = [...fs.querySelectorAll(".grid input:not([type=hidden]), .grid select, .grid textarea")].find(el => !el.disabled && el.getClientRects().length && !el.value);
+    if(vazio) vazio.focus();
+  }
+  function irAba(i){
+    const L = secoesVisiveis(); if(i < 0 || i >= L.length) return;
+    NUVEM.aba = L[i].fs; sincronizarAbas();
+    try{ A.render(); }catch(e){}   /* recalcula a grade da seção que acabou de aparecer */
+    const r = $$("nvRec"); if(r && r.getBoundingClientRect().top < 0 || window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => { const c = [...L[i].fs.querySelectorAll(".grid input:not([type=hidden]), .grid textarea, .grid .csel-btn, .grid select")].find(el => !el.disabled && el.getClientRects().length && !(el.value || "").trim() && !(el.classList.contains("csel-btn") && !el.classList.contains("vazio"))); if(c) c.focus({ preventScroll: true }); }, 250);
+  }
+  function sincronizarAbas(){
+    if(!$$("nvAbas") || document.body.classList.contains("home")) return;
+    document.body.classList.add("nv-abas-on");
+    const L = secoesVisiveis(); if(!L.length) return;
+    let i = L.findIndex(x => x.fs === NUVEM.aba);
+    if(i < 0 || L[i].st === "locked"){ i = L.findIndex(x => x.st === "current"); if(i < 0) i = 0; NUVEM.aba = L[i].fs; }
+    NUVEM.abaIdx = i;
+    document.querySelectorAll("#form > fieldset").forEach(fs => fs.classList.toggle("nv-fora", fs !== NUVEM.aba));
+    const feitas = L.filter(x => x.st === "done").length;
+    $$("nvAbas").innerHTML = L.map((x, k) => `<button type="button" role="tab" data-i="${k}" aria-selected="${k === i}" class="nv-sab ${x.st}${k === i ? " on" : ""}${x.fs.classList.contains("conflict") ? " conf" : ""}"${x.st === "locked" ? " disabled" : ""}>
+      <span class="nv-sab-ico">${x.st === "done" ? ICO3.ok : x.st === "locked" ? ICO3.cad : k + 1}</span><span>${escH(x.nome)}</span></button>`).join("");
+    const on = $$("nvAbas").querySelector(".on"); if(on && on.scrollIntoView && $$("nvAbas").scrollWidth > $$("nvAbas").clientWidth) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const ult = i === L.length - 1, prox = $$("nvSecProx");
+    $$("nvSecAnt").disabled = i === 0;
+    $$("nvSecPos").textContent = `SEÇÃO ${i + 1} DE ${L.length}`;
+    prox.innerHTML = ult ? `${ICO2.enviar}ENVIAR PARA ANÁLISE` : `PRÓXIMA${ICO3.prox}`;
+    prox.classList.toggle("pronto", L[i].st === "done");
+    /* resumo do registro */
+    const pct = Math.round(feitas / L.length * 100);
+    $$("nvResumo").innerHTML = `<div class="nv-bloco"><div class="nv-res-cab"><h3 class="nv-h3">RESUMO DO REGISTRO</h3><b>${pct}%</b></div>
+      <div class="nv-res-bar"><i style="width:${pct}%"></i></div><small class="nv-sub2">${feitas} DE ${L.length} SEÇÕES CONCLUÍDAS</small>
+      <div class="nv-res-lista">${L.map((x, k) => { const v = valoresSec(x.fs);
+        return `<button type="button" class="nv-res-sec ${x.st}${k === i ? " on" : ""}" data-i="${k}"${x.st === "locked" ? " disabled" : ""}>
+          <span class="nv-res-tit"><i class="nv-sab-ico">${x.st === "done" ? ICO3.ok : x.st === "locked" ? ICO3.cad : k + 1}</i>${escH(x.nome)}</span>
+          ${v.length ? `<dl>${v.slice(0, 6).map(([a, b]) => `<div><dt>${escH(a)}</dt><dd>${escH(b)}</dd></div>`).join("")}${v.length > 6 ? `<div class="mais"><dd>+${v.length - 6} campos</dd></div>` : ""}</dl>` : `<em>${x.st === "locked" ? "Bloqueada até concluir a anterior" : "Nada preenchido ainda"}</em>`}
+        </button>`; }).join("")}</div></div>`;
   }
   function nomeRegistro(){
     const t = ($$("formTitle") || {}).textContent || "";
