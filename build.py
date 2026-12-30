@@ -1,6 +1,8 @@
 """Gera o index.html do aplicativo a partir de src/app.html (o mesmo formulário do AVELL FORMS),
 trocando as bibliotecas de CDN pelas cópias locais e ligando a parte de login / nuvem."""
 from pathlib import Path
+import time
+V = str(int(time.time()))   # muda a cada geração: força o navegador a baixar os arquivos novos
 raiz = Path(__file__).parent
 app = (raiz / "src" / "app.html").read_text(encoding="utf-8")
 trocas = {
@@ -26,9 +28,9 @@ for a, b in {
     app = app.replace(a, b)
 html = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-        '<link rel="stylesheet" href="css/nuvem.css">\n</head>\n<body style="margin:0">\n'
+        f'<link rel="stylesheet" href="css/nuvem.css?v={V}">\n</head>\n<body style="margin:0">\n'
         + app +
-        '\n<script src="vendor/supabase.js"></script>\n<script src="config.js"></script>\n<script src="js/nuvem.js"></script>\n'
+        f'\n<script src="vendor/supabase.js"></script>\n<script src="config.js?v={V}"></script>\n<script src="js/nuvem.js?v={V}"></script>\n'
         '</body>\n</html>\n')
 (raiz / "index.html").write_text(html, encoding="utf-8")
 print("index.html gerado")
