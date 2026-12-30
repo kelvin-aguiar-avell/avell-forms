@@ -306,3 +306,26 @@ button.nv-kpi:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(40,50,7
 .nv-quadro{grid-template-columns:repeat(var(--ncol,6),minmax(170px,1fr))!important}
 body.nv-gestao .nv-quadro{--ncol:5}
 .nv-col-cab small{text-transform:uppercase;font-size:9.5px;font-weight:800;letter-spacing:.08em}
+/* início: resumo e indicadores */
+.nv-sec{margin:28px 0 14px;font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:.14em;color:var(--muted)}
+.nv-ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.nv-tile{display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:20px;background:var(--surface);box-shadow:0 1px 2px rgba(40,50,70,.06),0 4px 14px rgba(40,50,70,.06)}
+.nv-tile span{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--muted)}
+.nv-tile b{font-family:var(--display);font-size:32px;font-weight:800;line-height:1}
+.nv-tile small{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.nv-graf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.nv-graf .nv-bloco{gap:4px}
+.nv-sub2{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+.nv-barras{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;height:190px;margin-top:14px;align-items:end;border-bottom:1px solid var(--line)}
+.nv-bar-col{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:default}
+.nv-bar-col i{display:block;width:min(34px,70%);border-radius:4px 4px 0 0;background:#0090E0;transition:opacity .15s}
+.nv-bar-col:hover i{opacity:.75}
+.nv-bar-v{font-size:11px;font-weight:800;margin-bottom:4px;color:var(--ink)}
+.nv-bar-col small{position:absolute;bottom:-20px;font-size:10px;color:var(--muted);white-space:nowrap}
+.nv-graf .nv-bloco:first-child{padding-bottom:30px}
+.nv-hbar{display:flex;flex-direction:column;gap:18px;margin-top:18px}
+.nv-hb-cab{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:10px;font-weight:800;letter-spacing:.1em}
+.nv-hb-cab span{color:var(--muted)}
+.nv-hb-trilho{height:10px;border-radius:999px;background:var(--field);overflow:hidden}
+.nv-hb-trilho i{display:block;height:100%;border-radius:999px;background:#0090E0}
+@media (max-width:1000px){.nv-graf{grid-template-columns:1fr}}

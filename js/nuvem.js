@@ -211,17 +211,13 @@
     inicio.innerHTML = `
       <div class="nv-pg-cab"><div><small class="nv-trilha">AVELL FORMS</small><h1>INÍCIO</h1></div></div>
       <div class="nv-kpis" id="nvKpis"></div>
-      <div class="nv-hub">
-        <button type="button" class="nv-hub-card nv-hub-wf" id="nvHubWf">
-          <span class="nv-hub-ico">${ICO.quadro}</span>
-          <span class="nv-hub-txt"><small>ACOMPANHAMENTO</small><b>WORKFLOW</b><em id="nvHubWfTxt">Tickets de solicitações em andamento</em></span>
-          <span class="nv-hub-n" id="nvHubWfN" hidden></span>
-        </button>
-        <button type="button" class="nv-hub-card nv-hub-nova" id="nvHubNova">
-          <span class="nv-hub-ico">${ICO.mais}</span>
-          <span class="nv-hub-txt"><small>SUBSTITUIÇÃO OU RESTITUIÇÃO</small><b>NOVA SOLICITAÇÃO</b><em>Abrir uma solicitação para análise</em></span>
-        </button>
-      </div>`;
+      <h2 class="nv-sec">INDICADORES</h2>
+      <div class="nv-ind" id="nvInd"></div>
+      <div class="nv-graf">
+        <div class="nv-bloco"><h3 class="nv-h3">ABERTOS POR SEMANA</h3><small class="nv-sub2">ÚLTIMAS 8 SEMANAS</small><div class="nv-barras" id="nvGrafSem"></div></div>
+        <div class="nv-bloco"><h3 class="nv-h3">POR TIPO DE SOLICITAÇÃO</h3><small class="nv-sub2">TODOS OS TICKETS</small><div class="nv-hbar" id="nvGrafTipo"></div></div>
+      </div>
+`;
     main.insertBefore(inicio, main.firstChild);
     /* workflow: quadro ou lista */
     const wf = document.createElement("section");
@@ -277,8 +273,6 @@
     new MutationObserver(nomeRegistro).observe($$("formTitle"), { childList: true, characterData: true, subtree: true });
     nomeRegistro();
 
-    $$("nvHubWf").addEventListener("click", () => irPara("workflow"));
-    $$("nvHubNova").addEventListener("click", () => irPara("tipos"));
     $$("nvWfBusca").addEventListener("input", e => { NUVEM.busca = e.target.value; desenharWorkflow(); });
     ["nvFiltroEtapa", "nvFiltroTipo", "nvFiltroVez"].forEach(id => $$(id).addEventListener("change", desenharWorkflow));
     $$("nvVerQuadro").addEventListener("click", () => { NUVEM.modo = "quadro"; desenharWorkflow(); });
@@ -333,6 +327,42 @@
       return `<button type="button" class="nv-kpi k-${k}" data-etapa="${k}"><b>${n}</b><span>${t}</span>${vez ? `<em>${vez} com você</em>` : ""}</button>`;
     }).join("");
     $$("nvKpis").querySelectorAll(".nv-kpi").forEach(b => b.addEventListener("click", () => { irPara("workflow"); NUVEM.modo = "lista"; $$("nvFiltroEtapa").value = b.dataset.etapa; desenharWorkflow(); }));
+    desenharIndicadores();
+  }
+
+  /* indicadores do início: só números agregados, sem nomes (o solicitante vê os dele; a gestão vê todos) */
+  function desenharIndicadores(){
+    const L = NUVEM.lista, D = 864e5, agora = new Date();
+    const fmt1 = n => n.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: n % 1 ? 1 : 0 });
+    const ini = new Date(agora.getFullYear(), agora.getMonth(), 1), iniAnt = new Date(agora.getFullYear(), agora.getMonth() - 1, 1);
+    const mes = L.filter(s => new Date(s.criado_em) >= ini).length;
+    const mesAnt = L.filter(s => { const d = new Date(s.criado_em); return d >= iniAnt && d < ini; }).length;
+    const fin = L.filter(s => ["aprovado", "recusado"].includes(s.status));
+    const apr = fin.filter(s => s.status === "aprovado").length;
+    const tempos = fin.filter(s => s.analisado_em).map(s => (new Date(s.analisado_em) - new Date(s.criado_em)) / D);
+    const medio = tempos.length ? tempos.reduce((a, b) => a + b, 0) / tempos.length : null;
+    const corr = L.filter(s => s.versao > 1).length;
+    const andamento = L.filter(s => ["analise", "segunda", "diretoria", "correcao", "enviado", "ajustes"].includes(s.status));
+    const parados = andamento.filter(s => diasNaEtapa(s) >= 2).length;
+    const delta = mes - mesAnt;
+    const tiles = [
+      ["ABERTOS NESTE MÊS", String(mes), mesAnt || mes ? `${delta > 0 ? "+" : ""}${delta} EM RELAÇÃO AO MÊS ANTERIOR` : "SEM TICKETS NO MÊS ANTERIOR"],
+      ["TAXA DE APROVAÇÃO", fin.length ? Math.round(apr / fin.length * 100) + "%" : "—", fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"],
+      ["TEMPO MÉDIO ATÉ A DECISÃO FINAL", medio === null ? "—" : fmt1(medio) + (medio === 1 ? " DIA" : " DIAS"), "DA ABERTURA À FINALIZAÇÃO"],
+      ["TICKETS QUE PRECISARAM DE CORREÇÃO", L.length ? Math.round(corr / L.length * 100) + "%" : "—", `${corr} DE ${L.length} TICKETS`],
+      ["PARADOS HÁ 2 DIAS OU MAIS", String(parados), `DE ${andamento.length} EM ANDAMENTO`]
+    ];
+    $$("nvInd").innerHTML = tiles.map(([t, v, n]) => `<div class="nv-tile"><span>${t}</span><b>${v}</b><small>${n}</small></div>`).join("");
+    /* abertos por semana (segunda a domingo), últimas 8 semanas */
+    const seg = new Date(agora); seg.setHours(0, 0, 0, 0); seg.setDate(seg.getDate() - ((seg.getDay() + 6) % 7));
+    const sem = [...Array(8)].map((_, i) => { const a = new Date(seg.getTime() - (7 - i) * 7 * D), b = new Date(a.getTime() + 7 * D);
+      return { rot: a.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }), n: L.filter(s => { const d = new Date(s.criado_em); return d >= a && d < b; }).length }; });
+    const max = Math.max(1, ...sem.map(x => x.n));
+    $$("nvGrafSem").innerHTML = sem.map(x => `<div class="nv-bar-col" title="Semana de ${x.rot}: ${x.n} ${x.n === 1 ? "ticket" : "tickets"}"><span class="nv-bar-v">${x.n || ""}</span><i style="height:${Math.max(x.n ? 4 : 0, x.n / max * 100)}%"></i><small>${x.rot}</small></div>`).join("");
+    /* por tipo */
+    const tipos = [["TROCA", "ANÁLISE DE SUBSTITUIÇÃO"], ["ESTORNO", "ANÁLISE DE RESTITUIÇÃO"]].map(([k, t]) => ({ t, n: L.filter(s => s.tipo === k).length }));
+    const tot = Math.max(1, L.length);
+    $$("nvGrafTipo").innerHTML = tipos.map(x => `<div class="nv-hb" title="${x.t}: ${x.n}"><div class="nv-hb-cab"><span>${x.t}</span><b>${x.n} · ${Math.round(x.n / tot * 100)}%</b></div><div class="nv-hb-trilho"><i style="width:${x.n / tot * 100}%"></i></div></div>`).join("");
   }
 
   function filtrados(){
