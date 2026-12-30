@@ -226,10 +226,12 @@
       </div>
       <div class="nv-quadro" id="nvQuadro"></div>`;
     main.insertBefore(wf, inicio.nextSibling);
-    const volta = document.createElement("button");
-    volta.type = "button"; volta.id = "nvTiposVoltar"; volta.className = "nv-ico nv-ico-box nv-tipos-voltar";
-    volta.setAttribute("aria-label", "Voltar ao início"); volta.dataset.tip = "Início"; volta.innerHTML = ICO.casa;
-    const picker = $$("picker"); if(picker) picker.insertBefore(volta, picker.firstChild);
+    /* escolha da solicitação com o mesmo cabeçalho do workflow: botão de início + título */
+    const cab = document.createElement("div");
+    cab.className = "nv-wf-topo nv-tipos-topo";
+    cab.innerHTML = `<button type="button" class="nv-ico nv-ico-box" id="nvTiposVoltar" aria-label="Voltar ao início" data-tip="Início">${ICO.casa}</button><h1>NOVA SOLICITAÇÃO</h1>`;
+    const picker = $$("picker"); if(picker) picker.insertBefore(cab, picker.firstChild);
+    const volta = $$("nvTiposVoltar");
     $$("nvHubWf").addEventListener("click", () => irPara("workflow"));
     $$("nvHubNova").addEventListener("click", () => irPara("tipos"));
     $$("nvWfVoltar").addEventListener("click", () => irPara("inicio"));

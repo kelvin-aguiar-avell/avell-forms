@@ -128,8 +128,6 @@ body.nv-on.home.nv-v-inicio .nv-inicio{display:block}
 body.nv-on.home.nv-v-workflow .nv-wf{display:block}
 body.nv-on.home:not(.nv-v-tipos) #picker{display:none!important}
 body.nv-solic #mailBtn,body.nv-solic #mailTxtBtn{display:none!important}
-.nv-tipos-voltar{display:none}
-body.nv-on.home.nv-v-tipos .nv-tipos-voltar{display:flex;margin:0 auto 18px}
 .nv-ico-box{width:40px;height:40px;background:var(--surface);box-shadow:0 1px 2px rgba(40,50,70,.06),0 4px 14px rgba(40,50,70,.1)}
 
 /* início */
@@ -191,3 +189,9 @@ body.nv-on .loja-links,body.nv-on .loja-site{display:none!important}
 body.nv-on .topbar-in{max-width:none;padding-inline:24px}
 body.nv-on .topbar-in #nvSolBtn{margin-left:auto!important}
 body.nv-on .nv-conta{margin-left:6px}
+
+/* escolha da solicitação no mesmo padrão do workflow */
+.nv-tipos-topo{display:none}
+body.nv-on.home.nv-v-tipos .nv-tipos-topo{display:flex}
+body.nv-on.home.nv-v-tipos #picker{max-width:none!important;margin:0!important;padding:24px 0 40px}
+body.nv-on.home.nv-v-tipos .picker-grid{grid-template-columns:repeat(auto-fill,minmax(320px,420px));justify-content:start}
