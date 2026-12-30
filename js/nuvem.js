@@ -164,10 +164,19 @@
     return ok ? "Aprovou" : "Recusou";
   }
 
-  /* ---------- app logado ---------- */
+  /* ---------- app logado: estrutura de CRM (menu lateral + páginas) ---------- */
+  const ICO2 = {
+    lista: SV + '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg>',
+    exemplo: SV + '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>',
+    borracha: SV + '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>',
+    enviar: SV + '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>'
+  };
+  const MENU = [["inicio", "INÍCIO", ICO.casa], ["workflow", "WORKFLOW", ICO.quadro], ["tipos", "NOVA SOLICITAÇÃO", ICO.mais]];
+
   function montarApp(p){
     if(document.querySelector(".nv-conta")) return;   /* já montado */
     document.body.classList.add("nv-on", ehGestao() ? "nv-gestao" : "nv-solic", "nv-p-" + p.papel);
+    window.__semEtapas = true;   /* cadastro de CRM: todas as seções abertas, sem fechar uma ao abrir a outra */
     /* solicitante = usuário logado, sem seletor nem senha */
     const nomeForm = p.nome_form || p.nome.toUpperCase();
     NUVEM.nomeForm = nomeForm;
@@ -175,35 +184,29 @@
     if(sel && ![...sel.options].some(o => o.value === nomeForm)) sel.add(new Option(nomeForm, nomeForm));
     A.solLiberados.add(nomeForm);
     A.solEscolher(nomeForm);
-    /* conta no topo, no lugar do seletor de solicitante */
-    const sw = $$("userSw");
+    /* usuário no canto direito do topo, depois da versão */
     const conta = document.createElement("div");
     conta.className = "nv-conta";
     conta.innerHTML = `<span class="nv-av">${escH(iniciais(p.nome))}</span><span class="nv-quem"><b>${escH(p.nome)}</b><small>${PAPEL[p.papel] || ""}</small></span>
       <button type="button" class="nv-ico" id="nvSair" aria-label="Sair" data-tip="Sair">${ICO.sair}</button>`;
-    const barra = document.querySelector(".topbar-in") || document.querySelector(".topbar");
-    barra.appendChild(conta);   /* usuário no canto direito, depois da versão */
+    (document.querySelector(".topbar-in") || document.querySelector(".topbar")).appendChild(conta);
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
-    /* atalho para o workflow no lugar do histórico local, com o número do que está na sua vez */
-    const hist = $$("histBtn");
-    const btn = document.createElement("button");
-    btn.type = "button"; btn.id = "nvSolBtn"; btn.className = (hist ? hist.className : "app-ver") + " nv-solbtn";
-    btn.setAttribute("aria-label", "Workflow"); btn.dataset.tip = "Workflow";
-    btn.innerHTML = ICO.quadro + '<span class="nv-badge" id="nvBadge" hidden></span>';
-    if(hist) hist.after(btn); else conta.after(btn);
-    btn.addEventListener("click", () => irPara("workflow"));
     const sub = $$("submitBtn"); if(sub) sub.textContent = "ENVIAR PARA ANÁLISE";
-    /* aviso de correção dentro da solicitação */
-    const banner = document.createElement("div");
-    banner.id = "nvBanner"; banner.className = "nv-banner"; banner.hidden = true;
-    banner.innerHTML = `<div><b id="nvBannerTit"></b><p id="nvBannerTxt"></p></div><button type="button" class="nv-ico" id="nvBannerSair" aria-label="Parar a correção" data-tip="Parar a correção">${ICO.fechar}</button>`;
-    const form = $$("form"); form.insertBefore(banner, form.firstElementChild);
-    $$("nvBannerSair").addEventListener("click", () => A.abrirConfirmacao({ tit: "PARAR A CORREÇÃO?", txt: "Os dados carregados para correção serão limpos. O ticket continua pendente de correção.", onSim: () => { pararCorrecao(); A.limparTudo(); } }));
-    /* telas novas: início e workflow */
+
+    /* menu lateral fixo */
+    const menu = document.createElement("nav");
+    menu.id = "nvMenu"; menu.className = "nv-menu"; menu.setAttribute("aria-label", "Menu");
+    menu.innerHTML = MENU.map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}">${ic}<span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
+    document.body.appendChild(menu);
+    menu.querySelectorAll(".nv-mi").forEach(b => b.addEventListener("click", () => irPara(b.dataset.v)));
+
     const main = document.querySelector("main.wrap") || document.body;
+    /* início */
     const inicio = document.createElement("section");
-    inicio.id = "nvInicio"; inicio.className = "nv-inicio";
+    inicio.id = "nvInicio"; inicio.className = "nv-pagina nv-inicio";
     inicio.innerHTML = `
+      <div class="nv-pg-cab"><div><small class="nv-trilha">AVELL FORMS</small><h1>INÍCIO</h1></div></div>
+      <div class="nv-kpis" id="nvKpis"></div>
       <div class="nv-hub">
         <button type="button" class="nv-hub-card nv-hub-wf" id="nvHubWf">
           <span class="nv-hub-ico">${ICO.quadro}</span>
@@ -216,43 +219,92 @@
         </button>
       </div>`;
     main.insertBefore(inicio, main.firstChild);
+    /* workflow: quadro ou lista */
     const wf = document.createElement("section");
-    wf.id = "nvWorkflow"; wf.className = "nv-wf";
+    wf.id = "nvWorkflow"; wf.className = "nv-pagina nv-wf";
     wf.innerHTML = `
-      <div class="nv-wf-topo">
-        <button type="button" class="nv-ico nv-ico-box" id="nvWfVoltar" aria-label="Voltar ao início" data-tip="Início">${ICO.casa}</button>
-        <h1>WORKFLOW</h1><span class="nv-esp"></span>
+      <div class="nv-pg-cab"><div><small class="nv-trilha">INÍCIO › WORKFLOW</small><h1>WORKFLOW</h1></div><span class="nv-esp"></span>
+        <div class="nv-alterna" role="group" aria-label="Visualização">
+          <button type="button" class="nv-ico on" id="nvVerQuadro" aria-label="Ver em quadro" data-tip="Quadro">${ICO.quadro}</button>
+          <button type="button" class="nv-ico" id="nvVerLista" aria-label="Ver em lista" data-tip="Lista">${ICO2.lista}</button>
+        </div></div>
+      <div class="nv-filtros-wf">
         <label class="nv-busca">${ICO.busca}<input type="search" id="nvWfBusca" placeholder="Buscar protocolo, cliente${ehGestao() ? " ou solicitante" : ""}"></label>
+        <select id="nvFiltroEtapa" class="nv-sel" aria-label="Etapa"><option value="">Todas as etapas</option>${ETAPAS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
+        <select id="nvFiltroTipo" class="nv-sel" aria-label="Tipo"><option value="">Todos os tipos</option><option value="TROCA">Análise de substituição</option><option value="ESTORNO">Análise de restituição</option></select>
+        <label class="nv-chk"><input type="checkbox" id="nvFiltroVez"><span>Só os que aguardam a minha ação</span></label>
       </div>
-      <div class="nv-quadro" id="nvQuadro"></div>`;
+      <div class="nv-quadro" id="nvQuadro"></div>
+      <div class="nv-tabela-box" id="nvTabelaBox" hidden><table class="nv-tabela"><thead><tr>
+        <th>PROTOCOLO</th><th>SOLICITAÇÃO</th><th>CLIENTE</th>${ehGestao() ? "<th>SOLICITANTE</th>" : ""}<th>ETAPA</th><th>NA ETAPA</th><th>ATUALIZADO</th></tr></thead><tbody id="nvTabela"></tbody></table></div>`;
     main.insertBefore(wf, inicio.nextSibling);
-    /* escolha da solicitação com o mesmo cabeçalho do workflow: botão de início + título */
+    /* página do ticket */
+    const tk = document.createElement("section");
+    tk.id = "nvTicket"; tk.className = "nv-pagina nv-ticket";
+    main.insertBefore(tk, wf.nextSibling);
+    /* nova solicitação: mesmo cabeçalho de página */
     const cab = document.createElement("div");
-    cab.className = "nv-wf-topo nv-tipos-topo";
-    cab.innerHTML = `<button type="button" class="nv-ico nv-ico-box" id="nvTiposVoltar" aria-label="Voltar ao início" data-tip="Início">${ICO.casa}</button><h1>NOVA SOLICITAÇÃO</h1>`;
+    cab.className = "nv-pg-cab nv-tipos-topo";
+    cab.innerHTML = `<div><small class="nv-trilha">INÍCIO › NOVA SOLICITAÇÃO</small><h1>NOVA SOLICITAÇÃO</h1></div>`;
     const picker = $$("picker"); if(picker) picker.insertBefore(cab, picker.firstChild);
-    const volta = $$("nvTiposVoltar");
+    /* cadastro da solicitação: cabeçalho de registro com status e ações */
+    const rec = document.createElement("div");
+    rec.id = "nvRec"; rec.className = "nv-rec";
+    rec.innerHTML = `<div class="nv-rec-tit"><small class="nv-trilha" id="nvRecTrilha">NOVA SOLICITAÇÃO</small><h1 id="nvRecNome"></h1>
+        <span class="nv-st st-ras" id="nvRecSt">Rascunho</span></div>
+      <div class="nv-rec-acoes">
+        <button type="button" class="nv-ico nv-ico-box" id="nvRecVoltar" aria-label="Voltar para a escolha da solicitação" data-tip="Voltar">${ICO.voltar}</button>
+        <button type="button" class="nv-ico nv-ico-box" id="nvRecExemplo" aria-label="Carregar exemplo" data-tip="Exemplo">${ICO2.exemplo}</button>
+        <button type="button" class="nv-ico nv-ico-box nv-perigo" id="nvRecLimpar" aria-label="Limpar a solicitação" data-tip="Limpar">${ICO2.borracha}</button>
+        <button type="button" class="nv-ico nv-ico-box nv-prim" id="nvRecEnviar" aria-label="Enviar para análise" data-tip="Enviar para análise">${ICO2.enviar}</button>
+      </div>`;
+    const form = $$("form"); form.insertBefore(rec, form.firstElementChild);
+    $$("nvRecVoltar").addEventListener("click", () => irPara("tipos"));
+    $$("nvRecExemplo").addEventListener("click", () => { const b = $$("exampleBtn"); if(b) b.click(); });
+    $$("nvRecLimpar").addEventListener("click", () => { const b = $$("clearBtn"); if(b) b.click(); });
+    $$("nvRecEnviar").addEventListener("click", () => { const b = $$("submitBtn"); if(b) b.click(); });
+    /* aviso de correção */
+    const banner = document.createElement("div");
+    banner.id = "nvBanner"; banner.className = "nv-banner"; banner.hidden = true;
+    banner.innerHTML = `<div><b id="nvBannerTit"></b><p id="nvBannerTxt"></p></div><button type="button" class="nv-ico" id="nvBannerSair" aria-label="Parar a correção" data-tip="Parar a correção">${ICO.fechar}</button>`;
+    form.insertBefore(banner, rec.nextSibling);
+    $$("nvBannerSair").addEventListener("click", () => A.abrirConfirmacao({ tit: "PARAR A CORREÇÃO?", txt: "Os dados carregados para correção serão limpos. O ticket continua pendente de correção.", onSim: () => { pararCorrecao(); A.limparTudo(); } }));
+    /* nome do registro acompanha a análise aberta */
+    new MutationObserver(nomeRegistro).observe($$("formTitle"), { childList: true, characterData: true, subtree: true });
+    nomeRegistro();
+
     $$("nvHubWf").addEventListener("click", () => irPara("workflow"));
     $$("nvHubNova").addEventListener("click", () => irPara("tipos"));
-    $$("nvWfVoltar").addEventListener("click", () => irPara("inicio"));
-    volta.addEventListener("click", () => irPara("inicio"));
-    $$("nvWfBusca").addEventListener("input", e => { NUVEM.busca = e.target.value; desenharQuadro(); });
-    detalheHTML();
+    $$("nvWfBusca").addEventListener("input", e => { NUVEM.busca = e.target.value; desenharWorkflow(); });
+    ["nvFiltroEtapa", "nvFiltroTipo", "nvFiltroVez"].forEach(id => $$(id).addEventListener("change", desenharWorkflow));
+    $$("nvVerQuadro").addEventListener("click", () => { NUVEM.modo = "quadro"; desenharWorkflow(); });
+    $$("nvVerLista").addEventListener("click", () => { NUVEM.modo = "lista"; desenharWorkflow(); });
+    NUVEM.modo = "quadro";
     irPara("inicio");
   }
+  function nomeRegistro(){
+    const t = ($$("formTitle") || {}).textContent || "";
+    $$("nvRecNome").textContent = t || "SOLICITAÇÃO";
+    $$("nvRecTrilha").textContent = NUVEM.editId ? "WORKFLOW › CORREÇÃO DO TICKET" : "INÍCIO › NOVA SOLICITAÇÃO";
+    const st = $$("nvRecSt"); st.textContent = NUVEM.editId ? "Em correção" : "Rascunho"; st.className = "nv-st " + (NUVEM.editId ? "st-aju" : "st-ras");
+  }
 
-  /* telas: inicio (hub) | workflow | tipos (escolha da solicitação) — a solicitação aberta é a tela do app principal */
-  function irPara(v){
-    if(!document.body.classList.contains("home")){
-      /* saindo de uma solicitação aberta: volta para a página inicial do app */
-      const back = $$("backBtn"); if(back) back.click();
+  /* telas: inicio | workflow | tipos | ticket — a solicitação aberta é a tela do app principal */
+  function irPara(v, semVoltar){
+    if(!document.body.classList.contains("home") && !semVoltar){
+      const back = $$("backBtn"); if(back) back.click();   /* saindo de uma solicitação aberta */
     }
     NUVEM.tela = v;
-    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-tipos");
+    if(v !== "ticket") NUVEM.aberto = null;
+    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-tipos", "nv-v-ticket");
     document.body.classList.add("nv-v-" + v);
-    if(v === "workflow") desenharQuadro();
+    document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "ticket" ? "workflow" : v)));
+    if(v === "workflow") desenharWorkflow();
+    if(v === "inicio") desenharKpis();
     window.scrollTo(0, 0);
   }
+  /* entrar numa solicitação: o item do menu fica em NOVA SOLICITAÇÃO */
+  document.addEventListener("click", e => { if(e.target.closest && e.target.closest("#pickTroca, #pickEstorno")) document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === "tipos")); }, true);
 
   /* ---------- tickets ---------- */
   async function carregarLista(){
@@ -265,13 +317,43 @@
     const b = $$("nvBadge"); if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; }
     const hn = $$("nvHubWfN"); if(hn){ hn.hidden = !n; hn.textContent = n; }
     const ht = $$("nvHubWfTxt"); if(ht) ht.textContent = n ? `${n} ${n === 1 ? "ticket aguarda" : "tickets aguardam"} a sua ação` : "Tickets de solicitações em andamento";
-    if(NUVEM.tela === "workflow") desenharQuadro();
+    if(NUVEM.tela === "workflow") desenharWorkflow();
+    if(NUVEM.tela === "inicio") desenharKpis();
     avisarDiretoria();
   }
+  function desenharKpis(){
+    const L = NUVEM.lista, cnt = f => L.filter(f).length;
+    const kp = [
+      ["Aguardando a sua ação", cnt(minhaVez), "k-vez"],
+      ["Em andamento", cnt(s => ["analise", "segunda", "diretoria", "correcao", "enviado", "ajustes"].includes(s.status)), "k-and"],
+      ["Na diretoria", cnt(s => s.status === "diretoria"), "k-dir"],
+      ["Finalizados aprovados", cnt(s => s.status === "aprovado"), "k-apr"],
+      ["Finalizados recusados", cnt(s => s.status === "recusado"), "k-rec"]
+    ];
+    $$("nvKpis").innerHTML = kp.map(([t, n, c]) => `<div class="nv-kpi ${c}"><b>${n}</b><span>${t}</span></div>`).join("");
+  }
 
-  function desenharQuadro(){
-    const q = (NUVEM.busca || "").toLowerCase();
-    const itens = NUVEM.lista.filter(s => !q || [s.protocolo, s.cliente, s.solicitante_nome, s.id].join(" ").toLowerCase().includes(q));
+  function filtrados(){
+    const q = (NUVEM.busca || "").toLowerCase(), et = $$("nvFiltroEtapa").value, tp = $$("nvFiltroTipo").value, vez = $$("nvFiltroVez").checked;
+    const norm = s => s.status === "enviado" ? "analise" : s.status === "ajustes" ? "correcao" : s.status;
+    return NUVEM.lista.filter(s => (!q || [s.protocolo, s.cliente, s.solicitante_nome, s.id].join(" ").toLowerCase().includes(q))
+      && (!et || norm(s) === et) && (!tp || s.tipo === tp) && (!vez || minhaVez(s)));
+  }
+  function desenharWorkflow(){
+    const lista = NUVEM.modo === "lista";
+    $$("nvVerQuadro").classList.toggle("on", !lista); $$("nvVerLista").classList.toggle("on", lista);
+    $$("nvQuadro").hidden = lista; $$("nvTabelaBox").hidden = !lista;
+    const itens = filtrados();
+    if(lista){
+      $$("nvTabela").innerHTML = itens.length ? itens.map(s => { const st = STATUS[s.status] || STATUS.analise, d = diasNaEtapa(s);
+        return `<tr data-id="${s.id}" class="${minhaVez(s) ? "vez" : ""}${atrasoDiretoria(s) ? " atraso" : ""}" tabindex="0">
+          <td class="nv-td-num">${escH(numero(s))}${s.versao > 1 ? ` <i>v${s.versao}</i>` : ""}</td><td>${escH(tipoNome(s.tipo))}</td><td>${escH(s.cliente || "—")}</td>
+          ${ehGestao() ? `<td>${escH(s.solicitante_nome)}</td>` : ""}<td><span class="nv-st ${st.cls}">${st.txt}</span></td>
+          <td>${d === 0 ? "hoje" : d === 1 ? "1 dia" : d + " dias"}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("")
+        : `<tr><td colspan="7" class="nv-vazio">Nenhum ticket encontrado.</td></tr>`;
+      $$("nvTabela").querySelectorAll("tr[data-id]").forEach(tr => { const abre = () => abrirDetalhe(+tr.dataset.id); tr.addEventListener("click", abre); tr.addEventListener("keydown", e => { if(e.key === "Enter") abre(); }); });
+      return;
+    }
     $$("nvQuadro").innerHTML = ETAPAS.map(([st, tit, sub]) => {
       const col = itens.filter(s => s.status === st || (st === "analise" && s.status === "enviado") || (st === "correcao" && s.status === "ajustes"));
       return `<div class="nv-col nv-col-${st}">
@@ -302,21 +384,8 @@
   }
   setInterval(() => { if(NUVEM.perfil) avisarDiretoria(); }, 30 * 60 * 1000);
 
-  /* ---------- detalhe do ticket ---------- */
-  function detalheHTML(){
-    const m = document.createElement("div");
-    m.className = "modal nv-modal"; m.id = "nvPainel"; m.hidden = true;
-    m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "nvPainelTit");
-    m.innerHTML = `<div class="modal-box nv-box">
-      <div class="nv-topo"><h2 id="nvPainelTit">TICKET</h2><span class="nv-esp"></span>
-        <button type="button" class="nv-ico" id="nvFechar" aria-label="Fechar" data-tip="Fechar">${ICO.fechar}</button></div>
-      <div class="nv-corpo" id="nvCorpo"></div></div>`;
-    document.body.appendChild(m);
-    $$("nvFechar").addEventListener("click", fecharDetalhe);
-    m.addEventListener("click", e => { if(e.target === m) fecharDetalhe(); });
-    document.addEventListener("keydown", e => { if(e.key === "Escape" && !m.hidden && $$("confirmModal").hidden) fecharDetalhe(); });
-  }
-  function fecharDetalhe(){ $$("nvPainel").hidden = true; NUVEM.aberto = null; }
+  /* ---------- página do ticket ---------- */
+  function fecharDetalhe(){ NUVEM.aberto = null; }
 
   /* carrega os dados de um ticket na tela da solicitação só para gerar a prévia / o PDF */
   async function comDados(sol, fn){
@@ -339,17 +408,18 @@
 
   async function abrirDetalhe(id){
     NUVEM.aberto = id;
-    $$("nvPainel").hidden = false;
-    $$("nvPainelTit").textContent = "TICKET";
-    $$("nvCorpo").innerHTML = `<p class="nv-vazio">Carregando…</p>`;
+    if(NUVEM.tela !== "ticket") irPara("ticket");
+    NUVEM.aberto = id;
+    const pg = $$("nvTicket");
+    if(!pg.dataset.id || +pg.dataset.id !== id) pg.innerHTML = `<p class="nv-vazio">Carregando…</p>`;
+    pg.dataset.id = id;
     const [r1, r2] = await Promise.all([
       sb.from("solicitacoes").select("*").eq("id", id).maybeSingle(),
       sb.from("eventos").select("*").eq("solicitacao_id", id).order("criado_em", { ascending: true })
     ]);
     if(NUVEM.aberto !== id) return;
-    if(r1.error || !r1.data){ $$("nvCorpo").innerHTML = `<p class="nv-vazio">Não foi possível abrir o ticket${r1.error ? ": " + escH(r1.error.message) : "."}</p>`; return; }
+    if(r1.error || !r1.data){ pg.innerHTML = `<p class="nv-vazio">Não foi possível abrir o ticket${r1.error ? ": " + escH(r1.error.message) : "."}</p>`; return; }
     const sol = r1.data, evs = r2.data || [];
-    $$("nvPainelTit").textContent = "TICKET " + numero(sol);
     const previa = await comDados(sol, () => $$("sheet").innerHTML);
     const st = STATUS[sol.status] || STATUS.analise;
     const ultRecusa = [...evs].reverse().find(e => e.acao === "recusado" || e.acao === "ajustes");
@@ -361,33 +431,48 @@
       segunda:   { tit: "SEGUNDA APROVAÇÃO", sim: "APROVAR E ENVIAR À DIRETORIA", nao: "RECUSAR", ph: "Motivo da decisão (obrigatório)" },
       diretoria: { tit: "RESULTADO DA DIRETORIA", sim: "DIRETORIA APROVOU", nao: "DIRETORIA RECUSOU", ph: "Motivo (obrigatório se a diretoria recusou)" }
     }[etapaDecisao] || null;
-    $$("nvCorpo").innerHTML = `
-      <div class="nv-det">
-        <div class="nv-previa"><div class="nv-previa-in"><div class="sheet nv-sheet">${previa}</div></div></div>
-        <aside class="nv-lado">
-          <div class="nv-cab"><span class="nv-st ${st.cls}">${st.txt}</span>
-            <button type="button" class="nv-ico" id="nvPdf" aria-label="Baixar PDF" data-tip="Baixar PDF">${ICO.pdf}</button></div>
-          ${atrasoDiretoria(sol) ? `<p class="nv-alerta">Há ${diasNaEtapa(sol)} dias aguardando a diretoria.</p>` : ""}
-          <dl class="nv-meta">
-            <div><dt>Protocolo</dt><dd>${escH(sol.protocolo || "—")}</dd></div>
-            <div><dt>Solicitação</dt><dd>${escH(tipoNome(sol.tipo))}</dd></div>
-            <div><dt>Cliente</dt><dd>${escH(sol.cliente || "—")}</dd></div>
-            <div><dt>Solicitante</dt><dd>${escH(sol.solicitante_nome)}</dd></div>
-            <div><dt>Na etapa desde</dt><dd>${quando(sol.etapa_desde || sol.atualizado_em)}</dd></div>
-            <div><dt>Versão</dt><dd>${sol.versao}</dd></div>
-          </dl>
-          <h3 class="nv-h3">HISTÓRICO</h3>
-          <ol class="nv-linha">${evs.map(e => `<li class="ac-${e.acao}${e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol>
-          ${rotulos ? `<div class="nv-acoes"><h3 class="nv-h3">${rotulos.tit}</h3>
+    const ordem = ["analise", "segunda", "diretoria"], idx = ordem.indexOf(sol.status === "enviado" ? "analise" : sol.status);
+    const trilho = [["analise", "Sob análise"], ["segunda", "Segunda aprovação"], ["diretoria", "Aprovação diretoria"], ["fim", sol.status === "recusado" ? "Finalizado recusado" : "Finalizado aprovado"]]
+      .map(([k, t], i) => { const fim = ["aprovado", "recusado"].includes(sol.status); const cls = fim ? (k === "fim" ? (sol.status === "recusado" ? "rec" : "atual") : "feito") : (sol.status === "correcao" ? (i === 0 ? "volta" : "") : i < idx ? "feito" : i === idx ? "atual" : "");
+        return `<li class="${cls}"><i></i><span>${t}</span></li>`; }).join("");
+    pg.innerHTML = `
+      <div class="nv-pg-cab">
+        <button type="button" class="nv-ico nv-ico-box" id="nvTkVoltar" aria-label="Voltar ao workflow" data-tip="Workflow">${ICO.voltar}</button>
+        <div><small class="nv-trilha">WORKFLOW › TICKET</small><h1>${escH(numero(sol))}</h1></div>
+        <span class="nv-st ${st.cls}">${st.txt}</span><span class="nv-esp"></span>
+        <button type="button" class="nv-ico nv-ico-box" id="nvPdf" aria-label="Baixar PDF" data-tip="Baixar PDF">${ICO.pdf}</button>
+      </div>
+      <ol class="nv-trilho">${trilho}</ol>
+      <div class="nv-tk-grid">
+        <div class="nv-tk-esq">
+          <div class="nv-bloco"><h3 class="nv-h3">RESUMO</h3>
+            <dl class="nv-meta nv-meta4">
+              <div><dt>Solicitação</dt><dd>${escH(tipoNome(sol.tipo))}</dd></div>
+              <div><dt>Cliente</dt><dd>${escH(sol.cliente || "—")}</dd></div>
+              <div><dt>Solicitante</dt><dd>${escH(sol.solicitante_nome)}</dd></div>
+              <div><dt>Aberto em</dt><dd>${quando(sol.criado_em)}</dd></div>
+              <div><dt>Na etapa desde</dt><dd>${quando(sol.etapa_desde || sol.atualizado_em)}</dd></div>
+              <div><dt>Versão</dt><dd>${sol.versao}</dd></div>
+            </dl>
+            ${atrasoDiretoria(sol) ? `<p class="nv-alerta">Há ${diasNaEtapa(sol)} dias aguardando a diretoria.</p>` : ""}
+          </div>
+          <div class="nv-bloco nv-card-reg"><h3 class="nv-h3">REGISTRO DA SOLICITAÇÃO</h3>
+            <div class="nv-previa"><div class="nv-previa-in"><div class="sheet nv-sheet">${previa}</div></div></div></div>
+        </div>
+        <aside class="nv-tk-dir">
+          ${rotulos ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">${rotulos.tit}</h3>
             <textarea id="nvComent" placeholder="${rotulos.ph}"></textarea>
             <p class="nv-msg err" id="nvAcaoMsg" hidden></p>
             <div class="nv-bts"><button type="button" class="nv-btn sec" id="nvRecusar">${rotulos.nao}</button><button type="button" class="nv-btn" id="nvAprovar">${rotulos.sim}</button></div></div>` : ""}
-          ${corrigir ? `<div class="nv-acoes"><h3 class="nv-h3">CORREÇÃO PEDIDA</h3>${ultRecusa && ultRecusa.comentario ? `<p class="nv-pedido">${escH(ultRecusa.comentario)}</p>` : ""}
+          ${corrigir ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">CORREÇÃO PEDIDA</h3>${ultRecusa && ultRecusa.comentario ? `<p class="nv-pedido">${escH(ultRecusa.comentario)}</p>` : ""}
             <div class="nv-bts"><button type="button" class="nv-btn" id="nvCorrigir">CORRIGIR E REENVIAR</button></div></div>` : ""}
-          ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-acoes"><h3 class="nv-h3">MOTIVO DA RECUSA</h3><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
+          ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">MOTIVO DA RECUSA</h3><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
+          <div class="nv-bloco"><h3 class="nv-h3">HISTÓRICO</h3>
+            <ol class="nv-linha">${evs.map(e => `<li class="ac-${e.acao}${e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
         </aside>
       </div>`;
     ajustaPrevia();
+    $$("nvTkVoltar").addEventListener("click", () => irPara("workflow"));
     $$("nvPdf").addEventListener("click", async () => {
       const b = $$("nvPdf"); b.disabled = true;
       document.body.classList.add("nv-gerando");
@@ -428,13 +513,13 @@
       A.write({ ...A.blankData(), ...sol.dados, tipo: sol.tipo }); A.clearInvalid(); A.render(); A.saveDraft();
       $$("nvBannerTit").textContent = `CORRIGINDO O TICKET ${numero(sol)}`;
       $$("nvBannerTxt").textContent = comentario ? "Motivo da correção: " + comentario : "Faça as correções e reenvie para análise.";
-      $$("nvBanner").hidden = false; window.scrollTo(0, 0);
+      $$("nvBanner").hidden = false; nomeRegistro(); window.scrollTo(0, 0);
     };
-    if(document.body.classList.contains("home")){ irPara("tipos"); A.abrirFormulario(sol.tipo); setTimeout(carrega, 450); }
+    if(document.body.classList.contains("home")){ irPara("tipos"); A.abrirFormulario(sol.tipo); setTimeout(() => { carrega(); nomeRegistro(); }, 450); }
     else if(A.tipoAtual !== sol.tipo){ A.abrirFormulario(sol.tipo); setTimeout(carrega, 450); }
     else carrega();
   }
-  function pararCorrecao(){ NUVEM.editId = null; NUVEM.editComentario = ""; const b = $$("nvBanner"); if(b) b.hidden = true; }
+  function pararCorrecao(){ NUVEM.editId = null; NUVEM.editComentario = ""; const b = $$("nvBanner"); if(b) b.hidden = true; if($$("nvRecNome")) nomeRegistro(); }
 
   /* ---------- envio (chamado pelo botão da solicitação, depois da validação) ---------- */
   NUVEM.enviar = async d => {
@@ -455,7 +540,7 @@
   /* ---------- tempo real ---------- */
   function tempoReal(){
     sb.channel("avell-forms")
-      .on("postgres_changes", { event: "*", schema: "public", table: "solicitacoes" }, () => carregarLista().then(() => { if(NUVEM.aberto && !$$("nvPainel").hidden && !document.querySelector("#nvComent:focus") && !($$("nvComent") && $$("nvComent").value)) abrirDetalhe(NUVEM.aberto); }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "solicitacoes" }, () => carregarLista().then(() => { if(NUVEM.aberto && NUVEM.tela === "ticket" && !document.querySelector("#nvComent:focus") && !($$("nvComent") && $$("nvComent").value)) abrirDetalhe(NUVEM.aberto); }))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "eventos" }, async ({ new: ev }) => {
         if(!ev || ev.autor_id === NUVEM.perfil.id) return;
         await carregarLista();
