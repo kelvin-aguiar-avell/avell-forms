@@ -650,3 +650,11 @@ body.nv-on .nv-movi[data-tip]:hover::after{content:attr(data-tip);position:absol
 /* dica do código do cliente */
 .nv-crm-dica{display:block;margin-top:3px;font-size:11px;text-transform:none}
 .nv-crm-dica.ok{color:#2E844A}.nv-crm-dica.nao{color:var(--warn)}
+/* sem seta de voltar: o primeiro botão do grupo ganha o canto arredondado */
+body.nv-on .nv-rec-acoes #nvRecExemplo{border-radius:4px 0 0 4px!important;margin-left:0!important}
+/* tipo de registro: só os títulos */
+body.nv-on #picker .pick-txt small,body.nv-on #picker .pick-txt em{display:none!important}
+body.nv-on #picker .pick{padding:14px 16px!important}
+/* aviso de base de clientes desatualizada */
+body.nv-on .nv-appnav .nv-mi.nv-mi-alerta span::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--alert);vertical-align:middle}
+.nv-base-alerta{display:inline-block;margin-left:10px;padding:2px 8px;border-radius:15px;background:#BA0517;color:#fff;font-size:10px;font-weight:700;letter-spacing:.03em}

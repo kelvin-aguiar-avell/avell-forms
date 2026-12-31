@@ -128,6 +128,7 @@
     tempoReal();
     presenca();
     medirUso();
+    checarBaseClientes();
   }
   sb.auth.onAuthStateChange((ev, sessao) => {
     if(ev === "PASSWORD_RECOVERY"){ modo("definir"); login.hidden = false; return; }
@@ -426,13 +427,11 @@
         <span class="nv-st st-ras" id="nvRecSt">Rascunho</span></div>
       <div class="nv-rec-acoes">
         ${p.coringa ? `<label class="nv-como" data-tip="Testar como outro solicitante"><select id="nvComo" aria-label="Testar como">${[...$$("solicitante").options].filter(o => o.value).map(o => `<option${o.value === nomeForm ? " selected" : ""}>${escH(o.value)}</option>`).join("")}</select></label>` : ""}
-        <button type="button" class="nv-ico nv-ico-box" id="nvRecVoltar" aria-label="Voltar para a escolha da solicitação" data-tip="Voltar">${ICO.voltar}</button>
         <button type="button" class="nv-ico nv-ico-box" id="nvRecExemplo" aria-label="Carregar exemplo" data-tip="Exemplo">${ICO2.exemplo}</button>
         <button type="button" class="nv-ico nv-ico-box nv-perigo" id="nvRecLimpar" aria-label="Limpar a solicitação" data-tip="Limpar">${ICO2.borracha}</button>
         <button type="button" class="nv-ico nv-ico-box nv-prim" id="nvRecEnviar" aria-label="Enviar para análise" data-tip="Enviar para análise">${ICO2.enviar}</button>
       </div>`;
     const form = $$("form"); form.insertBefore(rec, form.firstElementChild);
-    $$("nvRecVoltar").addEventListener("click", () => irPara("tipos"));
     menuBonito($$("nvComo"), true); menuBonito($$("nvFiltroEtapa"), true); menuBonito($$("nvFiltroTipo"), true); menuBonito($$("nvSerSit"), true); menuBonito($$("nvSerEst"), true);
     $$("nvSerBusca").addEventListener("input", desenharSeriais);
     ["nvSerSit", "nvSerEst"].forEach(id => $$(id).addEventListener("change", desenharSeriais));
@@ -685,6 +684,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V37.5", "30/12/2026", "MELHORIA VISUAL", []],
     ["V37.4", "30/12/2026", "CLIENTES E MOVIDESK", ["Nova aba clientes: consulta da base por código ou nome e perfil do cliente com as solicitações feitas para ele.", "No perfil do cliente é possível abrir uma nova solicitação já com o cliente preenchido.", "Na solicitação, ao informar o código do cliente, o nome é preenchido automaticamente.", "No ticket, o número do protocolo abre o atendimento no Movidesk."]],
     ["V37.3", "30/12/2026", "ONLINE, TRÁFEGO E INDICADORES", ["Novo botão ao lado do sair mostra quem está usando o app no momento.", "Indicadores do início: taxa de aprovação, taxa de correção, taxa de reprovação e SLA vencido.", "A escolha do tipo de solicitação foi redesenhada no padrão de registro."]],
     ["V37.2", "30/12/2026", "MELHORIA VISUAL", []],
@@ -990,10 +990,32 @@
       <div class="nv-tabela-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">COD CLIENTE</span></th><th><span class="nv-th-btn">NOME DO CLIENTE</span></th><th><span class="nv-th-btn">ATUALIZADO EM</span></th></tr></thead><tbody id="nvCliTab"><tr><td colspan="3" class="nv-vazio">Carregando…</td></tr></tbody></table></div>`;
     $$("nvCliBusca").addEventListener("input", e => { NUVEM.cliBusca = e.target.value; clearTimeout(listarClientes.t); listarClientes.t = setTimeout(buscarClientes, 250); });
     if($$("nvCliImp")){ $$("nvCliImp").addEventListener("click", () => $$("nvCliArq").click()); $$("nvCliArq").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) importarClientes(f); }); }
-    const r = await sb.rpc("resumo_clientes"); const rs = (r.data || [])[0];
-    if($$("nvCliMeta")) $$("nvCliMeta").textContent = rs ? `${(+rs.total).toLocaleString("pt-BR")} ${+rs.total === 1 ? "CLIENTE" : "CLIENTES"} NA BASE${rs.atualizado_em ? " · ATUALIZADA EM " + quando(rs.atualizado_em) : ""}` : "";
+    const b = await situacaoBase();
+    if($$("nvCliMeta")) $$("nvCliMeta").innerHTML = `${b.total.toLocaleString("pt-BR")} ${b.total === 1 ? "CLIENTE" : "CLIENTES"} NA BASE${b.ult ? " · ATUALIZADA EM " + quando(b.ult.toISOString()) : ""}${b.prox ? ` · PRÓXIMA ATUALIZAÇÃO ATÉ ${b.prox.toLocaleDateString("pt-BR")}` : ""}`
+      + (podeImportar() && b.atrasada ? `<span class="nv-base-alerta">${b.ult ? "ATUALIZAÇÃO ATRASADA" : "BASE AINDA NÃO CARREGADA"}</span>` : "");
+    const mi = document.querySelector('.nv-mi[data-v="clientes"]'); if(mi && podeImportar()) mi.classList.toggle("nv-mi-alerta", b.atrasada);
     buscarClientes();
   }
+  /* base de clientes: atualização a cada 15 dias, com aviso para a supervisão */
+  const PRAZO_BASE = 15;
+  async function situacaoBase(){
+    const r = await sb.rpc("resumo_clientes"); const rs = (r.data || [])[0] || null;
+    const ult = rs && rs.atualizado_em ? new Date(rs.atualizado_em) : null;
+    const prox = ult ? new Date(ult.getTime() + PRAZO_BASE * 864e5) : null;
+    return { total: rs ? +rs.total : 0, ult, prox, atrasada: !ult || Date.now() > prox.getTime() };
+  }
+  async function checarBaseClientes(){
+    if(!podeImportar()) return;
+    const b = await situacaoBase(), mi = document.querySelector('.nv-mi[data-v="clientes"]');
+    if(mi) mi.classList.toggle("nv-mi-alerta", b.atrasada);
+    if(!b.atrasada) return;
+    const k = "nv-base-cli-" + new Date().toISOString().slice(0, 10);
+    if(localStorage.getItem(k)) return; localStorage.setItem(k, "1");
+    const dias = b.ult ? Math.floor((Date.now() - b.ult.getTime()) / 864e5) : null;
+    A.notifica(b.ult ? `A base de clientes está há ${dias} dias sem atualização (prazo de ${PRAZO_BASE} dias). Atualize em CLIENTES → ATUALIZAR BASE.` : "A base de clientes ainda não foi carregada. Envie a planilha em CLIENTES → ATUALIZAR BASE.", "warn");
+    if(NUVEM.tocarSom) NUVEM.tocarSom();
+  }
+  setInterval(() => { if(NUVEM.perfil) checarBaseClientes(); }, 6 * 3600 * 1000);
   async function buscarClientes(){
     const tb = $$("nvCliTab"); if(!tb) return;
     const { data, error } = await sb.rpc("buscar_clientes", { p_q: NUVEM.cliBusca || "" });
@@ -1019,12 +1041,12 @@
       if(!kc || !kn) throw new Error("não encontrei as colunas CardCode e CardName na primeira aba");
       const dados = linhas.map(l => ({ cod: String(l[kc]).trim(), nome: String(l[kn]).trim() })).filter(x => x.cod && x.nome);
       if(!dados.length) throw new Error("nenhuma linha com código e nome preenchidos");
-      A.abrirConfirmacao({ tit: "ATUALIZAR BASE DE CLIENTES?", txt: `${dados.length.toLocaleString("pt-BR")} clientes encontrados em ${arq.name}. Clientes novos serão incluídos e os nomes dos existentes serão atualizados.`, onSim: async () => {
+      A.abrirConfirmacao({ tit: "ATUALIZAR BASE DE CLIENTES?", txt: `${dados.length.toLocaleString("pt-BR")} clientes encontrados em ${arq.name}. Clientes novos serão incluídos e os nomes dos existentes serão atualizados. Nenhum cliente e nenhuma solicitação são excluídos.`, onSim: async () => {
         let feitos = 0;
         for(let i = 0; i < dados.length; i += 1000){
           A.notifica(`Atualizando a base de clientes… ${Math.min(i + 1000, dados.length)} de ${dados.length}`, "info");
           const { data, error } = await sb.rpc("importar_clientes", { p_linhas: dados.slice(i, i + 1000) });
-          if(error){ A.notifica("A atualização parou com erro: " + error.message, "err"); break; }
+          if(error){ A.notifica("A atualização parou com erro: " + error.message, "err"); break; }   /* nunca apaga clientes nem solicitações: só inclui novos e atualiza nomes */
           feitos += data || 0;
         }
         A.notifica(`Base de clientes atualizada: ${feitos.toLocaleString("pt-BR")} clientes incluídos ou atualizados.`, "ok");
@@ -1043,15 +1065,13 @@
     const n = k => L.filter(s => (k === "and" ? !["aprovado", "recusado"].includes(s.status) : s.status === k)).length;
     pg.innerHTML = `<div class="nv-hl">
         <div class="nv-hl-top">${objIco(sol("cliente"), "cli")}<div class="nv-hl-tit"><small class="nv-trilha">CLIENTE</small><h1>${escH(c.nome)}</h1></div><span class="nv-esp"></span>
-          <div class="nv-cli-acoes"><button type="button" class="nv-btn sec nv-btn-ico" data-novo="TROCA">${sol("troca")}NOVA SUBSTITUIÇÃO</button><button type="button" class="nv-btn sec nv-btn-ico" data-novo="ESTORNO">${sol("dinheiro")}NOVA RESTITUIÇÃO</button>
-          <button type="button" class="nv-ico nv-ico-box" id="nvCliVoltar" aria-label="Voltar para clientes" data-tip="Clientes">${ICO.voltar}</button></div></div>
+          <div class="nv-cli-acoes"><button type="button" class="nv-btn sec nv-btn-ico" data-novo="TROCA">${sol("troca")}NOVA SUBSTITUIÇÃO</button><button type="button" class="nv-btn sec nv-btn-ico" data-novo="ESTORNO">${sol("dinheiro")}NOVA RESTITUIÇÃO</button></div></div>
         <dl class="nv-hl-campos"><div class="nv-hl-f"><dt>COD CLIENTE</dt><dd>${escH(c.cod)}</dd></div><div class="nv-hl-f"><dt>SOLICITAÇÕES</dt><dd>${L.length}</dd></div><div class="nv-hl-f"><dt>EM ANDAMENTO</dt><dd>${n("and")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - APROVADO</dt><dd>${n("aprovado")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - REPROVADO</dt><dd>${n("recusado")}</dd></div></dl></div>
       <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.ticket, "wf")}<h3 class="nv-h3">SOLICITAÇÕES DO CLIENTE (${L.length})</h3></div>
         ${error ? `<p class="nv-vazio">Não foi possível carregar as solicitações: ${escH(error.message)}</p>` : `<div class="nv-tabela-box nv-cli-sol"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">PROTOCOLO</span></th><th><span class="nv-th-btn">SOLICITAÇÃO</span></th><th><span class="nv-th-btn">ETAPA</span></th><th><span class="nv-th-btn">SOLICITANTE</span></th><th><span class="nv-th-btn">ABERTO EM</span></th><th><span class="nv-th-btn">ATUALIZADO</span></th></tr></thead>
           <tbody>${L.map(s => { const st = STATUS[s.status] || STATUS.analise, ok = NUVEM.lista.some(x => x.id === s.id);
             return `<tr${ok ? ` data-id="${s.id}" tabindex="0"` : ' class="nv-sem-acesso"'}><td class="nv-td-num">${ok ? `<a href="#" tabindex="-1">${escH(s.protocolo || "Nº " + s.id)}</a>` : escH(s.protocolo || "Nº " + s.id)}</td><td>${escH(tipoNome(s.tipo))}</td><td><span class="nv-st ${st.cls}">${st.txt}</span></td><td>${escH(s.solicitante_nome || "—")}</td><td>${quando(s.criado_em)}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("") || '<tr><td colspan="6" class="nv-vazio">Nenhuma solicitação para este cliente.</td></tr>'}</tbody></table></div>`}
       </div>`;
-    $$("nvCliVoltar").addEventListener("click", listarClientes);
     pg.querySelectorAll("tr[data-id]").forEach(tr => { const abre = e => { if(e) e.preventDefault(); abrirDetalhe(+tr.dataset.id); }; tr.addEventListener("click", abre); tr.addEventListener("keydown", e => { if(e.key === "Enter") abre(e); }); });
     pg.querySelectorAll("[data-novo]").forEach(b => b.addEventListener("click", () => novaParaCliente(b.dataset.novo, c)));
   }
@@ -1214,7 +1234,6 @@
           <div class="nv-hl-tit"><small class="nv-trilha">SOLICITAÇÃO · ${escH(tipoNome(sol.tipo).toUpperCase())}</small><h1>${linkMovidesk(sol) ? `<a class="nv-movi" href="${linkMovidesk(sol)}" target="_blank" rel="noopener" data-tip="Abrir no Movidesk">${escH(numero(sol))}${sol_("externo")}</a>` : escH(numero(sol))}</h1></div>
           <span class="nv-st ${st.cls}">${st.txt}</span><span class="nv-esp"></span>
           <div class="nv-bgrupo">
-            <button type="button" class="nv-ico nv-ico-box" id="nvTkVoltar" aria-label="Voltar ao workflow" data-tip="Workflow">${ICO.voltar}</button>
             <button type="button" class="nv-ico nv-ico-box" id="nvPdf" aria-label="Baixar PDF" data-tip="Baixar PDF">${ICO.pdf}</button>
             ${papel() === "supervisao" || coringa() ? `<button type="button" class="nv-ico nv-ico-box nv-perigo" id="nvExcluir" aria-label="Excluir ticket" data-tip="Excluir ticket">${sol_("lixo")}</button>` : ""}
           </div>
@@ -1277,7 +1296,6 @@
     }));
     pg.querySelectorAll(".nv-dsec-h").forEach(b => b.addEventListener("click", () => { const ab = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(ab)); b.nextElementSibling.hidden = !ab; }));
     ajustaPrevia();
-    $$("nvTkVoltar").addEventListener("click", () => irPara("workflow"));
     $$("nvPdf").addEventListener("click", async () => {
       const b = $$("nvPdf"); b.disabled = true;
       document.body.classList.add("nv-gerando");
