@@ -630,3 +630,23 @@ body.nv-on #nvInd{grid-template-columns:1fr 1fr 1fr 2fr!important}
 @media (max-width:1200px){body.nv-on #nvInd{grid-template-columns:1fr 1fr 1fr!important}body.nv-on #nvInd .nv-tile-sla:not(.nv-tile-ciclo){grid-column:1/-1}}
 body.nv-on #nvInd .nv-tile-sla:not(.nv-tile-ciclo) ul{grid-template-columns:repeat(3,1fr)!important}
 .nv-pick-tit p{text-transform:none!important}
+/* ---------- clientes ---------- */
+.nv-cli{display:none}
+body.nv-on.home.nv-v-clientes .nv-cli{display:block}
+body.nv-on.home.nv-v-clientes #picker{display:none!important}
+.nv-obj-cli{background:#0D9DDA}
+body.nv-on .nv-btn-ico{display:inline-flex!important;align-items:center;gap:6px}
+body.nv-on .nv-btn-ico svg{width:15px;height:15px}
+.nv-cli-acoes{display:flex;align-items:center;gap:8px}
+body.nv-on .nv-cli .nv-tabela tbody tr[data-cod],body.nv-on .nv-cli .nv-tabela tbody tr[data-id]{cursor:pointer}
+body.nv-on .nv-cli .nv-tabela tbody tr.nv-sem-acesso td{cursor:default;color:var(--sub)}
+body.nv-on .nv-cli .nv-tabela tbody tr.nv-sem-acesso:hover td{background:transparent!important}
+body.nv-on .nv-cli-sol{box-shadow:none!important;margin-top:4px}
+/* link do Movidesk no número do ticket */
+.nv-movi{display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none;position:relative}
+.nv-movi:hover{text-decoration:underline}
+.nv-movi svg{width:15px;height:15px}
+body.nv-on .nv-movi[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:0;z-index:160;padding:6px 10px;border-radius:4px;background:#032D60;color:#fff;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+/* dica do código do cliente */
+.nv-crm-dica{display:block;margin-top:3px;font-size:11px;text-transform:none}
+.nv-crm-dica.ok{color:#2E844A}.nv-crm-dica.nao{color:var(--warn)}

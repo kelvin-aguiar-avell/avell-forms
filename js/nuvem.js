@@ -264,6 +264,9 @@
     notas: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 11v2h10v-2zm0 4v2h10v-2z"/>',
     bug: '<path d="M8.8 2.6 10.5 5a4 4 0 0 1 3 0l1.7-2.4 1.6 1.2-1.6 2.2A4 4 0 0 1 16 8H8a4 4 0 0 1 .8-2L7.2 3.8zM6.5 9.5h11v4h3v2h-3a5.5 5.5 0 0 1-11 0h-3v-2h3zm4.5 2v8.4h2v-8.4zM2.8 7.5l3.5 1.6v2.1L2.8 9.6zm18.4 0v2.1l-3.5 1.6V9.1z"/>',
     alerta: '<path d="M12 2.5 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6v2.3h2.4v-2.3z"/>',
+    cliente: '<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm8 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.5 18h11c0-2.5-2.5-4.2-5.5-4.2S6.5 15.5 6.5 18z"/>',
+    externo: '<path d="M14 3h7v7h-2.4V7.1l-7.4 7.4-1.7-1.7 7.4-7.4H14zM5 5h6v2.4H7.4v9.2h9.2V13H19v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+    upload: '<path d="M10.8 16V6.6L7.6 9.8 5.9 8.1 12 2l6.1 6.1-1.7 1.7-3.2-3.2V16zM4 18.3h16V21H4z"/>',
     pessoas: '<path d="M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm7.5 1a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM9 12.5c3.6 0 6.5 1.9 6.5 4.3V20h-13v-3.2c0-2.4 2.9-4.3 6.5-4.3zm7.5.4c2.9.1 5 1.6 5 3.6V20H17v-3.2c0-1.5-.6-2.8-1.6-3.8z"/>',
     grafico: '<path d="M3 3h2.2v15.8H21V21H3zm4 9h3v5H7zm4.5-5h3v10h-3zM16 10h3v7h-3z"/>',
     seta_d: '<path d="M8.6 4.6 16 12l-7.4 7.4L7.2 18l6-6-6-6z"/>',
@@ -286,7 +289,7 @@
     borracha: SV + '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>',
     enviar: SV + '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>'
   };
-  const MENU = [["inicio", "INÍCIO", ICO.casa], ["workflow", "WORKFLOW", ICO.quadro], ["seriais", "SERIAIS UTILIZADOS", ICO.lista], ["tipos", "NOVA SOLICITAÇÃO", ICO.mais]];
+  const MENU = [["inicio", "INÍCIO", ICO.casa], ["workflow", "WORKFLOW", ICO.quadro], ["seriais", "SERIAIS UTILIZADOS", ICO.lista], ["clientes", "CLIENTES", ICO.lista], ["tipos", "NOVA SOLICITAÇÃO", ICO.mais]];
   const DEPOSITO = ["MAI-PRE", "MAI-OUT", "JOI-PRE", "JOI-OUT", "JOI-AGT"];
   const objIco = (ic, cor) => `<span class="nv-obj nv-obj-${cor}" aria-hidden="true">${ic}</span>`;
   const cabPg = (ic, cor, rot, tit, extra = "") => `<div class="nv-pg-cab nv-phead">${objIco(ic, cor)}<div><small class="nv-trilha">${rot}</small><h1>${tit}</h1></div><span class="nv-esp"></span>${extra}</div>`;
@@ -393,10 +396,14 @@
       </div>
       <div class="nv-tabela-box nv-ser-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">SERIAL</span></th><th><span class="nv-th-btn">ESTOQUE</span></th><th><span class="nv-th-btn">TICKET</span></th><th><span class="nv-th-btn">SOLICITANTE</span></th><th><span class="nv-th-btn">USADO EM</span></th><th><span class="nv-th-btn">SITUAÇÃO</span></th>${papel() === "supervisao" || coringa() ? '<th><span class="nv-th-btn">AÇÃO</span></th>' : ""}</tr></thead><tbody id="nvSerTab"></tbody></table></div>`;
     main.insertBefore(ser, wf.nextSibling);
+    /* clientes: lista e perfil */
+    const cli = document.createElement("section");
+    cli.id = "nvClientes"; cli.className = "nv-pagina nv-cli";
+    main.insertBefore(cli, ser.nextSibling);
     /* página do ticket */
     const tk = document.createElement("section");
     tk.id = "nvTicket"; tk.className = "nv-pagina nv-ticket";
-    main.insertBefore(tk, ser.nextSibling);
+    main.insertBefore(tk, cli.nextSibling);
     /* nova solicitação: mesmo cabeçalho de página */
     const cab = document.createElement("div");
     cab.className = "nv-pg-cab nv-tipos-topo";
@@ -431,6 +438,7 @@
     ["nvSerSit", "nvSerEst"].forEach(id => $$(id).addEventListener("change", desenharSeriais));
     /* aviso já no preenchimento: serial de depósito usado por outro ticket */
     const st0 = $$("serialTroca"); if(st0) st0.addEventListener("change", () => conferirSerial(true));
+    ligarCodigoCliente();
     if($$("nvComo")) $$("nvComo").addEventListener("change", e => { A.solEscolher(e.target.value); A.notifica(`Testando como ${e.target.value}: as regras desse solicitante foram aplicadas.`, "ok"); });
     $$("nvRecExemplo").addEventListener("click", () => { const b = $$("exampleBtn"); if(b) b.click(); });
     $$("nvRecLimpar").addEventListener("click", () => { const b = $$("clearBtn"); if(b) b.click(); });
@@ -677,6 +685,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V37.4", "30/12/2026", "CLIENTES E MOVIDESK", ["Nova aba clientes: consulta da base por código ou nome e perfil do cliente com as solicitações feitas para ele.", "No perfil do cliente é possível abrir uma nova solicitação já com o cliente preenchido.", "Na solicitação, ao informar o código do cliente, o nome é preenchido automaticamente.", "No ticket, o número do protocolo abre o atendimento no Movidesk."]],
     ["V37.3", "30/12/2026", "ONLINE, TRÁFEGO E INDICADORES", ["Novo botão ao lado do sair mostra quem está usando o app no momento.", "Indicadores do início: taxa de aprovação, taxa de correção, taxa de reprovação e SLA vencido.", "A escolha do tipo de solicitação foi redesenhada no padrão de registro."]],
     ["V37.2", "30/12/2026", "MELHORIA VISUAL", []],
     ["V37.1", "30/12/2026", "MELHORIA VISUAL", []],
@@ -752,12 +761,13 @@
     }
     NUVEM.tela = v;
     if(v !== "ticket") NUVEM.aberto = null;
-    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-tipos", "nv-v-ticket");
+    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-tipos", "nv-v-ticket");
     document.body.classList.add("nv-v-" + v);
     document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "ticket" ? "workflow" : v)));
     if(v === "workflow") desenharWorkflow();
     if(v === "inicio") desenharKpis();
     if(v === "seriais") carregarSeriais();
+    if(v === "clientes" && !NUVEM.abrindoCliente) listarClientes();
     window.scrollTo(0, 0);
   }
   /* entrar numa solicitação: o item do menu fica em NOVA SOLICITAÇÃO */
@@ -969,6 +979,109 @@
     $$("nvQuadro").querySelectorAll(".nv-tk").forEach(b => b.addEventListener("click", () => abrirDetalhe(+b.dataset.id)));
   }
 
+  /* ---------- clientes ---------- */
+  const podeImportar = () => papel() === "supervisao" || coringa();
+  async function listarClientes(){
+    NUVEM.clienteAberto = null;
+    const pg = $$("nvClientes");
+    pg.innerHTML = `${cabPg(sol("cliente"), "cli", "AVELL FORMS", "CLIENTES", podeImportar() ? `<button type="button" class="nv-btn sec nv-btn-ico" id="nvCliImp">${sol("upload")}ATUALIZAR BASE</button><input type="file" id="nvCliArq" accept=".xlsx,.xls,.csv" hidden>` : "")}
+      <p class="nv-lv-meta" id="nvCliMeta"></p>
+      <div class="nv-filtros-wf"><label class="nv-busca">${ICO.busca}<input type="search" id="nvCliBusca" placeholder="Buscar por código ou nome do cliente" value="${escH(NUVEM.cliBusca || "")}"></label></div>
+      <div class="nv-tabela-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">COD CLIENTE</span></th><th><span class="nv-th-btn">NOME DO CLIENTE</span></th><th><span class="nv-th-btn">ATUALIZADO EM</span></th></tr></thead><tbody id="nvCliTab"><tr><td colspan="3" class="nv-vazio">Carregando…</td></tr></tbody></table></div>`;
+    $$("nvCliBusca").addEventListener("input", e => { NUVEM.cliBusca = e.target.value; clearTimeout(listarClientes.t); listarClientes.t = setTimeout(buscarClientes, 250); });
+    if($$("nvCliImp")){ $$("nvCliImp").addEventListener("click", () => $$("nvCliArq").click()); $$("nvCliArq").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if(f) importarClientes(f); }); }
+    const r = await sb.rpc("resumo_clientes"); const rs = (r.data || [])[0];
+    if($$("nvCliMeta")) $$("nvCliMeta").textContent = rs ? `${(+rs.total).toLocaleString("pt-BR")} ${+rs.total === 1 ? "CLIENTE" : "CLIENTES"} NA BASE${rs.atualizado_em ? " · ATUALIZADA EM " + quando(rs.atualizado_em) : ""}` : "";
+    buscarClientes();
+  }
+  async function buscarClientes(){
+    const tb = $$("nvCliTab"); if(!tb) return;
+    const { data, error } = await sb.rpc("buscar_clientes", { p_q: NUVEM.cliBusca || "" });
+    if(error){ tb.innerHTML = `<tr><td colspan="3" class="nv-vazio">Não foi possível carregar os clientes: ${escH(error.message)}</td></tr>`; return; }
+    const L = data || [];
+    tb.innerHTML = L.length ? L.map(c => `<tr data-cod="${escH(c.cod)}" tabindex="0"><td class="nv-td-num"><a href="#" tabindex="-1">${escH(c.cod)}</a></td><td>${escH(c.nome)}</td><td>${quando(c.atualizado_em)}</td></tr>`).join("")
+      + (L[0] && +L[0].total > L.length ? `<tr><td colspan="3" class="nv-vazio">Mostrando ${L.length} de ${(+L[0].total).toLocaleString("pt-BR")}. Refine a busca para encontrar outros clientes.</td></tr>` : "")
+      : `<tr><td colspan="3" class="nv-vazio">${NUVEM.cliBusca ? "Nenhum cliente encontrado." : "A base de clientes ainda está vazia."}</td></tr>`;
+    tb.querySelectorAll("tr[data-cod]").forEach(tr => { const abre = e => { if(e) e.preventDefault(); abrirCliente(L.find(c => c.cod === tr.dataset.cod)); }; tr.addEventListener("click", abre); tr.addEventListener("keydown", e => { if(e.key === "Enter") abre(e); }); });
+  }
+  function carregarXlsx(){
+    if(window.XLSX) return Promise.resolve(window.XLSX);
+    return new Promise((ok, falha) => { const sc = document.createElement("script"); sc.src = "vendor/xlsx.full.min.js"; sc.onload = () => ok(window.XLSX); sc.onerror = () => falha(new Error("não foi possível carregar o leitor de planilhas")); document.head.appendChild(sc); });
+  }
+  async function importarClientes(arq){
+    try{
+      const X = await carregarXlsx();
+      const wb = X.read(await arq.arrayBuffer(), { type: "array" });
+      const linhas = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false });
+      if(!linhas.length) throw new Error("a planilha está vazia");
+      const chaves = Object.keys(linhas[0]), acha = nomes => chaves.find(k => nomes.includes(k.trim().toUpperCase().replace(/\s+/g, " ")));
+      const kc = acha(["CARDCODE", "COD CLIENTE", "CÓD CLIENTE", "CODIGO", "CÓDIGO"]), kn = acha(["CARDNAME", "NOME DO CLIENTE", "NOME"]);
+      if(!kc || !kn) throw new Error("não encontrei as colunas CardCode e CardName na primeira aba");
+      const dados = linhas.map(l => ({ cod: String(l[kc]).trim(), nome: String(l[kn]).trim() })).filter(x => x.cod && x.nome);
+      if(!dados.length) throw new Error("nenhuma linha com código e nome preenchidos");
+      A.abrirConfirmacao({ tit: "ATUALIZAR BASE DE CLIENTES?", txt: `${dados.length.toLocaleString("pt-BR")} clientes encontrados em ${arq.name}. Clientes novos serão incluídos e os nomes dos existentes serão atualizados.`, onSim: async () => {
+        let feitos = 0;
+        for(let i = 0; i < dados.length; i += 1000){
+          A.notifica(`Atualizando a base de clientes… ${Math.min(i + 1000, dados.length)} de ${dados.length}`, "info");
+          const { data, error } = await sb.rpc("importar_clientes", { p_linhas: dados.slice(i, i + 1000) });
+          if(error){ A.notifica("A atualização parou com erro: " + error.message, "err"); break; }
+          feitos += data || 0;
+        }
+        A.notifica(`Base de clientes atualizada: ${feitos.toLocaleString("pt-BR")} clientes incluídos ou atualizados.`, "ok");
+        listarClientes();
+      } });
+    }catch(e){ A.notifica("Não foi possível ler a planilha: " + (e && e.message ? e.message : e), "err"); }
+  }
+  async function abrirCliente(c){
+    if(!c) return;
+    if(NUVEM.tela !== "clientes"){ NUVEM.abrindoCliente = true; irPara("clientes"); NUVEM.abrindoCliente = false; }
+    NUVEM.clienteAberto = c;
+    const pg = $$("nvClientes");
+    pg.innerHTML = `<p class="nv-vazio">Carregando…</p>`;
+    const { data, error } = await sb.rpc("solicitacoes_do_cliente", { p_cod: c.cod });
+    const L = error ? [] : (data || []);
+    const n = k => L.filter(s => (k === "and" ? !["aprovado", "recusado"].includes(s.status) : s.status === k)).length;
+    pg.innerHTML = `<div class="nv-hl">
+        <div class="nv-hl-top">${objIco(sol("cliente"), "cli")}<div class="nv-hl-tit"><small class="nv-trilha">CLIENTE</small><h1>${escH(c.nome)}</h1></div><span class="nv-esp"></span>
+          <div class="nv-cli-acoes"><button type="button" class="nv-btn sec nv-btn-ico" data-novo="TROCA">${sol("troca")}NOVA SUBSTITUIÇÃO</button><button type="button" class="nv-btn sec nv-btn-ico" data-novo="ESTORNO">${sol("dinheiro")}NOVA RESTITUIÇÃO</button>
+          <button type="button" class="nv-ico nv-ico-box" id="nvCliVoltar" aria-label="Voltar para clientes" data-tip="Clientes">${ICO.voltar}</button></div></div>
+        <dl class="nv-hl-campos"><div class="nv-hl-f"><dt>COD CLIENTE</dt><dd>${escH(c.cod)}</dd></div><div class="nv-hl-f"><dt>SOLICITAÇÕES</dt><dd>${L.length}</dd></div><div class="nv-hl-f"><dt>EM ANDAMENTO</dt><dd>${n("and")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - APROVADO</dt><dd>${n("aprovado")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - REPROVADO</dt><dd>${n("recusado")}</dd></div></dl></div>
+      <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.ticket, "wf")}<h3 class="nv-h3">SOLICITAÇÕES DO CLIENTE (${L.length})</h3></div>
+        ${error ? `<p class="nv-vazio">Não foi possível carregar as solicitações: ${escH(error.message)}</p>` : `<div class="nv-tabela-box nv-cli-sol"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">PROTOCOLO</span></th><th><span class="nv-th-btn">SOLICITAÇÃO</span></th><th><span class="nv-th-btn">ETAPA</span></th><th><span class="nv-th-btn">SOLICITANTE</span></th><th><span class="nv-th-btn">ABERTO EM</span></th><th><span class="nv-th-btn">ATUALIZADO</span></th></tr></thead>
+          <tbody>${L.map(s => { const st = STATUS[s.status] || STATUS.analise, ok = NUVEM.lista.some(x => x.id === s.id);
+            return `<tr${ok ? ` data-id="${s.id}" tabindex="0"` : ' class="nv-sem-acesso"'}><td class="nv-td-num">${ok ? `<a href="#" tabindex="-1">${escH(s.protocolo || "Nº " + s.id)}</a>` : escH(s.protocolo || "Nº " + s.id)}</td><td>${escH(tipoNome(s.tipo))}</td><td><span class="nv-st ${st.cls}">${st.txt}</span></td><td>${escH(s.solicitante_nome || "—")}</td><td>${quando(s.criado_em)}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("") || '<tr><td colspan="6" class="nv-vazio">Nenhuma solicitação para este cliente.</td></tr>'}</tbody></table></div>`}
+      </div>`;
+    $$("nvCliVoltar").addEventListener("click", listarClientes);
+    pg.querySelectorAll("tr[data-id]").forEach(tr => { const abre = e => { if(e) e.preventDefault(); abrirDetalhe(+tr.dataset.id); }; tr.addEventListener("click", abre); tr.addEventListener("keydown", e => { if(e.key === "Enter") abre(e); }); });
+    pg.querySelectorAll("[data-novo]").forEach(b => b.addEventListener("click", () => novaParaCliente(b.dataset.novo, c)));
+  }
+  /* nova solicitação já com o cliente preenchido */
+  function novaParaCliente(tipo, c){
+    irPara("tipos");
+    document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === "tipos"));
+    A.abrirFormulario(tipo);
+    setTimeout(() => {
+      [["crm", c.cod], ["cliente", c.nome]].forEach(([id, v]) => { const el = $$(id); if(!el) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
+      A.notifica(`Nova solicitação para ${c.nome} (${c.cod}).`, "info");
+    }, 450);
+  }
+  /* código do cliente na solicitação: busca o nome na base */
+  function ligarCodigoCliente(){
+    const crm = $$("crm"); if(!crm || crm.dataset.nvCli) return; crm.dataset.nvCli = "1";
+    const dica = document.createElement("small"); dica.className = "nv-crm-dica"; dica.hidden = true; crm.insertAdjacentElement("afterend", dica);
+    const busca = async () => {
+      if(NUVEM.preview) return;
+      const cod = crm.value.trim().toUpperCase(); if(!cod){ dica.hidden = true; return; }
+      const { data } = await sb.from("clientes").select("cod,nome").eq("cod", cod).maybeSingle();
+      if(crm.value.trim().toUpperCase() !== cod) return;
+      if(data){ const nm = $$("cliente"); if(nm && nm.value !== data.nome){ nm.value = data.nome; nm.dispatchEvent(new Event("input", { bubbles: true })); nm.dispatchEvent(new Event("change", { bubbles: true })); }
+        dica.textContent = "Cliente encontrado na base."; dica.className = "nv-crm-dica ok"; }
+      else { dica.textContent = "Código não encontrado na base de clientes: informe o nome manualmente."; dica.className = "nv-crm-dica nao"; }
+      dica.hidden = false;
+    };
+    crm.addEventListener("input", () => { clearTimeout(busca.t); busca.t = setTimeout(busca, 450); });
+    crm.addEventListener("change", busca);
+  }
   /* ---------- seriais utilizados ---------- */
   async function carregarSeriais(){
     const { data, error } = await sb.from("seriais_usados").select("*").order("usado_em", { ascending: false }).limit(2000);
@@ -1031,6 +1144,8 @@
   setInterval(() => { if(NUVEM.perfil) avisarDiretoria(); }, 30 * 60 * 1000);
 
   /* ---------- página do ticket ---------- */
+  /* protocolo do Movidesk (não vale para o número de processo do jurídico) */
+  const linkMovidesk = s => { const p = String((s.dados && s.dados.protocolo) || "").trim(); return p ? "https://avell.movidesk.com/Ticket/EditByProtocol/" + encodeURIComponent(p) : ""; };
   function fecharDetalhe(){ NUVEM.aberto = null; }
 
   /* carrega os dados de um ticket na tela da solicitação só para gerar a prévia / o PDF */
@@ -1096,7 +1211,7 @@
       <div class="nv-hl">
         <div class="nv-hl-top">
           ${objIco(ehEst ? ICO.dinheiro : ICO.troca, ehEst ? "est" : "tro")}
-          <div class="nv-hl-tit"><small class="nv-trilha">SOLICITAÇÃO · ${escH(tipoNome(sol.tipo).toUpperCase())}</small><h1>${escH(numero(sol))}</h1></div>
+          <div class="nv-hl-tit"><small class="nv-trilha">SOLICITAÇÃO · ${escH(tipoNome(sol.tipo).toUpperCase())}</small><h1>${linkMovidesk(sol) ? `<a class="nv-movi" href="${linkMovidesk(sol)}" target="_blank" rel="noopener" data-tip="Abrir no Movidesk">${escH(numero(sol))}${sol_("externo")}</a>` : escH(numero(sol))}</h1></div>
           <span class="nv-st ${st.cls}">${st.txt}</span><span class="nv-esp"></span>
           <div class="nv-bgrupo">
             <button type="button" class="nv-ico nv-ico-box" id="nvTkVoltar" aria-label="Voltar ao workflow" data-tip="Workflow">${ICO.voltar}</button>
