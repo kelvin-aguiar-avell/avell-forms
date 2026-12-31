@@ -35,7 +35,7 @@ for a, b in {
     app = app.replace(a, b)
 html = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-        f'<link rel="stylesheet" href="css/nuvem.css?v={V}">\n<link rel="icon" type="image/svg+xml" href="favicon.svg?v={V}">\n<meta name="theme-color" content="#0176D3">\n</head>\n<body style="margin:0">\n'
+        f'<link rel="stylesheet" href="css/nuvem.css?v={V}">\n<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v={V}">\n<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v={V}">\n<link rel="apple-touch-icon" href="apple-touch-icon.png?v={V}">\n<meta name="theme-color" content="#2A2A2A">\n</head>\n<body style="margin:0">\n'
         + app +
         f'\n<script>window.AVELL_VERSAO = "{VERSAO}";</script>\n<script src="vendor/supabase.js"></script>\n<script src="config.js?v={V}"></script>\n<script src="js/nuvem.js?v={V}"></script>\n<link rel="stylesheet" href="css/lightning.css?v={V}">\n'
         '</body>\n</html>\n')
