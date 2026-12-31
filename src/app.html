@@ -3198,7 +3198,7 @@ function ajustaGrades(){
   document.querySelectorAll("#form .grid").forEach(g => {
     if(!g.getClientRects().length) return;
     g.classList.add("g12");
-    const w = g.clientWidth, N = w >= 760 ? 4 : w >= 560 ? 3 : w >= 340 ? 2 : 1;
+    const w = g.clientWidth, N = Math.min(window.__colsMax || 4, w >= 760 ? 4 : w >= 560 ? 3 : w >= 340 ? 2 : 1);   /* __colsMax: layout de CRM limita as colunas */
     /* blocos com display:contents (ex.: Reclame Aqui, Jurídico) entram na grade com os próprios campos */
     const abre = els => els.flatMap(c => c.hidden ? [] : getComputedStyle(c).display === "contents" ? abre([...c.children]) : [c]);
     const itens = abre([...g.children]).filter(c => c.getClientRects().length);

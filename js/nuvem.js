@@ -23,7 +23,15 @@
     quadro: SV + '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 7v7"/><path d="M12 7v4"/><path d="M16 7v9"/></svg>',
     mais: SV + '<path d="M5 12h14"/><path d="M12 5v14"/></svg>',
     casa: SV + '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
-    relogio: SV + '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>'
+    relogio: SV + '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+    grade: SV + '<circle cx="5" cy="5" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="19" cy="5" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="5" cy="19" r="1.4"/><circle cx="12" cy="19" r="1.4"/><circle cx="19" cy="19" r="1.4"/></svg>',
+    ticket: SV + '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>',
+    seta: SV + '<path d="m6 9 6 6 6-6"/></svg>',
+    ok: SV + '<path d="M20 6 9 17l-5-5"/></svg>',
+    troca: SV + '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
+    dinheiro: SV + '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>',
+    hist: SV + '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>',
+    decisao: SV + '<path d="m9 12 2 2 4-4"/><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/></svg>'
   };
   const tipoNome = t => t === "ESTORNO" ? "Análise de restituição" : "Análise de substituição";
   const quando = iso => { if(!iso) return ""; const d = new Date(iso); return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
@@ -206,6 +214,8 @@
     enviar: SV + '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>'
   };
   const MENU = [["inicio", "INÍCIO", ICO.casa], ["workflow", "WORKFLOW", ICO.quadro], ["tipos", "NOVA SOLICITAÇÃO", ICO.mais]];
+  const objIco = (ic, cor) => `<span class="nv-obj nv-obj-${cor}" aria-hidden="true">${ic}</span>`;
+  const cabPg = (ic, cor, rot, tit, extra = "") => `<div class="nv-pg-cab nv-phead">${objIco(ic, cor)}<div><small class="nv-trilha">${rot}</small><h1>${tit}</h1></div><span class="nv-esp"></span>${extra}</div>`;
 
   function montarApp(p){
     if(document.querySelector(".nv-conta")) return;   /* já montado */
@@ -231,11 +241,17 @@
     const sub = $$("submitBtn"); if(sub) sub.textContent = "ENVIAR PARA ANÁLISE";
     if(window.AVELL_VERSAO){ const v = $$("appVerTxt"); if(v){ v.textContent = window.AVELL_VERSAO; new MutationObserver(() => { if(v.textContent !== window.AVELL_VERSAO) v.textContent = window.AVELL_VERSAO; }).observe(v, { childList: true, characterData: true, subtree: true }); } }
 
-    /* menu lateral fixo */
+    /* barra de navegação do app: abas no topo, como no Salesforce */
     const menu = document.createElement("nav");
-    menu.id = "nvMenu"; menu.className = "nv-menu"; menu.setAttribute("aria-label", "Menu");
-    menu.innerHTML = MENU.map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}">${ic}<span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
-    document.body.appendChild(menu);
+    menu.id = "nvMenu"; menu.className = "nv-menu nv-appnav"; menu.setAttribute("aria-label", "Navegação");
+    menu.innerHTML = `<div class="nv-appnome"><span class="nv-waffle" aria-hidden="true">${ICO.grade}</span><b>AVELL FORMS</b></div>`
+      + MENU.map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
+    const topo = document.querySelector(".topbar"); topo.parentNode.insertBefore(menu, topo.nextSibling);
+    /* busca global no cabeçalho: leva para a lista do workflow já filtrada */
+    const gb = document.createElement("label");
+    gb.className = "nv-gbusca"; gb.innerHTML = `${ICO.busca}<input type="search" id="nvGBusca" placeholder="Pesquisar tickets por protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}" aria-label="Pesquisar tickets">`;
+    const sw = $$("sinoWrap"); sw.parentNode.insertBefore(gb, sw.nextSibling);
+    $$("nvGBusca").addEventListener("keydown", e => { if(e.key !== "Enter") return; NUVEM.busca = e.target.value.trim(); $$("nvWfBusca").value = NUVEM.busca; NUVEM.modo = "lista"; irPara("workflow"); });
     menu.querySelectorAll(".nv-mi").forEach(b => b.addEventListener("click", () => irPara(b.dataset.v)));
 
     const main = document.querySelector("main.wrap") || document.body;
@@ -243,7 +259,7 @@
     const inicio = document.createElement("section");
     inicio.id = "nvInicio"; inicio.className = "nv-pagina nv-inicio";
     inicio.innerHTML = `
-      <div class="nv-pg-cab"><div><small class="nv-trilha">AVELL FORMS</small><h1>INÍCIO</h1></div></div>
+      ${cabPg(ICO.casa, "inicio", "AVELL FORMS", "INÍCIO")}
       <div class="nv-kpis" id="nvKpis"></div>
       <h2 class="nv-sec">INDICADORES <small>TODOS OS TICKETS DA EQUIPE · SEM NOMES</small></h2>
       <div class="nv-bloco nv-lmes"><div class="nv-lmes-cab"><div><h3 class="nv-h3" id="nvMesTit">ABERTOS NO MÊS</h3><small class="nv-sub2" id="nvMesRot"></small></div>
@@ -255,20 +271,19 @@
     const wf = document.createElement("section");
     wf.id = "nvWorkflow"; wf.className = "nv-pagina nv-wf";
     wf.innerHTML = `
-      <div class="nv-pg-cab"><div><small class="nv-trilha">INÍCIO › WORKFLOW</small><h1>WORKFLOW</h1></div><span class="nv-esp"></span>
-        <div class="nv-alterna" role="group" aria-label="Visualização">
-          <button type="button" class="nv-ico on" id="nvVerQuadro" aria-label="Ver em quadro" data-tip="Quadro">${ICO.quadro}</button>
-          <button type="button" class="nv-ico" id="nvVerLista" aria-label="Ver em lista" data-tip="Lista">${ICO2.lista}</button>
-        </div></div>
+      ${cabPg(ICO.ticket, "wf", "TICKETS", "WORKFLOW", `<div class="nv-alterna" role="group" aria-label="Visualização">
+          <button type="button" class="nv-ico" id="nvVerLista" aria-label="Ver em tabela" data-tip="Tabela">${ICO2.lista}</button>
+          <button type="button" class="nv-ico" id="nvVerQuadro" aria-label="Ver em quadro (kanban)" data-tip="Kanban">${ICO.quadro}</button>
+        </div>`)}
+      <p class="nv-lv-meta" id="nvLvMeta"></p>
       <div class="nv-filtros-wf">
-        <label class="nv-busca">${ICO.busca}<input type="search" id="nvWfBusca" placeholder="Buscar protocolo, cliente${ehGestao() ? " ou solicitante" : ""}"></label>
+        <label class="nv-busca">${ICO.busca}<input type="search" id="nvWfBusca" placeholder="Buscar protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}"></label>
         <select id="nvFiltroEtapa" class="nv-sel" aria-label="Etapa"><option value="">TODAS AS ETAPAS</option>${ETAPAS_TODAS.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
         <select id="nvFiltroTipo" class="nv-sel" aria-label="Tipo"><option value="">TODOS OS TIPOS</option><option value="TROCA">ANÁLISE DE SUBSTITUIÇÃO</option><option value="ESTORNO">ANÁLISE DE RESTITUIÇÃO</option></select>
         <label class="nv-chk"><input type="checkbox" id="nvFiltroVez"><span>SÓ OS QUE AGUARDAM A MINHA AÇÃO</span></label>
       </div>
       <div class="nv-quadro" id="nvQuadro"></div>
-      <div class="nv-tabela-box" id="nvTabelaBox" hidden><table class="nv-tabela"><thead><tr>
-        <th>PROTOCOLO</th><th>SOLICITAÇÃO</th><th>CLIENTE</th>${ehGestao() ? "<th>SOLICITANTE</th>" : ""}<th>ETAPA</th><th>NA ETAPA</th><th>SLA</th><th>ATUALIZADO</th></tr></thead><tbody id="nvTabela"></tbody></table></div>`;
+      <div class="nv-tabela-box" id="nvTabelaBox" hidden><table class="nv-tabela"><thead id="nvThead"></thead><tbody id="nvTabela"></tbody></table></div>`;
     main.insertBefore(wf, inicio.nextSibling);
     /* página do ticket */
     const tk = document.createElement("section");
@@ -277,12 +292,13 @@
     /* nova solicitação: mesmo cabeçalho de página */
     const cab = document.createElement("div");
     cab.className = "nv-pg-cab nv-tipos-topo";
-    cab.innerHTML = `<div><small class="nv-trilha">INÍCIO › NOVA SOLICITAÇÃO</small><h1>NOVA SOLICITAÇÃO</h1></div>`;
+    cab.classList.add("nv-phead");
+    cab.innerHTML = `${objIco(ICO.mais, "nova")}<div><small class="nv-trilha">SOLICITAÇÕES</small><h1>NOVA SOLICITAÇÃO</h1></div>`;
     const picker = $$("picker"); if(picker) picker.insertBefore(cab, picker.firstChild);
     /* cadastro da solicitação: cabeçalho de registro com status e ações */
     const rec = document.createElement("div");
     rec.id = "nvRec"; rec.className = "nv-rec";
-    rec.innerHTML = `<div class="nv-rec-tit"><small class="nv-trilha" id="nvRecTrilha">NOVA SOLICITAÇÃO</small><h1 id="nvRecNome"></h1>
+    rec.innerHTML = `<span class="nv-obj nv-obj-nova" id="nvRecIco" aria-hidden="true">${ICO.troca}</span><div class="nv-rec-tit"><small class="nv-trilha" id="nvRecTrilha">NOVA SOLICITAÇÃO</small><h1 id="nvRecNome"></h1>
         <span class="nv-st st-ras" id="nvRecSt">Rascunho</span></div>
       <div class="nv-rec-acoes">
         ${p.coringa ? `<label class="nv-como" data-tip="Testar como"><small>TESTAR COMO</small><select id="nvComo">${[...$$("solicitante").options].filter(o => o.value).map(o => `<option${o.value === nomeForm ? " selected" : ""}>${escH(o.value)}</option>`).join("")}</select></label>` : ""}
@@ -313,7 +329,8 @@
     ["nvFiltroEtapa", "nvFiltroTipo", "nvFiltroVez"].forEach(id => $$(id).addEventListener("change", desenharWorkflow));
     $$("nvVerQuadro").addEventListener("click", () => { NUVEM.modo = "quadro"; desenharWorkflow(); });
     $$("nvVerLista").addEventListener("click", () => { NUVEM.modo = "lista"; desenharWorkflow(); });
-    NUVEM.modo = "quadro";
+    NUVEM.modo = "lista";
+    window.__colsMax = 2;   /* campos em 2 colunas, como num registro do Salesforce */
     irPara("inicio");
   }
   /* ---------- registro em formato de CRM: abas por seção, uma seção por vez, resumo ao lado ---------- */
@@ -333,7 +350,7 @@
       return fs ? { fs, nome: t, st: b.closest("li").className.trim() || "current" } : null;
     }).filter(Boolean);
   }
-  function valoresSec(fs){
+  function valoresSec(fs, inteiro){
     const out = [];
     fs.querySelectorAll(".f").forEach(f => {
       if(f.hidden || getComputedStyle(f).display === "none") return;
@@ -350,7 +367,7 @@
         if(c && v && c.closest(".money")) v = "R$ " + v;
         if(c && c.type === "date" && v){ const [a, m, d] = v.split("-"); v = `${d}/${m}/${a}`; }
       }
-      if(rot.trim() && v) out.push([rot.replace("*", "").trim(), v.length > 60 ? v.slice(0, 58) + "…" : v]);
+      if(rot.trim() && v) out.push([rot.replace("*", "").trim(), !inteiro && v.length > 60 ? v.slice(0, 58) + "…" : v]);
     });
     return out;
   }
@@ -415,7 +432,8 @@
   function nomeRegistro(){
     const t = ($$("formTitle") || {}).textContent || "";
     $$("nvRecNome").textContent = t || "SOLICITAÇÃO";
-    $$("nvRecTrilha").textContent = NUVEM.editId ? "WORKFLOW › CORREÇÃO DO TICKET" : "INÍCIO › NOVA SOLICITAÇÃO";
+    const ic = $$("nvRecIco"); if(ic){ const est = A.tipoAtual === "ESTORNO"; ic.innerHTML = est ? ICO.dinheiro : ICO.troca; ic.className = "nv-obj " + (est ? "nv-obj-est" : "nv-obj-tro"); }
+    $$("nvRecTrilha").textContent = NUVEM.editId ? "SOLICITAÇÃO · CORREÇÃO DO TICKET" : "SOLICITAÇÃO · NOVO REGISTRO";
     const st = $$("nvRecSt"); st.textContent = NUVEM.editId ? "Em correção" : "Rascunho"; st.className = "nv-st " + (NUVEM.editId ? "st-aju" : "st-ras");
   }
 
@@ -587,14 +605,25 @@
     $$("nvVerQuadro").classList.toggle("on", !lista); $$("nvVerLista").classList.toggle("on", lista);
     $$("nvQuadro").hidden = lista; $$("nvTabelaBox").hidden = !lista;
     const itens = filtrados();
+    const ord = NUVEM.ord || (NUVEM.ord = { k: "atualizado_em", d: -1 });
+    const COLS = [["numero", "PROTOCOLO", s => numero(s)], ["tipo", "SOLICITAÇÃO", s => tipoNome(s.tipo)], ["cliente", "CLIENTE", s => s.cliente || ""]]
+      .concat(ehGestao() ? [["solicitante_nome", "SOLICITANTE", s => s.solicitante_nome || ""]] : [])
+      .concat([["status", "ETAPA", s => ["analise", "enviado", "correcao", "ajustes", "segunda", "diretoria", "aprovado", "recusado"].indexOf(s.status)], ["etapa_desde", "NA ETAPA", s => -new Date(s.etapa_desde || s.atualizado_em)],
+        ["sla", "SLA", s => { const p = prazoSla(s); return p ? p.getTime() : Infinity; }], ["atualizado_em", "ATUALIZADO", s => new Date(s.atualizado_em).getTime()]]);
+    const col = COLS.find(c => c[0] === ord.k) || COLS[COLS.length - 1];
+    itens.sort((a, b) => { const x = col[2](a), y = col[2](b); return (typeof x === "string" ? x.localeCompare(y, "pt-BR") : x - y) * ord.d; });
+    $$("nvLvMeta").textContent = `${itens.length} ${itens.length === 1 ? "ITEM" : "ITENS"} · ORDENADO POR ${col[1]} · ATUALIZADO ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
     if(lista){
-      $$("nvTabela").innerHTML = itens.length ? itens.map(s => { const st = STATUS[s.status] || STATUS.analise, d = diasNaEtapa(s);
+      $$("nvThead").innerHTML = `<tr><th class="nv-th-n"></th>${COLS.map(([k, t]) => `<th aria-sort="${k === ord.k ? (ord.d > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="nv-th-btn" data-k="${k}">${t}<span class="nv-th-ord">${ICO.seta}</span></button></th>`).join("")}</tr>`;
+      $$("nvThead").querySelectorAll(".nv-th-btn").forEach(b => b.addEventListener("click", () => { const k = b.dataset.k; NUVEM.ord = { k, d: ord.k === k ? -ord.d : (k === "atualizado_em" || k === "etapa_desde" ? -1 : 1) }; desenharWorkflow(); }));
+      $$("nvTabela").innerHTML = itens.length ? itens.map((s, n) => { const st = STATUS[s.status] || STATUS.analise, d = diasNaEtapa(s);
         return `<tr data-id="${s.id}" class="${minhaVez(s) ? "vez" : ""}${foraSla(s) ? " atraso" : ""}" tabindex="0">
-          <td class="nv-td-num">${escH(numero(s))}${s.versao > 1 ? ` <i>v${s.versao}</i>` : ""}</td><td>${escH(tipoNome(s.tipo))}</td><td>${escH(s.cliente || "—")}</td>
+          <td class="nv-td-n">${n + 1}</td>
+          <td class="nv-td-num"><a href="#" tabindex="-1">${escH(numero(s))}</a>${s.versao > 1 ? ` <i>v${s.versao}</i>` : ""}</td><td>${escH(tipoNome(s.tipo))}</td><td>${escH(s.cliente || "—")}</td>
           ${ehGestao() ? `<td>${escH(s.solicitante_nome)}</td>` : ""}<td><span class="nv-st ${st.cls}">${st.txt}</span></td>
           <td>${d === 0 ? "hoje" : d === 1 ? "1 dia" : d + " dias"}</td><td>${selo(s) || "—"}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("")
-        : `<tr><td colspan="8" class="nv-vazio">Nenhum ticket encontrado.</td></tr>`;
-      $$("nvTabela").querySelectorAll("tr[data-id]").forEach(tr => { const abre = () => abrirDetalhe(+tr.dataset.id); tr.addEventListener("click", abre); tr.addEventListener("keydown", e => { if(e.key === "Enter") abre(); }); });
+        : `<tr><td colspan="${COLS.length + 1}" class="nv-vazio">Nenhum ticket encontrado.</td></tr>`;
+      $$("nvTabela").querySelectorAll("tr[data-id]").forEach(tr => { const abre = e => { if(e) e.preventDefault(); abrirDetalhe(+tr.dataset.id); }; tr.addEventListener("click", abre); tr.addEventListener("keydown", e => { if(e.key === "Enter") abre(e); }); });
       return;
     }
     $$("nvQuadro").innerHTML = ETAPAS.map(([st, tit, sub]) => {
@@ -667,7 +696,10 @@
     if(NUVEM.aberto !== id) return;
     if(r1.error || !r1.data){ pg.innerHTML = `<p class="nv-vazio">Não foi possível abrir o ticket${r1.error ? ": " + escH(r1.error.message) : "."}</p>`; return; }
     const sol = r1.data, evs = r2.data || [];
-    const previa = await comDados(sol, () => $$("sheet").innerHTML);
+    const { previa, secs } = await comDados(sol, () => {
+      try{ A.render(); }catch(e){}
+      return { previa: $$("sheet").innerHTML, secs: secoesVisiveis().map(x => ({ nome: x.nome, campos: valoresSec(x.fs, true) })).filter(x => x.campos.length) };
+    });
     const st = STATUS[sol.status] || STATUS.analise;
     const ultRecusa = [...evs].reverse().find(e => e.acao === "recusado" || e.acao === "ajustes");
     const vez = podeAgir(sol);
@@ -678,47 +710,71 @@
       segunda:   { tit: "1ª APROVAÇÃO", sim: "APROVAR E ENVIAR À DIRETORIA", nao: "PEDIR CORREÇÃO", ph: "Motivo da decisão (obrigatório)" },
       diretoria: { tit: "2ª APROVAÇÃO (DIRETORIA)", sim: "DIRETORIA APROVOU", nao: "DIRETORIA REPROVOU", ph: "Motivo (obrigatório se a diretoria reprovou)" }
     }[etapaDecisao] || null;
-    const ordem = ["analise", "segunda", "diretoria"], idx = ordem.indexOf(sol.status === "enviado" ? "analise" : sol.status);
-    const trilho = [["analise", "Aguardando análise"], ["segunda", "Aguardando 1ª aprovação"], ["diretoria", "Aguardando 2ª aprovação"], ["fim", sol.status === "recusado" ? "Finalizado - reprovado" : "Finalizado - aprovado"]]
-      .map(([k, t], i) => { const fim = ["aprovado", "recusado"].includes(sol.status); const cls = fim ? (k === "fim" ? (sol.status === "recusado" ? "rec" : "atual") : "feito") : (sol.status === "correcao" ? (i === 0 ? "volta" : "") : i < idx ? "feito" : i === idx ? "atual" : "");
-        return `<li class="${cls}"><i></i><span>${t}</span></li>`; }).join("");
+    /* path (barra de etapas em seta) */
+    const fim = ["aprovado", "recusado"].includes(sol.status);
+    const pos = { analise: 0, enviado: 0, correcao: 0, ajustes: 0, segunda: 1, diretoria: 2, aprovado: 3, recusado: 3 }[sol.status] || 0;
+    const corr = ["correcao", "ajustes"].includes(sol.status);
+    const path = [["AGUARDANDO ANÁLISE", "SLA 1 dia útil"], ["AGUARDANDO 1ª APROVAÇÃO", "SLA 2 dias úteis"], ["AGUARDANDO 2ª APROVAÇÃO", "Diretoria · SLA 2 dias úteis"],
+      [sol.status === "recusado" ? "FINALIZADO - REPROVADO" : sol.status === "aprovado" ? "FINALIZADO - APROVADO" : "FINALIZADO", "Aprovado ou reprovado"]].map(([t, d], i) => {
+      let cls = i < pos || (fim && i < 3) ? "comp" : i === pos ? "atual" : "inc";
+      if(i === 3 && fim) cls = sol.status === "recusado" ? "perd" : "ganho";
+      if(i === 0 && corr){ cls = "aviso"; t = "PENDENTE DE CORREÇÃO"; d = "Com o solicitante · SLA 1 dia útil"; }
+      return `<li class="nv-path-i ${cls}" title="${t} · ${d}"><span class="nv-path-ico">${cls === "comp" || cls === "ganho" ? ICO.ok : ""}</span><span class="nv-path-t">${t}</span></li>`; }).join("");
+    const ehEst = sol.tipo === "ESTORNO";
+    const campo = (rot, val) => `<div class="nv-hl-f"><dt>${rot}</dt><dd>${val}</dd></div>`;
     pg.innerHTML = `
-      <div class="nv-pg-cab">
-        <button type="button" class="nv-ico nv-ico-box" id="nvTkVoltar" aria-label="Voltar ao workflow" data-tip="Workflow">${ICO.voltar}</button>
-        <div><small class="nv-trilha">WORKFLOW › TICKET</small><h1>${escH(numero(sol))}</h1></div>
-        <span class="nv-st ${st.cls}">${st.txt}</span><span class="nv-esp"></span>
-        <button type="button" class="nv-ico nv-ico-box" id="nvPdf" aria-label="Baixar PDF" data-tip="Baixar PDF">${ICO.pdf}</button>
+      <div class="nv-hl">
+        <div class="nv-hl-top">
+          ${objIco(ehEst ? ICO.dinheiro : ICO.troca, ehEst ? "est" : "tro")}
+          <div class="nv-hl-tit"><small class="nv-trilha">SOLICITAÇÃO · ${escH(tipoNome(sol.tipo).toUpperCase())}</small><h1>${escH(numero(sol))}</h1></div>
+          <span class="nv-st ${st.cls}">${st.txt}</span><span class="nv-esp"></span>
+          <div class="nv-bgrupo">
+            <button type="button" class="nv-ico nv-ico-box" id="nvTkVoltar" aria-label="Voltar ao workflow" data-tip="Workflow">${ICO.voltar}</button>
+            <button type="button" class="nv-ico nv-ico-box" id="nvPdf" aria-label="Baixar PDF" data-tip="Baixar PDF">${ICO.pdf}</button>
+          </div>
+        </div>
+        <dl class="nv-hl-campos">
+          ${campo("CLIENTE", escH(sol.cliente || "—"))}
+          ${campo("SOLICITANTE", escH(sol.solicitante_nome))}
+          ${campo("ABERTO EM", quando(sol.criado_em))}
+          ${campo("NA ETAPA DESDE", quando(sol.etapa_desde || sol.atualizado_em))}
+          ${campo("PRAZO DA ETAPA", selo(sol) || "—")}
+          ${campo("VERSÃO", sol.versao)}
+        </dl>
       </div>
-      <ol class="nv-trilho">${trilho}</ol>
+      <div class="nv-bloco nv-path-card"><ol class="nv-path">${path}</ol>
+        ${foraSla(sol) ? `<p class="nv-alerta">Fora do SLA: a etapa ${escH(st.txt.toLowerCase())} passou do prazo.</p>` : ""}</div>
       <div class="nv-tk-grid">
         <div class="nv-tk-esq">
-          <div class="nv-bloco"><h3 class="nv-h3">RESUMO</h3>
-            <dl class="nv-meta nv-meta4">
-              <div><dt>Solicitação</dt><dd>${escH(tipoNome(sol.tipo))}</dd></div>
-              <div><dt>Cliente</dt><dd>${escH(sol.cliente || "—")}</dd></div>
-              <div><dt>Solicitante</dt><dd>${escH(sol.solicitante_nome)}</dd></div>
-              <div><dt>Aberto em</dt><dd>${quando(sol.criado_em)}</dd></div>
-              <div><dt>Na etapa desde</dt><dd>${quando(sol.etapa_desde || sol.atualizado_em)}</dd></div>
-              <div><dt>Versão</dt><dd>${sol.versao}</dd></div>
-              ${prazoSla(sol) ? `<div><dt>Prazo da etapa (SLA)</dt><dd>${quando(prazoSla(sol).toISOString())}</dd></div>` : ""}
-            </dl>
-            ${foraSla(sol) ? `<p class="nv-alerta">Fora do SLA: a etapa ${escH(st.txt.toLowerCase())} passou do prazo.</p>` : ""}
+          <div class="nv-bloco nv-tabs-card">
+            <div class="nv-tabs" role="tablist">
+              <button type="button" role="tab" class="nv-tab on" data-t="det" aria-selected="true">DETALHES</button>
+              <button type="button" role="tab" class="nv-tab" data-t="reg" aria-selected="false">REGISTRO (PDF)</button>
+            </div>
+            <div class="nv-tabp" data-t="det">${secs.map((x, k) => `
+              <section class="nv-dsec"><button type="button" class="nv-dsec-h" aria-expanded="true">${ICO.seta}<span>${escH(x.nome)}</span></button>
+                <dl class="nv-dgrid">${x.campos.map(([a, b]) => `<div class="nv-df${b.length > 70 ? " lg" : ""}"><dt>${escH(a)}</dt><dd>${escH(b)}</dd></div>`).join("")}</dl></section>`).join("") || `<p class="nv-vazio">Sem dados para exibir.</p>`}</div>
+            <div class="nv-tabp" data-t="reg" hidden><div class="nv-previa"><div class="nv-previa-in"><div class="sheet nv-sheet">${previa}</div></div></div></div>
           </div>
-          <div class="nv-bloco nv-card-reg"><h3 class="nv-h3">REGISTRO DA SOLICITAÇÃO</h3>
-            <div class="nv-previa"><div class="nv-previa-in"><div class="sheet nv-sheet">${previa}</div></div></div></div>
         </div>
         <aside class="nv-tk-dir">
-          ${rotulos ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">${rotulos.tit}</h3>
+          ${rotulos ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.decisao, "dec")}<h3 class="nv-h3">${rotulos.tit}</h3></div>
             <textarea id="nvComent" placeholder="${rotulos.ph}"></textarea>
             <p class="nv-msg err" id="nvAcaoMsg" hidden></p>
             <div class="nv-bts"><button type="button" class="nv-btn sec" id="nvRecusar">${rotulos.nao}</button><button type="button" class="nv-btn" id="nvAprovar">${rotulos.sim}</button></div></div>` : ""}
-          ${corrigir ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">CORREÇÃO PEDIDA</h3>${ultRecusa && ultRecusa.comentario ? `<p class="nv-pedido">${escH(ultRecusa.comentario)}</p>` : ""}
+          ${corrigir ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.decisao, "aviso")}<h3 class="nv-h3">CORREÇÃO PEDIDA</h3></div>${ultRecusa && ultRecusa.comentario ? `<p class="nv-pedido">${escH(ultRecusa.comentario)}</p>` : ""}
             <div class="nv-bts"><button type="button" class="nv-btn" id="nvCorrigir">CORRIGIR E REENVIAR</button></div></div>` : ""}
-          ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes"><h3 class="nv-h3">MOTIVO DA REPROVAÇÃO</h3><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
-          <div class="nv-bloco"><h3 class="nv-h3">HISTÓRICO</h3>
-            <ol class="nv-linha">${evs.map(e => `<li class="ac-${e.acao}${e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
+          ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.fechar, "perd")}<h3 class="nv-h3">MOTIVO DA REPROVAÇÃO</h3></div><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
+          <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.hist, "hist")}<h3 class="nv-h3">HISTÓRICO (${evs.length})</h3></div>
+            <ol class="nv-linha">${[...evs].reverse().map(e => `<li class="ac-${e.acao}${e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
         </aside>
       </div>`;
+    pg.querySelectorAll(".nv-tab").forEach(b => b.addEventListener("click", () => {
+      pg.querySelectorAll(".nv-tab").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", String(on)); });
+      pg.querySelectorAll(".nv-tabp").forEach(x => x.hidden = x.dataset.t !== b.dataset.t);
+      if(b.dataset.t === "reg") ajustaPrevia();
+    }));
+    pg.querySelectorAll(".nv-dsec-h").forEach(b => b.addEventListener("click", () => { const ab = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(ab)); b.nextElementSibling.hidden = !ab; }));
     ajustaPrevia();
     $$("nvTkVoltar").addEventListener("click", () => irPara("workflow"));
     $$("nvPdf").addEventListener("click", async () => {

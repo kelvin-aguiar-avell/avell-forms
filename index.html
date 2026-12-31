@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="css/nuvem.css?v=1798677379">
+<link rel="stylesheet" href="css/nuvem.css?v=1798678112">
 </head>
 <body style="margin:0">
 <title>AVELL FORMS V33.5</title>
@@ -3206,7 +3206,7 @@ function ajustaGrades(){
   document.querySelectorAll("#form .grid").forEach(g => {
     if(!g.getClientRects().length) return;
     g.classList.add("g12");
-    const w = g.clientWidth, N = w >= 760 ? 4 : w >= 560 ? 3 : w >= 340 ? 2 : 1;
+    const w = g.clientWidth, N = Math.min(window.__colsMax || 4, w >= 760 ? 4 : w >= 560 ? 3 : w >= 340 ? 2 : 1);   /* __colsMax: layout de CRM limita as colunas */
     /* blocos com display:contents (ex.: Reclame Aqui, Jurídico) entram na grade com os próprios campos */
     const abre = els => els.flatMap(c => c.hidden ? [] : getComputedStyle(c).display === "contents" ? abre([...c.children]) : [c]);
     const itens = abre([...g.children]).filter(c => c.getClientRects().length);
@@ -4812,9 +4812,10 @@ window.AVELL_APP = {
 };
 })();
 </script>
-<script>window.AVELL_VERSAO = "V35.8";</script>
+<script>window.AVELL_VERSAO = "V35.9";</script>
 <script src="vendor/supabase.js"></script>
-<script src="config.js?v=1798677379"></script>
-<script src="js/nuvem.js?v=1798677379"></script>
+<script src="config.js?v=1798678112"></script>
+<script src="js/nuvem.js?v=1798678112"></script>
+<link rel="stylesheet" href="css/lightning.css?v=1798678112">
 </body>
 </html>

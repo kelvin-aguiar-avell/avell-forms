@@ -35,7 +35,7 @@ html = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
         f'<link rel="stylesheet" href="css/nuvem.css?v={V}">\n</head>\n<body style="margin:0">\n'
         + app +
-        f'\n<script>window.AVELL_VERSAO = "{VERSAO}";</script>\n<script src="vendor/supabase.js"></script>\n<script src="config.js?v={V}"></script>\n<script src="js/nuvem.js?v={V}"></script>\n'
+        f'\n<script>window.AVELL_VERSAO = "{VERSAO}";</script>\n<script src="vendor/supabase.js"></script>\n<script src="config.js?v={V}"></script>\n<script src="js/nuvem.js?v={V}"></script>\n<link rel="stylesheet" href="css/lightning.css?v={V}">\n'
         '</body>\n</html>\n')
 (raiz / "index.html").write_text(html, encoding="utf-8")
 print("index.html gerado", VERSAO)
