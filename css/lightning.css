@@ -1043,3 +1043,47 @@ body.nv-on .nv-appnav .nv-mi[data-v="tipos"]{--c:#0176D3}
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v]{background:color-mix(in srgb,var(--c) 14%,transparent)!important;color:var(--c)!important;border:0!important}
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v] svg{fill:currentColor;color:currentColor}
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v]:hover,body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v].on{background:var(--c)!important;color:#fff!important}
+/* =====================================================================
+   REFINAMENTO VISUAL — inspirado no Lightning (Cosmos)
+   ===================================================================== */
+body.nv-on.home{background:#EEF3F9 linear-gradient(180deg,#CADCF5 0,#E2EBF8 240px,#EEF3F9 560px) no-repeat!important;background-attachment:fixed!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body.nv-on.home{background:#14171C linear-gradient(180deg,#0F2338 0,#151B24 260px,#14171C 600px) no-repeat!important;background-attachment:fixed!important}}
+:root[data-theme="dark"] body.nv-on.home{background:#14171C linear-gradient(180deg,#0F2338 0,#151B24 260px,#14171C 600px) no-repeat!important;background-attachment:fixed!important}
+/* cartões: cantos mais arredondados e sombra suave */
+body.nv-on .nv-pg-cab,body.nv-on .nv-phead,body.nv-on .nv-kpi,body.nv-on .nv-bloco,body.nv-on .nv-cartao,body.nv-on .nv-tile,body.nv-on .nv-hl,body.nv-on .nv-col,body.nv-on .nv-gp-card,body.nv-on .nv-gp-menu,body.nv-on .nv-gp-conteudo,body.nv-on .nv-gp-hero,body.nv-on .nv-path-box,body.nv-on #picker .pick,body.nv-on .nv-rec-cab{border-radius:12px!important;border:1px solid rgba(24,24,24,.07)!important;box-shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.05)!important}
+body.nv-on .nv-hl,body.nv-on .nv-col,body.nv-on .nv-bloco,body.nv-on .nv-cartao{overflow:hidden}
+body.nv-on .nv-tile-sla li,body.nv-on .nv-tabela-box,body.nv-on .nv-tk,body.nv-on .nv-sec,body.nv-on .nv-guia-nota{border-radius:8px!important}
+body.nv-on .nv-modal,body.nv-on .sino-painel,body.nv-on .nv-on-pop{border-radius:12px!important;overflow:hidden}
+body.nv-on .nv-lmenu{border-radius:10px!important;overflow:hidden}
+body.nv-on .nv-btn{border-radius:8px!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo,body.nv-on .nv-waffle{border-radius:8px!important}
+body.nv-on input:not([type=checkbox]):not([type=radio]),body.nv-on select,body.nv-on textarea,body.nv-on .nv-gbusca,body.nv-on .csel>button,body.nv-on .nv-busca{border-radius:6px!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body.nv-on .nv-pg-cab,:root:not([data-theme="light"]) body.nv-on .nv-kpi,:root:not([data-theme="light"]) body.nv-on .nv-bloco,:root:not([data-theme="light"]) body.nv-on .nv-tile,:root:not([data-theme="light"]) body.nv-on .nv-hl,:root:not([data-theme="light"]) body.nv-on .nv-col{border-color:rgba(255,255,255,.07)!important;box-shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25)!important}}
+/* kanban: coluna branca, faixa colorida no topo, cartões flutuando */
+body.nv-on .nv-col{background:var(--surface)!important}
+body.nv-on .nv-col-lista{background:transparent}
+body.nv-on .nv-tk{box-shadow:0 1px 3px rgba(16,24,40,.08)!important;border:1px solid var(--line)!important;transition:box-shadow .15s,transform .15s}
+body.nv-on .nv-tk:hover{box-shadow:0 4px 12px rgba(16,24,40,.12)!important;transform:translateY(-1px)}
+/* medidores dos indicadores */
+.nv-tile-g{display:flex;flex-direction:column}
+.nv-med{position:relative;width:180px;max-width:100%;margin:6px auto 4px}
+.nv-med svg{display:block;width:100%;height:auto;overflow:visible}
+.nv-med-ext{font-size:9px;fill:var(--muted);font-weight:600}
+.nv-med b{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:24px!important;font-weight:300!important;color:var(--ink)}
+.nv-tile-g small{text-align:center}
+/* histórico como linha do tempo com ícones */
+body.nv-on .nv-tl{position:relative;list-style:none;margin:0;padding:4px 0 0}
+body.nv-on .nv-tl li{position:relative;display:flex;gap:12px;padding:0 0 16px!important;margin:0!important;border:0!important}
+body.nv-on .nv-tl li:not(:last-child)::before{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--line-2);border-radius:1px}
+body.nv-on .nv-tl li > i{flex:none;display:grid!important;place-items:center;width:28px!important;height:28px!important;border-radius:50%!important;margin:0!important;color:#fff;background:#0176D3}
+body.nv-on .nv-tl li > i svg{width:14px;height:14px;fill:#fff}
+body.nv-on .nv-tl li.tl-enc > i{background:#7F8DE1}
+body.nv-on .nv-tl li.tl-apr > i{background:#2E844A}
+body.nv-on .nv-tl li.tl-cor > i{background:#DD7A01}
+body.nv-on .nv-tl li.tl-rep > i{background:#BA0517}
+body.nv-on .nv-tl li > div{flex:1;min-width:0;padding-top:4px}
+body.nv-on .nv-tl li > div b{display:block}
+.nv-col-analise{--c:#0090E0}.nv-col-correcao{--c:#E5484D}.nv-col-aprovado{--c:#2EB872}.nv-col-recusado{--c:#6B6F78}
+body.nv-on .nv-kpi,body.nv-on .nv-col{border-top:4px solid var(--c,#0176D3)!important}
+.nv-med b{bottom:22px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body.nv-on .nv-kpi,:root:not([data-theme="light"]) body.nv-on .nv-col{border-top:4px solid var(--c,#1B96FF)!important}}

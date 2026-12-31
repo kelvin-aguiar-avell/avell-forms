@@ -1258,6 +1258,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V40.3", "31/12/2026", "MELHORIA VISUAL", []],
     ["V40.2", "31/12/2026", "MELHORIA VISUAL", []],
     ["V40.1", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.10", "31/12/2026", "MELHORIA VISUAL", []],
@@ -1385,6 +1386,16 @@
     if(NUVEM.tela === "inicio") desenharKpis();
     avisarDiretoria();
   }
+  /* medidor semicircular (estilo dos painéis do Salesforce) */
+  function medidor(v, cor){
+    const R = 64, C = Math.PI * R, pct = v == null ? null : Math.max(0, Math.min(1, v));
+    const arco = `M ${80 - R} 80 A ${R} ${R} 0 0 1 ${80 + R} 80`;
+    return `<div class="nv-med" title="${pct == null ? "Sem dados" : Math.round(pct * 100) + "%"}"><svg viewBox="0 0 160 104" aria-hidden="true">
+      <path d="${arco}" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/>
+      ${pct ? `<path d="${arco}" fill="none" stroke="${cor}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}"/>` : ""}
+      <text x="${80 - R}" y="102" text-anchor="middle" class="nv-med-ext">0%</text><text x="${80 + R}" y="102" text-anchor="middle" class="nv-med-ext">100%</text></svg>
+      <b>${pct == null ? "—" : Math.round(pct * 100) + "%"}</b></div>`;
+  }
   function desenharKpis(){
     /* um indicador por etapa do workflow (a gestão não tem a etapa de correção) */
     const norm = etapaDe;
@@ -1464,9 +1475,9 @@
     const venc = etapas.map(([k, t]) => [t, L.filter(s => norm(s) === k && foraSla(s)).length, L.filter(s => norm(s) === k).length]);
     const vt = venc.reduce((a, v) => a + v[1], 0);
     $$("nvInd").innerHTML = `
-      <div class="nv-tile"><span>TAXA DE APROVAÇÃO</span><b>${fin.length ? Math.round(apr / fin.length * 100) + "%" : "—"}</b><small>${fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
-      <div class="nv-tile"><span>TAXA DE REPROVAÇÃO</span><b>${fin.length ? Math.round(rec / fin.length * 100) + "%" : "—"}</b><small>${fin.length ? `${rec} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
-      <div class="nv-tile"><span>TAXA DE CORREÇÃO</span><b>${L.length ? Math.round(corr / L.length * 100) + "%" : "—"}</b><small>${corr} DE ${L.length} ${L.length === 1 ? "TICKET PRECISOU" : "TICKETS PRECISARAM"} DE CORREÇÃO</small></div>
+      <div class="nv-tile nv-tile-g"><span>TAXA DE APROVAÇÃO</span>${medidor(fin.length ? apr / fin.length : null, "#2E844A")}<small>${fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
+      <div class="nv-tile nv-tile-g"><span>TAXA DE REPROVAÇÃO</span>${medidor(fin.length ? rec / fin.length : null, "#BA0517")}<small>${fin.length ? `${rec} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
+      <div class="nv-tile nv-tile-g"><span>TAXA DE CORREÇÃO</span>${medidor(L.length ? corr / L.length : null, "#DD7A01")}<small>${corr} DE ${L.length} ${L.length === 1 ? "TICKET PRECISOU" : "TICKETS PRECISARAM"} DE CORREÇÃO</small></div>
       <div class="nv-tile nv-tile-sla"><span>SLA VENCIDO</span><b>${vt}</b>
         <ul>${venc.map(([t, n, de]) => `<li class="${n ? "v" : ""}"><em>${t}</em><strong>${n}</strong><small>de ${de}</small></li>`).join("")}</ul></div>
       <div class="nv-tile nv-tile-sla nv-tile-ciclo" id="nvCiclo"><span>SLA TOTAL · IDAS E VOLTAS</span><b>…</b></div>`;
@@ -1869,7 +1880,8 @@
             <div class="nv-bts"><button type="button" class="nv-btn" id="nvCorrigir">CORRIGIR E REENVIAR</button></div></div>` : ""}
           ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.fechar, "perd")}<h3 class="nv-h3">MOTIVO DA REPROVAÇÃO</h3></div><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
           <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.hist, "hist")}<h3 class="nv-h3">HISTÓRICO (${evs.length})</h3></div>
-            <ol class="nv-linha">${[...evs].reverse().map(e => `<li class="ac-${e.acao}${e.de === "aprovacao" || e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e).toUpperCase())}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
+            <ol class="nv-linha nv-tl">${[...evs].reverse().map(e => { const t = e.para === "recusado" ? "rep" : e.para === "correcao" || e.acao === "ajustes" ? "cor" : e.para === "aprovado" ? "apr" : e.para === "aprovacao" ? "enc" : "env";
+              return `<li class="ac-${e.acao} tl-${t}${e.de === "aprovacao" || e.de === "diretoria" ? " ac-dir" : ""}"><i>${sol_({ env: "enviar", enc: "prox", apr: "ok", cor: "alerta", rep: "fechar" }[t])}</i><div><b>${escH(textoEvento(e).toUpperCase())}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`; }).join("")}</ol></div>
           <div class="nv-bloco nv-cartao nv-anexos" id="nvAnxTk">${cabAnexos(`ANEXOS (${anexos.length})`, "nvAnxTkInp")}
             <ul class="nv-anx-lista">${anexos.length ? anexos.map(a => `<li><span class="nv-anx-ico">${sol_(a.tipo === "image/png" ? "arqimg" : "arqpdf")}</span>
               <span class="nv-anx-txt"><a href="#" class="nv-anx-nome" data-a="${a.id}">${escH(a.nome)}</a><small>${escH(a.enviado_por_nome || "")} · ${quando(a.criado_em)} · ${tamTxt(a.tamanho)}</small></span>
