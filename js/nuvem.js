@@ -183,16 +183,19 @@
   const diaUtil = d => { const w = d.getDay(); return w !== 0 && w !== 6 && !feriados(d.getFullYear()).has(chaveDia(d)); };
   /* SLA por etapa, em dias úteis contados a partir da entrada na etapa (entrada em dia não útil conta do início do próximo dia útil) */
   const SLA = { analise: 2, enviado: 2, aprovacao: 2, segunda: 2, diretoria: 2, correcao: 1, ajustes: 1 };
-  /* jornada: 8:00–12:00 e 13:00–17:24 (8h24 por dia útil) */
+  /* jornada: 8:00–12:00 e 13:00–17:24 (8h24 por dia útil); aguardando correção conta das 8:00 às 17:48 (regra de negócio) */
   const JORNADA = [[8 * 60, 12 * 60], [13 * 60, 17 * 60 + 24]], MIN_DIA = 504;
+  const JORNADA_CORR = [[8 * 60, 17 * 60 + 48]], MIN_DIA_CORR = 588;
+  const ehCorr = st => st === "correcao" || st === "ajustes";
+  const janDe = st => ehCorr(st) ? JORNADA_CORR : JORNADA, diaDe = st => ehCorr(st) ? MIN_DIA_CORR : MIN_DIA;
   function prazoSla(s){
     const n = SLA[s.status]; if(!n) return null;
     const d = new Date(s.etapa_desde || s.atualizado_em); d.setSeconds(0, 0);
-    let resta = n * MIN_DIA, guarda = 0;
+    const JOR = janDe(s.status); let resta = n * diaDe(s.status), guarda = 0;
     while(resta > 0 && guarda++ < 400){
       if(!diaUtil(d)){ d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); continue; }
       const m = d.getHours() * 60 + d.getMinutes();
-      const jan = JORNADA.find(([a, b]) => m < b);
+      const jan = JOR.find(([a, b]) => m < b);
       if(!jan){ d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); continue; }
       const ini = Math.max(m, jan[0]), livre = jan[1] - ini;
       if(resta <= livre){ d.setHours(0, ini + resta, 0, 0); resta = 0; }
@@ -200,12 +203,12 @@
     }
     return d;
   }
-  function minutosUteis(a, b){
+  function minutosUteis(a, b, JOR = JORNADA){
     a = new Date(a); b = new Date(b); if(!(b > a)) return 0;
     let tot = 0; const d = new Date(a); d.setHours(0, 0, 0, 0);
     for(let g = 0; d <= b && g < 800; g++, d.setDate(d.getDate() + 1)){
       if(!diaUtil(d)) continue;
-      JORNADA.forEach(([i, f]) => { const ini = new Date(d); ini.setHours(0, i, 0, 0); const fim = new Date(d); fim.setHours(0, f, 0, 0);
+      JOR.forEach(([i, f]) => { const ini = new Date(d); ini.setHours(0, i, 0, 0); const fim = new Date(d); fim.setHours(0, f, 0, 0);
         const x = Math.max(ini, a), y = Math.min(fim, b); if(y > x) tot += (y - x) / 60000; });
     }
     return tot;
@@ -664,7 +667,6 @@
       { id: "comecar", tipo: "CONJUNTO DE ORIENTAÇÕES", tit: "COMEÇAR A USAR", desc: "Situe-se e veja como o AVELL FORMS funciona para o seu dia a dia.", passos },
       { id: "sla", tipo: "ARTIGO", tit: "ENTENDENDO O SLA", desc: "Prazos de cada etapa e como eles são contados.", secoes: [
         { t: "PRAZOS POR ETAPA", cab: ["ETAPA", "PRAZO"], tabela: [["AGUARDANDO ANÁLISE", "2 dias úteis"], ["AGUARDANDO APROVAÇÃO", "2 dias úteis"], ["AGUARDANDO CORREÇÃO", "1 dia útil"]] },
-        { t: "COMO O PRAZO É CONTADO", cab: ["", ""], tabela: [["CONTA", "8:00 às 12:00 e 13:00 às 17:24"], ["NÃO CONTA", "Almoço, sábados, domingos e feriados nacionais"]] },
         { t: "REGRAS", itens: ["Cada vez que o ticket entra em uma etapa, o prazo dela começa do zero.", "O selo de SLA mostra até quando a etapa precisa ser concluída; em vermelho, o prazo já venceu."] },
         { nota: "No INÍCIO, o indicador SLA TOTAL soma o tempo de todas as idas e voltas, da abertura à finalização." }
       ] },
@@ -838,6 +840,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V38.3", "31/12/2026", "PRAZO DA CORREÇÃO", ["O prazo de AGUARDANDO CORREÇÃO passa a contar das 8:00 às 17:48."]],
     ["V38.2", "31/12/2026", "MELHORIA VISUAL", []],
     ["V38.1", "31/12/2026", "MELHORIA VISUAL", []],
     ["V37.10", "31/12/2026", "MELHORIA VISUAL", []],
@@ -1053,9 +1056,9 @@
         if(et === "aprovado" || et === "recusado"){ fim = true; return; }
         if(!st[et]) return;
         if(et === "correcao") nCorr++;
-        const prox = evs[i + 1], m = minutosUteis(e.criado_em, prox ? prox.criado_em : agora);
+        const prox = evs[i + 1], m = minutosUteis(e.criado_em, prox ? prox.criado_em : agora, janDe(et)), lim = SLA[et] * diaDe(et);
         tot += m;
-        if(prox || m > SLA[et] * MIN_DIA){ st[et].n++; st[et].m += m; if(m <= SLA[et] * MIN_DIA) st[et].ok++; }
+        if(prox || m > lim){ st[et].n++; st[et].m += m; if(m <= lim) st[et].ok++; }
       });
       if(fim){ ciclos.push(tot); voltas.push(nCorr); }
     });
