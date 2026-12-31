@@ -658,3 +658,11 @@ body.nv-on #picker .pick{padding:14px 16px!important}
 /* aviso de base de clientes desatualizada */
 body.nv-on .nv-appnav .nv-mi.nv-mi-alerta span::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--alert);vertical-align:middle}
 .nv-base-alerta{display:inline-block;margin-left:10px;padding:2px 8px;border-radius:15px;background:#BA0517;color:#fff;font-size:10px;font-weight:700;letter-spacing:.03em}
+/* nova solicitação como ícone ao lado das bolinhas */
+body.nv-on .nv-launch{margin-right:4px}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo{align-self:center;width:32px!important;height:32px!important;padding:0!important;margin:0 14px 0 2px!important;justify-content:center!important;border:1px solid var(--accent)!important;border-radius:4px!important;background:var(--accent)!important;color:#fff!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo svg{display:block!important;width:16px;height:16px}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo:hover{background:var(--navy)!important;border-color:var(--navy)!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo::after{display:none!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo.on{background:var(--navy)!important;border-color:var(--navy)!important;box-shadow:0 0 0 3px var(--accent-soft)}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-tip]:hover::after{display:block!important;content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:0;right:auto;bottom:auto;height:auto;z-index:160;padding:6px 10px;border-radius:4px;background:#032D60;color:#fff;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:0 2px 3px rgba(0,0,0,.16)}

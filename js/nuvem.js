@@ -339,7 +339,8 @@
           <button type="button" role="menuitem" data-a="bugBtn">${sol("bug")}<span>REPORTAR ERRO</span></button>
           ${p.papel === "supervisao" || p.coringa ? `<button type="button" role="menuitem" data-a="trafego">${sol("grafico")}<span>TRÁFEGO</span></button>` : ""}
         </div></div>`
-      + MENU.map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
+      + `<button type="button" class="nv-mi nv-mi-novo" data-v="tipos" aria-label="Nova solicitação" data-tip="Nova solicitação">${SF + SOLIDO.mais}</svg></button>`
+      + MENU.filter(([v]) => v !== "tipos").map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
     const topo = document.querySelector(".topbar"); topo.parentNode.insertBefore(menu, topo.nextSibling);
     /* menu das bolinhas: notas de atualização e reporte de erro (saem do topo) */
     const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
@@ -684,6 +685,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V37.6", "30/12/2026", "MELHORIA VISUAL", []],
     ["V37.5", "30/12/2026", "MELHORIA VISUAL", []],
     ["V37.4", "30/12/2026", "CLIENTES E MOVIDESK", ["Nova aba clientes: consulta da base por código ou nome e perfil do cliente com as solicitações feitas para ele.", "No perfil do cliente é possível abrir uma nova solicitação já com o cliente preenchido.", "Na solicitação, ao informar o código do cliente, o nome é preenchido automaticamente.", "No ticket, o número do protocolo abre o atendimento no Movidesk."]],
     ["V37.3", "30/12/2026", "ONLINE, TRÁFEGO E INDICADORES", ["Novo botão ao lado do sair mostra quem está usando o app no momento.", "Indicadores do início: taxa de aprovação, taxa de correção, taxa de reprovação e SLA vencido.", "A escolha do tipo de solicitação foi redesenhada no padrão de registro."]],
