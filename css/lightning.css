@@ -915,3 +915,5 @@ body.nv-on .nv-gp-card:hover{border-color:var(--accent-line)!important;box-shado
 body.nv-on .nv-guia-nota p,body.nv-on .nv-gp-corpo .nv-guia-nota p{text-transform:none!important}
 body.nv-on .nv-gp-busca{border-radius:4px!important;border:1px solid var(--input)!important;background:var(--field)!important;height:36px;align-items:center;padding:0 12px;gap:8px;box-sizing:border-box}
 body.nv-on .nv-gp-busca input{border:0!important;background:transparent!important;flex:1;height:100%;outline:0;box-shadow:none!important}
+body.nv-on .nv-rep-campo textarea{border:1px solid var(--input)!important;background:var(--field)!important;border-radius:4px!important}
+body.nv-on .nv-rep-campo textarea:focus{border-color:var(--accent-line)!important;box-shadow:0 0 0 1px var(--accent-line)!important}

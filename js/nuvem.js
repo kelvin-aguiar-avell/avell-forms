@@ -871,7 +871,7 @@
         { t: "REPORTES", itens: [
           "Os reportes de todos os usuários chegam para você, com notificação e aviso sonoro.",
           "Abra o reporte, escreva a resposta (até 300 caracteres) e clique em RESPONDER. Quem reportou é notificado.",
-          "Depois de respondido, o reporte não pode ser reaberto nem alterado."] },
+          "Depois de respondido, o reporte não pode ser reaberto nem alterado.", "Para remover um reporte, abra-o e use EXCLUIR. A exclusão apaga também o anexo e não pode ser desfeita."] },
         { t: "TRÁFEGO", p: "Nas bolinhas, TRÁFEGO mostra quem mais usa o aplicativo: visitas, tempo de uso ativo, dias ativos e tickets enviados, nos últimos 7, 30 ou 90 dias." }
       ] }
     ] });
@@ -1091,13 +1091,19 @@
         ${podeResp ? `<label class="nv-rep-campo nv-rep-resp"><span class="nv-rep-rot"><abbr title="obrigatório">*</abbr>RESPOSTA</span><textarea id="nvRepResp" maxlength="300" rows="4"></textarea><small class="nv-cont" id="nvRepRCont">0/300</small></label><p class="nv-rep-erro" id="nvRepRErro" hidden></p>` : ""}
         ${!podeResp && r.status === "analise" ? `<p class="nv-dica">Aguardando análise da supervisão. Você será notificado quando houver resposta.</p>` : ""}
       </div>
-      <footer class="nv-modal-f"><button type="button" class="nv-btn sec" data-fechar>FECHAR</button>${podeResp ? `<button type="button" class="nv-btn" id="nvRepResponder">RESPONDER</button>` : ""}</footer></section>`;
+      <footer class="nv-modal-f">${ehSup() ? `<button type="button" class="nv-btn sec nv-btn-perigo nv-btn-ico" id="nvRepExcluir">${SF + SOLIDO.lixo}</svg>EXCLUIR</button><span class="nv-esp"></span>` : ""}<button type="button" class="nv-btn sec" data-fechar>FECHAR</button>${podeResp ? `<button type="button" class="nv-btn" id="nvRepResponder">RESPONDER</button>` : ""}</footer></section>`;
     m.hidden = false; document.body.classList.add("nv-modal-on");
     if($$("nvRepBaixar")) $$("nvRepBaixar").addEventListener("click", async () => {
       const { data, error } = await sb.storage.from("reportes").download(r.anexo_caminho);
       if(error || !data){ A.notifica("Não foi possível baixar o anexo" + (error ? ": " + error.message : "."), "err"); return; }
       A.directSave(data, r.anexo_nome || "anexo");
     });
+    if($$("nvRepExcluir")) $$("nvRepExcluir").addEventListener("click", () => A.abrirConfirmacao({ tit: "EXCLUIR REPORTE?", txt: `O reporte ${repNum(r)} e o anexo dele serão excluídos definitivamente. Esta ação não pode ser desfeita.`, onSim: async () => {
+      const { data: cam, error } = await sb.rpc("excluir_reporte", { p_id: r.id });
+      if(error){ A.notifica("Não foi possível excluir o reporte: " + error.message, "err"); return; }
+      if(cam) await sb.storage.from("reportes").remove([cam]);
+      m.fecha(); A.notifica(`Reporte ${repNum(r)} excluído.`, "warn"); carregarReportes(true);
+    } }));
     if(podeResp){
       const ta = $$("nvRepResp"), c = $$("nvRepRCont"), er = $$("nvRepRErro");
       ta.addEventListener("input", () => { c.textContent = `${ta.value.length}/300`; c.classList.toggle("cheio", ta.value.length >= 300); });
