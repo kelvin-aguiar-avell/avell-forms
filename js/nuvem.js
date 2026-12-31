@@ -234,7 +234,7 @@
     /* usuário no canto direito do topo, depois da versão */
     const conta = document.createElement("div");
     conta.className = "nv-conta";
-    conta.innerHTML = `<span class="nv-av">${escH(iniciais(p.nome))}</span><span class="nv-quem"><b>${escH(p.nome)}</b><small>${PAPEL[p.papel] || ""}${p.coringa ? " · CORINGA" : ""}</small></span>
+    conta.innerHTML = `<span class="nv-av">${escH(iniciais(p.nome))}</span><span class="nv-quem"><b>${escH(p.nome)}</b></span>
       <button type="button" class="nv-ico" id="nvSair" aria-label="Sair" data-tip="Sair">${ICO.sair}</button>`;
     (document.querySelector(".topbar-in") || document.querySelector(".topbar")).appendChild(conta);
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
@@ -244,9 +244,23 @@
     /* barra de navegação do app: abas no topo, como no Salesforce */
     const menu = document.createElement("nav");
     menu.id = "nvMenu"; menu.className = "nv-menu nv-appnav"; menu.setAttribute("aria-label", "Navegação");
-    menu.innerHTML = `<div class="nv-appnome"><span class="nv-waffle" aria-hidden="true">${ICO.grade}</span><b>AVELL FORMS</b></div>`
+    menu.innerHTML = `<div class="nv-launch"><button type="button" class="nv-waffle" id="nvWaffle" aria-haspopup="menu" aria-expanded="false" aria-label="Mais opções" data-tip="Mais opções">${ICO.grade}<span class="v-dot nv-wdot" id="nvWDot" hidden></span></button>
+        <div class="nv-lmenu" id="nvLMenu" role="menu" hidden>
+          <button type="button" role="menuitem" data-a="appVer">${ICO.hist.replace('<path d="M12 7v5l4 2"/>', '')}<span>NOTAS DE ATUALIZAÇÃO</span><i class="nv-ldot" id="nvLDot" hidden></i></button>
+          <button type="button" role="menuitem" data-a="bugBtn">${SV}<path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/></svg><span>REPORTAR ERRO</span></button>
+        </div></div>`
       + MENU.map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
     const topo = document.querySelector(".topbar"); topo.parentNode.insertBefore(menu, topo.nextSibling);
+    /* menu das bolinhas: notas de atualização e reporte de erro (saem do topo) */
+    const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
+    const lmAbre = ab => { lm.hidden = !ab; wf2.setAttribute("aria-expanded", String(ab)); if(ab) lm.querySelector("button").focus(); };
+    wf2.addEventListener("click", e => { e.stopPropagation(); lmAbre(lm.hidden); });
+    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
+    document.addEventListener("click", () => { if(!lm.hidden) lmAbre(false); });
+    document.addEventListener("keydown", e => { if(e.key === "Escape" && !lm.hidden){ lmAbre(false); wf2.focus(); } });
+    const dotOrig = $$("appVerDot");
+    const sincDot = () => { const on = dotOrig && !dotOrig.hidden; $$("nvWDot").hidden = !on; $$("nvLDot").hidden = !on; };
+    if(dotOrig){ new MutationObserver(sincDot).observe(dotOrig, { attributes: true, attributeFilter: ["hidden"] }); sincDot(); }
     /* busca global no cabeçalho: leva para a lista do workflow já filtrada */
     const gb = document.createElement("label");
     gb.className = "nv-gbusca"; gb.innerHTML = `${ICO.busca}<input type="search" id="nvGBusca" placeholder="Pesquisar tickets por protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}" aria-label="Pesquisar tickets">`;
@@ -261,7 +275,7 @@
     inicio.innerHTML = `
       ${cabPg(ICO.casa, "inicio", "AVELL FORMS", "INÍCIO")}
       <div class="nv-kpis" id="nvKpis"></div>
-      <h2 class="nv-sec">INDICADORES <small>TODOS OS TICKETS DA EQUIPE · SEM NOMES</small></h2>
+      <h2 class="nv-sec">INDICADORES</h2>
       <div class="nv-bloco nv-lmes"><div class="nv-lmes-cab"><div><h3 class="nv-h3" id="nvMesTit">ABERTOS NO MÊS</h3><small class="nv-sub2" id="nvMesRot"></small></div>
         <div class="nv-lmes-dir"><div class="nv-seg" id="nvPeriodo" role="tablist" aria-label="Período">${[["semana","SEMANA"],["mes","MÊS"],["ano","ANO"]].map(([k,t]) => `<button type="button" role="tab" data-p="${k}"${k === "mes" ? ' class="on" aria-selected="true"' : ""}>${t}</button>`).join("")}</div><b id="nvMesTot"></b></div></div><div id="nvGrafMes"></div></div>
       <div class="nv-ind" id="nvInd"></div>
@@ -298,7 +312,7 @@
     rec.innerHTML = `<span class="nv-obj nv-obj-nova" id="nvRecIco" aria-hidden="true">${ICO.troca}</span><div class="nv-rec-tit"><small class="nv-trilha" id="nvRecTrilha">NOVA SOLICITAÇÃO</small><h1 id="nvRecNome"></h1>
         <span class="nv-st st-ras" id="nvRecSt">Rascunho</span></div>
       <div class="nv-rec-acoes">
-        ${p.coringa ? `<label class="nv-como" data-tip="Testar como"><small>TESTAR COMO</small><select id="nvComo">${[...$$("solicitante").options].filter(o => o.value).map(o => `<option${o.value === nomeForm ? " selected" : ""}>${escH(o.value)}</option>`).join("")}</select></label>` : ""}
+        ${p.coringa ? `<label class="nv-como" data-tip="Testar como outro solicitante"><select id="nvComo" aria-label="Testar como">${[...$$("solicitante").options].filter(o => o.value).map(o => `<option${o.value === nomeForm ? " selected" : ""}>${escH(o.value)}</option>`).join("")}</select></label>` : ""}
         <button type="button" class="nv-ico nv-ico-box" id="nvRecVoltar" aria-label="Voltar para a escolha da solicitação" data-tip="Voltar">${ICO.voltar}</button>
         <button type="button" class="nv-ico nv-ico-box" id="nvRecExemplo" aria-label="Carregar exemplo" data-tip="Exemplo">${ICO2.exemplo}</button>
         <button type="button" class="nv-ico nv-ico-box nv-perigo" id="nvRecLimpar" aria-label="Limpar a solicitação" data-tip="Limpar">${ICO2.borracha}</button>
