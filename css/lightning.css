@@ -329,3 +329,50 @@ body.nv-on #form .nv-como .nv-csel .csel-btn::before{content:"TESTAR COMO";font-
 .nv-col-aprovacao,.k-aprovacao{--c:#E0892B}
 body.nv-on .nv-quadro,body.nv-on.nv-gestao .nv-quadro,body.nv-on.nv-gestao.nv-coringa .nv-quadro{--ncol:5!important}
 .nv-dica{margin:0 0 8px;font-size:12px;color:var(--sub)}
+/* ---------- topo: sininho / usuário / sair; busca na barra das abas ---------- */
+body.nv-on .topbar-in #appVerTxt,body.nv-on .topbar-in #histBtn,body.nv-on .topbar-in #userSw{display:none!important}
+body.nv-on .topbar-in #sinoWrap{margin-left:auto!important;order:0}
+body.nv-on .topbar-in .nv-conta{margin-left:4px!important}
+body.nv-on .nv-appnav .nv-gbusca{margin:0 0 0 auto!important;align-self:center;flex:0 1 420px;height:30px}
+body.nv-on .nv-conta #nvSair{width:32px!important;height:32px!important;border-radius:4px!important;color:var(--muted)!important;margin-left:4px}
+body.nv-on .nv-conta #nvSair:hover{background:var(--bg)!important;color:var(--alert)!important}
+body.nv-on .nv-conta #nvSair svg,body.nv-on .sino-btn svg{width:20px!important;height:20px!important}
+.nv-lver{margin-left:auto;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.03em}
+.nv-ldot + .nv-lver{margin-left:8px}
+/* ícones sólidos: tamanhos */
+body.nv-on .nv-ico-box svg,body.nv-on .nv-alterna svg{fill:currentColor}
+body.nv-on .nv-waffle svg{width:18px;height:18px}
+/* botões das seções (limpar / aviso) no padrão de ícone com borda */
+body.nv-abas-on:not(.home) #form > fieldset .erase-btn{top:6px!important;right:12px!important;width:28px!important;height:28px!important;border-radius:4px!important;border:1px solid var(--input)!important;background:var(--surface)!important;box-shadow:none!important;color:var(--muted)!important}
+body.nv-abas-on:not(.home) #form > fieldset .erase-btn:hover{color:var(--alert)!important;background:var(--surface-2)!important}
+body.nv-abas-on:not(.home) #form > fieldset .erase-btn svg{width:14px!important;height:14px!important}
+body.nv-abas-on:not(.home) #form > fieldset .warn-btn{right:46px!important;color:var(--warn)!important}
+/* ---------- modal (notas de atualização) no padrão SLDS ---------- */
+.nv-modal-fundo{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:64px 16px 16px;background:rgba(8,7,7,.6)}
+.nv-modal-fundo[hidden]{display:none}
+.nv-modal{width:min(640px,100%);max-height:calc(100vh - 96px);display:flex;flex-direction:column;background:var(--surface);border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.25);font-family:var(--body)}
+.nv-modal-h{position:relative;padding:16px 48px;text-align:center;border-bottom:2px solid var(--line-2)}
+.nv-modal-h h2{margin:0;font-size:18px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+.nv-modal-h p{margin:4px 0 0;font-size:12px;color:var(--sub)}
+body.nv-on .nv-modal-x{position:absolute;top:12px;right:12px}
+.nv-modal-c{padding:16px 24px;overflow:auto}
+.nv-modal-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:2px solid var(--line-2);background:var(--surface-2);border-radius:0 0 4px 4px}
+.nv-notas{list-style:none;margin:0;padding:0}
+.nv-nota{padding:12px 0;border-bottom:1px solid var(--line)}
+.nv-nota:last-child{border-bottom:0}
+.nv-nota-cab{display:flex;align-items:center;gap:10px}
+.nv-nota-cab b{font-size:13px;font-weight:700;color:var(--accent)}
+.nv-nota-cab span{font-size:12px;color:var(--muted)}
+.nv-nota h3{margin:6px 0 0;font-size:13px;font-weight:700;letter-spacing:.03em;color:var(--ink)}
+.nv-nota ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--ink);line-height:1.5}
+.nv-notas-ant{margin-top:8px;border-top:1px solid var(--line)}
+.nv-notas-ant summary{cursor:pointer;padding:12px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);list-style:none}
+.nv-notas-ant summary::-webkit-details-marker{display:none}
+.nv-notas-ant summary::after{content:" ▾"}
+.nv-notas-ant[open] summary::after{content:" ▴"}
+body.nv-modal-on{overflow:hidden}
+.nv-nota ul,.nv-nota li,.nv-modal-h p{text-transform:none!important}
+.nv-nota-cab em{font-style:normal}
+.nv-lmenu{min-width:290px}
+.nv-lmenu button span{white-space:nowrap}
+body.nv-on .nv-appnav .nv-gbusca{flex:0 1 440px}

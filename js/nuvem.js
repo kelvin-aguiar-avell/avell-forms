@@ -209,6 +209,46 @@
     return ok ? "Aprovou" : "Reprovou";
   }
 
+
+  /* ---------- ícones sólidos, no estilo dos ícones utilitários do Salesforce ---------- */
+  const SF = '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">';
+  const SOLIDO = {
+    casa: '<path d="M12 2.6 1.8 11.5l1.3 1.5L4.5 12v9h6v-6h3v6h6v-9l1.4 1 1.3-1.5z"/>',
+    quadro: '<path d="M3 3h5v18H3zM9.5 3h5v12h-5zM16 3h5v15h-5z"/>',
+    mais: '<path d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5z"/>',
+    busca: '<path d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.4-1.41 1.41-5.4-5.39A8 8 0 1 1 10 2zm0 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/>',
+    sair: '<path d="M4 2.5h10a1 1 0 0 1 1 1V8h-2.2V4.7H6.2v14.6h6.6V16H15v4.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1z"/><path d="M17.2 7.3 22 12l-4.8 4.7-1.5-1.5 2.1-2.1H9.5v-2.2h8.3l-2.1-2.1z"/>',
+    fechar: '<path d="M5.6 4.2 12 10.6l6.4-6.4 1.4 1.4-6.4 6.4 6.4 6.4-1.4 1.4-6.4-6.4-6.4 6.4-1.4-1.4 6.4-6.4-6.4-6.4z"/>',
+    voltar: '<path d="M15.4 4.6 16.8 6l-6 6 6 6-1.4 1.4L8 12z"/>',
+    pdf: '<path d="M10.8 3h2.4v9l3.2-3.2 1.7 1.7L12 16.6l-6.1-6.1 1.7-1.7 3.2 3.2zM4 18.3h16V21H4z"/>',
+    relogio: '<path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.2 4.5v6.2l5 3 1.1-1.9-3.7-2.2V6.5z"/>',
+    grade: '<path d="M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z"/>',
+    ticket: '<path d="M2 5.5a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v3.7a2.8 2.8 0 0 0 0 5.6v3.7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3.7a2.8 2.8 0 0 0 0-5.6zM14 7v2h1.6V7zm0 4v2h1.6v-2zm0 4v2h1.6v-2z"/>',
+    seta: '<path d="M4.6 8.6 6 7.2l6 6 6-6 1.4 1.4L12 16z"/>',
+    ok: '<path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/>',
+    troca: '<path d="M16 2.5 21.5 8 16 13.5V9.7H3.5V6.3H16zM8 10.5v3.8h12.5v3.4H8v3.8L2.5 16z"/>',
+    dinheiro: '<path d="M2 5.5h20v13H2zm10 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM4.5 8v2.5A2.5 2.5 0 0 0 7 8zm12.5 0a2.5 2.5 0 0 0 2.5 2.5V8zM4.5 13.5V16H7a2.5 2.5 0 0 0-2.5-2.5zm15 0A2.5 2.5 0 0 0 17 16h2.5z"/>',
+    hist: '<path d="M13 3a9 9 0 1 1-8.7 11.3h2.4A6.7 6.7 0 1 0 7.4 7.4l2.1 2.1H3V3l2.7 2.7A9 9 0 0 1 13 3zm-1.2 4.2h2.2v4.4l3.3 2-1.1 1.9-4.4-2.6z"/>',
+    decisao: '<path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.4 14 7-7-1.6-1.6-5.4 5.4-2.6-2.6L6.4 11.8z"/>',
+    caixa: '<path d="M5.2 3h13.6L22 11.5V20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-8.5zm1.5 2.2-2.3 6H9a3 3 0 0 0 6 0h4.6l-2.3-6z"/>',
+    lista: '<path d="M3 4.5h3v3H3zm5 0h13v3H8zM3 10.5h3v3H3zm5 0h13v3H8zM3 16.5h3v3H3zm5 0h13v3H8z"/>',
+    exemplo: '<path d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1L2.5 11l7.1-2.4zM19 15.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>',
+    borracha: '<path d="M13.7 3.3a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L11 20h9v2H8.2l-4.9-4.9a2 2 0 0 1 0-2.8zM8.8 8.2l-4 4 5 5h1.2l2.8-2.8z"/>',
+    enviar: '<path d="M2.5 20.5 22 12 2.5 3.5v6.6l13 1.9-13 1.9z"/>',
+    ant: '<path d="M15.4 4.6 16.8 6l-6 6 6 6-1.4 1.4L8 12z"/>',
+    prox: '<path d="M8.6 4.6 16 12l-7.4 7.4L7.2 18l6-6-6-6z"/>',
+    cad: '<path d="M12 2a5 5 0 0 1 5 5v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h1V7a5 5 0 0 1 5-5zm0 2.4A2.6 2.6 0 0 0 9.4 7v3h5.2V7A2.6 2.6 0 0 0 12 4.4z"/>',
+    sino: '<path d="M12 2a1.5 1.5 0 0 1 1.5 1.5v.8a6.5 6.5 0 0 1 5 6.3v4.6l2 2.5V19h-17v-1.3l2-2.5v-4.6a6.5 6.5 0 0 1 5-6.3v-.8A1.5 1.5 0 0 1 12 2zM9.5 20.2h5a2.5 2.5 0 0 1-5 0z"/>',
+    notas: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 11v2h10v-2zm0 4v2h10v-2z"/>',
+    bug: '<path d="M8.8 2.6 10.5 5a4 4 0 0 1 3 0l1.7-2.4 1.6 1.2-1.6 2.2A4 4 0 0 1 16 8H8a4 4 0 0 1 .8-2L7.2 3.8zM6.5 9.5h11v4h3v2h-3a5.5 5.5 0 0 1-11 0h-3v-2h3zm4.5 2v8.4h2v-8.4zM2.8 7.5l3.5 1.6v2.1L2.8 9.6zm18.4 0v2.1l-3.5 1.6V9.1z"/>',
+    alerta: '<path d="M12 2.5 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6v2.3h2.4v-2.3z"/>'
+  };
+  const sol = k => SF + SOLIDO[k] + "</svg>";
+  function iconesSolidos(){
+    ["casa","quadro","mais","busca","sair","fechar","voltar","pdf","relogio","grade","ticket","seta","ok","troca","dinheiro","hist","decisao","caixa"].forEach(k => { if(k in ICO || SOLIDO[k]) ICO[k] = sol(k); });
+    ["lista","exemplo","borracha","enviar"].forEach(k => ICO2[k] = sol(k));
+    ICO3.ok = sol("ok"); ICO3.cad = sol("cad"); ICO3.ant = sol("ant"); ICO3.prox = sol("prox");
+  }
   /* ---------- app logado: estrutura de CRM (menu lateral + páginas) ---------- */
   const ICO2 = {
     lista: SV + '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg>',
@@ -222,6 +262,7 @@
 
   function montarApp(p){
     if(document.querySelector(".nv-conta")) return;   /* já montado */
+    iconesSolidos();
     document.body.classList.add("nv-on", ehGestao() ? "nv-gestao" : "nv-solic", "nv-p-" + p.papel);
     if(p.coringa) document.body.classList.add("nv-coringa");
     window.__semEtapas = true;
@@ -241,6 +282,11 @@
       <button type="button" class="nv-ico" id="nvSair" aria-label="Sair" data-tip="Sair">${ICO.sair}</button>`;
     (document.querySelector(".topbar-in") || document.querySelector(".topbar")).appendChild(conta);
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
+    const sw0 = $$("sinoWrap"); if(sw0) conta.parentNode.insertBefore(sw0, conta);
+    const sb0 = $$("sinoBtn"); if(sb0){ const sv = sb0.querySelector("svg"); if(sv) sv.outerHTML = sol("sino"); }
+    /* ícones sólidos também nos botões de cada seção */
+    document.querySelectorAll("#form .erase-btn:not(.warn-btn)").forEach(b => { const sv = b.querySelector("svg"); if(sv) sv.outerHTML = sol("borracha"); });
+    document.querySelectorAll("#form .warn-btn").forEach(b => { const sv = b.querySelector("svg"); if(sv) sv.outerHTML = sol("alerta"); });
     const sub = $$("submitBtn"); if(sub) sub.textContent = "ENVIAR PARA ANÁLISE";
     if(window.AVELL_VERSAO){ const v = $$("appVerTxt"); if(v){ v.textContent = window.AVELL_VERSAO; new MutationObserver(() => { if(v.textContent !== window.AVELL_VERSAO) v.textContent = window.AVELL_VERSAO; }).observe(v, { childList: true, characterData: true, subtree: true }); } }
 
@@ -249,8 +295,8 @@
     menu.id = "nvMenu"; menu.className = "nv-menu nv-appnav"; menu.setAttribute("aria-label", "Navegação");
     menu.innerHTML = `<div class="nv-launch"><button type="button" class="nv-waffle" id="nvWaffle" aria-haspopup="menu" aria-expanded="false" aria-label="Mais opções" data-tip="Mais opções">${ICO.grade}<span class="v-dot nv-wdot" id="nvWDot" hidden></span></button>
         <div class="nv-lmenu" id="nvLMenu" role="menu" hidden>
-          <button type="button" role="menuitem" data-a="appVer">${ICO.hist.replace('<path d="M12 7v5l4 2"/>', '')}<span>NOTAS DE ATUALIZAÇÃO</span><i class="nv-ldot" id="nvLDot" hidden></i></button>
-          <button type="button" role="menuitem" data-a="bugBtn">${SV}<path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/></svg><span>REPORTAR ERRO</span></button>
+          <button type="button" role="menuitem" data-a="notas">${sol("notas")}<span>NOTAS DE ATUALIZAÇÃO</span><i class="nv-ldot" id="nvLDot" hidden></i><small class="nv-lver">${escH(window.AVELL_VERSAO || "")}</small></button>
+          <button type="button" role="menuitem" data-a="bugBtn">${sol("bug")}<span>REPORTAR ERRO</span></button>
         </div></div>`
       + MENU.map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
     const topo = document.querySelector(".topbar"); topo.parentNode.insertBefore(menu, topo.nextSibling);
@@ -258,16 +304,14 @@
     const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
     const lmAbre = ab => { lm.hidden = !ab; wf2.setAttribute("aria-expanded", String(ab)); if(ab) lm.querySelector("button").focus(); };
     wf2.addEventListener("click", e => { e.stopPropagation(); lmAbre(lm.hidden); });
-    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
+    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); if(b.dataset.a === "notas") return abrirNotas(); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
     document.addEventListener("click", () => { if(!lm.hidden) lmAbre(false); });
     document.addEventListener("keydown", e => { if(e.key === "Escape" && !lm.hidden){ lmAbre(false); wf2.focus(); } });
-    const dotOrig = $$("appVerDot");
-    const sincDot = () => { const on = dotOrig && !dotOrig.hidden; $$("nvWDot").hidden = !on; $$("nvLDot").hidden = !on; };
-    if(dotOrig){ new MutationObserver(sincDot).observe(dotOrig, { attributes: true, attributeFilter: ["hidden"] }); sincDot(); }
+    sincNotasDot();
     /* busca global no cabeçalho: leva para a lista do workflow já filtrada */
     const gb = document.createElement("label");
-    gb.className = "nv-gbusca"; gb.innerHTML = `${ICO.busca}<input type="search" id="nvGBusca" placeholder="Pesquisar tickets por protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}" aria-label="Pesquisar tickets">`;
-    const sw = $$("sinoWrap"); sw.parentNode.insertBefore(gb, sw.nextSibling);
+    gb.className = "nv-gbusca"; gb.innerHTML = `${ICO.busca}<input type="search" id="nvGBusca" placeholder="Pesquisar protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}" aria-label="Pesquisar tickets">`;
+    menu.appendChild(gb);
     $$("nvGBusca").addEventListener("keydown", e => { if(e.key !== "Enter") return; NUVEM.busca = e.target.value.trim(); $$("nvWfBusca").value = NUVEM.busca; irPara("workflow"); });
     menu.querySelectorAll(".nv-mi").forEach(b => b.addEventListener("click", () => irPara(b.dataset.v)));
 
@@ -440,6 +484,58 @@
     $$("nvSecPos").textContent = `SEÇÃO ${i + 1} DE ${L.length}`;
     prox.innerHTML = ult ? `${ICO2.enviar}ENVIAR PARA ANÁLISE` : `PRÓXIMA${ICO3.prox}`;
     prox.classList.toggle("pronto", L[i].st === "done");
+  }
+  /* ---------- notas de atualização do app (no padrão do app) ---------- */
+  const NOTAS = [
+    ["V36.3", "30/12/2026", "MELHORIA VISUAL", []],
+    ["V36.2", "30/12/2026", "NOVO FLUXO DE APROVAÇÃO", ["Etapas: aguardando análise, aguardando aprovação, aguardando correção, finalizado - aprovado e finalizado - reprovado.", "Ao encaminhar para aprovação, o PDF da solicitação é baixado para envio por e-mail.", "O retorno do e-mail é informado no ticket como aprovado ou reprovado.", "Somente a supervisão avança as etapas; o solicitante edita apenas quando o ticket está em correção."]],
+    ["V36.1", "30/12/2026", "MELHORIA VISUAL", []],
+    ["V35.10", "30/12/2026", "MELHORIA VISUAL", []],
+    ["V35.9", "30/12/2026", "MELHORIA VISUAL", []],
+    ["V35.8", "30/12/2026", "MELHORIA VISUAL", []],
+    ["V35.7", "30/12/2026", "MELHORIA VISUAL", []],
+    ["V35.6", "30/12/2026", "MELHORIA VISUAL", []],
+    ["V35.5", "30/12/2026", "SOLICITAÇÃO EM SEÇÕES", ["A solicitação é preenchida uma seção por vez, com os botões anterior e próxima.", "Ao enviar com algo pendente, o app abre a seção que falta concluir."]],
+    ["V35.4", "30/12/2026", "DIAS ÚTEIS", ["O SLA e o gráfico de abertos desconsideram sábados, domingos e feriados nacionais."]],
+    ["V35.3", "30/12/2026", "FILTRO DE PERÍODO", ["O gráfico de abertos pode ser visto por semana, mês ou ano."]],
+    ["V35.2", "30/12/2026", "INDICADORES DA EQUIPE", ["Abertos no mês, taxa de aprovação, tickets que precisaram de correção e SLA vencido por etapa.", "Os indicadores consideram todos os tickets da equipe, sem exibir nomes."]],
+    ["V35.1", "30/12/2026", "SLA POR ETAPA", ["Cada etapa tem prazo em dias úteis, com selo de prazo nos tickets.", "O responsável é avisado no sininho quando o prazo vence."]],
+    ["V34.10", "30/12/2026", "INÍCIO COM RESUMO", ["Quantidade de tickets por etapa, com acesso direto ao workflow filtrado."]],
+    ["V34.9", "29/12/2026", "ETAPAS DO WORKFLOW", ["Etapas do workflow renomeadas e indicadores por etapa no início."]],
+    ["V34.8", "29/12/2026", "MELHORIA VISUAL", []],
+    ["V34.7", "29/12/2026", "FORMATO DE CRM", ["Página própria para cada ticket, com resumo, registro e histórico.", "Workflow com busca e filtros por etapa e tipo."]],
+    ["V34.6", "29/12/2026", "MELHORIA VISUAL", []],
+    ["V34.5", "29/12/2026", "CORREÇÃO", ["O navegador passa a carregar sempre a versão mais recente do app."]],
+    ["V34.4", "29/12/2026", "MELHORIA VISUAL", []],
+    ["V34.3", "29/12/2026", "MELHORIA VISUAL", []],
+    ["V34.2", "29/12/2026", "WORKFLOW DE APROVAÇÃO", ["Quadro de tickets por etapa, com decisão e motivo registrados no histórico."]],
+    ["V34.1", "29/12/2026", "CORREÇÃO", ["O exemplo passa a preencher todos os campos para a gestão."]],
+    ["V33.10", "29/12/2026", "CORREÇÃO", ["Botões duplicados no topo após o login."]],
+    ["V33.9", "29/12/2026", "CORREÇÃO", ["Criação de senha: o app segue normalmente quando a senha já estava salva."]],
+    ["V33.8", "29/12/2026", "APP NA NUVEM", ["Login individual para cada usuário.", "As solicitações são enviadas dentro do app para análise, em tempo real, sem baixar PDF."]]
+  ];
+  const NOTA_VISTA = "nv-notas-vista";
+  function sincNotasDot(){ const nova = (localStorage.getItem(NOTA_VISTA) || "") !== (window.AVELL_VERSAO || ""); if($$("nvWDot")) $$("nvWDot").hidden = !nova; if($$("nvLDot")) $$("nvLDot").hidden = !nova; }
+  function abrirNotas(){
+    let m = $$("nvNotas");
+    if(!m){
+      m = document.createElement("div"); m.id = "nvNotas"; m.className = "nv-modal-fundo";
+      document.body.appendChild(m);
+      m.addEventListener("click", e => { if(e.target === m || e.target.closest("[data-fechar]")) fechar(); });
+      document.addEventListener("keydown", e => { if(e.key === "Escape" && !m.hidden) fechar(); });
+    }
+    const atual = window.AVELL_VERSAO || NOTAS[0][0];
+    const item = ([v, d, t, itens], i) => `<li class="nv-nota${i === 0 ? " atual" : ""}"><div class="nv-nota-cab"><b>${escH(v)}</b><span>${escH(d)}</span>${v === atual ? '<em class="nv-st st-env">ATUAL</em>' : ""}</div><h3>${escH(t)}</h3>${itens.length ? `<ul>${itens.map(x => `<li>${escH(x)}</li>`).join("")}</ul>` : ""}</li>`;
+    m.innerHTML = `<section class="nv-modal" role="dialog" aria-modal="true" aria-labelledby="nvNotasTit">
+      <header class="nv-modal-h"><button type="button" class="nv-ico nv-ico-box nv-modal-x" data-fechar aria-label="Fechar">${sol("fechar")}</button>
+        <h2 id="nvNotasTit">NOTAS DE ATUALIZAÇÃO</h2><p>Versão atual: ${escH(atual)}</p></header>
+      <div class="nv-modal-c"><ol class="nv-notas">${NOTAS.slice(0, 6).map(item).join("")}</ol>
+        ${NOTAS.length > 6 ? `<details class="nv-notas-ant"><summary>VERSÕES ANTERIORES</summary><ol class="nv-notas">${NOTAS.slice(6).map((n, i) => item(n, i + 6)).join("")}</ol></details>` : ""}</div>
+      <footer class="nv-modal-f"><button type="button" class="nv-btn sec" data-fechar>FECHAR</button></footer></section>`;
+    m.hidden = false; document.body.classList.add("nv-modal-on");
+    localStorage.setItem(NOTA_VISTA, atual); sincNotasDot();
+    m.querySelector(".nv-modal-x").focus();
+    function fechar(){ m.hidden = true; document.body.classList.remove("nv-modal-on"); const w = $$("nvWaffle"); if(w) w.focus(); }
   }
   function nomeRegistro(){
     const t = ($$("formTitle") || {}).textContent || "";
