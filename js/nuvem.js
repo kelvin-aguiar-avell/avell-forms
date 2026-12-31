@@ -251,6 +251,7 @@
     notas: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 11v2h10v-2zm0 4v2h10v-2z"/>',
     bug: '<path d="M8.8 2.6 10.5 5a4 4 0 0 1 3 0l1.7-2.4 1.6 1.2-1.6 2.2A4 4 0 0 1 16 8H8a4 4 0 0 1 .8-2L7.2 3.8zM6.5 9.5h11v4h3v2h-3a5.5 5.5 0 0 1-11 0h-3v-2h3zm4.5 2v8.4h2v-8.4zM2.8 7.5l3.5 1.6v2.1L2.8 9.6zm18.4 0v2.1l-3.5 1.6V9.1z"/>',
     alerta: '<path d="M12 2.5 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6v2.3h2.4v-2.3z"/>',
+    serial: '<path d="M2 4h2v16H2zm3.5 0h1v16h-1zM8 4h2.5v16H8zm4 0h1v16h-1zm2.5 0h2v16h-2zm3.5 0h1v16h-1zM20.5 4H22v16h-1.5z"/>',
     lixo: '<path d="M9 2h6l1 2h4.5v2.4h-17V4H8zM5 8h14l-1 13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm4 2.5v8.5h2v-8.5zm4 0v8.5h2v-8.5z"/>'
   };
   const sol = k => SF + SOLIDO[k] + "</svg>", sol_ = sol;
@@ -266,7 +267,8 @@
     borracha: SV + '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>',
     enviar: SV + '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>'
   };
-  const MENU = [["inicio", "INÍCIO", ICO.casa], ["workflow", "WORKFLOW", ICO.quadro], ["tipos", "NOVA SOLICITAÇÃO", ICO.mais]];
+  const MENU = [["inicio", "INÍCIO", ICO.casa], ["workflow", "WORKFLOW", ICO.quadro], ["seriais", "SERIAIS UTILIZADOS", ICO.lista], ["tipos", "NOVA SOLICITAÇÃO", ICO.mais]];
+  const DEPOSITO = ["MAI-PRE", "MAI-OUT", "JOI-PRE", "JOI-OUT", "JOI-AGT"];
   const objIco = (ic, cor) => `<span class="nv-obj nv-obj-${cor}" aria-hidden="true">${ic}</span>`;
   const cabPg = (ic, cor, rot, tit, extra = "") => `<div class="nv-pg-cab nv-phead">${objIco(ic, cor)}<div><small class="nv-trilha">${rot}</small><h1>${tit}</h1></div><span class="nv-esp"></span>${extra}</div>`;
 
@@ -353,10 +355,23 @@
       <div class="nv-quadro" id="nvQuadro"></div>
 `;
     main.insertBefore(wf, inicio.nextSibling);
+    /* seriais utilizados (máquinas de depósito) */
+    const ser = document.createElement("section");
+    ser.id = "nvSeriais"; ser.className = "nv-pagina nv-ser";
+    ser.innerHTML = `
+      ${cabPg(sol("serial"), "ser", "MÁQUINAS DE DEPÓSITO · MAI-PRE / MAI-OUT / JOI-PRE / JOI-OUT / JOI-AGT", "SERIAIS UTILIZADOS")}
+      <p class="nv-lv-meta" id="nvSerMeta"></p>
+      <div class="nv-filtros-wf nv-filtros-ser">
+        <label class="nv-busca">${ICO.busca}<input type="search" id="nvSerBusca" placeholder="Buscar serial, ticket ou solicitante"></label>
+        <select id="nvSerSit" aria-label="Situação"><option value="">TODAS AS SITUAÇÕES</option><option value="uso">EM USO</option><option value="disp">DISPONÍVEL</option></select>
+        <select id="nvSerEst" aria-label="Estoque"><option value="">TODOS OS ESTOQUES</option>${DEPOSITO.map(e => `<option>${e}</option>`).join("")}</select>
+      </div>
+      <div class="nv-tabela-box nv-ser-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">SERIAL</span></th><th><span class="nv-th-btn">ESTOQUE</span></th><th><span class="nv-th-btn">TICKET</span></th><th><span class="nv-th-btn">SOLICITANTE</span></th><th><span class="nv-th-btn">USADO EM</span></th><th><span class="nv-th-btn">SITUAÇÃO</span></th>${papel() === "supervisao" || coringa() ? '<th><span class="nv-th-btn">AÇÃO</span></th>' : ""}</tr></thead><tbody id="nvSerTab"></tbody></table></div>`;
+    main.insertBefore(ser, wf.nextSibling);
     /* página do ticket */
     const tk = document.createElement("section");
     tk.id = "nvTicket"; tk.className = "nv-pagina nv-ticket";
-    main.insertBefore(tk, wf.nextSibling);
+    main.insertBefore(tk, ser.nextSibling);
     /* nova solicitação: mesmo cabeçalho de página */
     const cab = document.createElement("div");
     cab.className = "nv-pg-cab nv-tipos-topo";
@@ -377,7 +392,11 @@
       </div>`;
     const form = $$("form"); form.insertBefore(rec, form.firstElementChild);
     $$("nvRecVoltar").addEventListener("click", () => irPara("tipos"));
-    menuBonito($$("nvComo"), true); menuBonito($$("nvFiltroEtapa"), true); menuBonito($$("nvFiltroTipo"), true);
+    menuBonito($$("nvComo"), true); menuBonito($$("nvFiltroEtapa"), true); menuBonito($$("nvFiltroTipo"), true); menuBonito($$("nvSerSit"), true); menuBonito($$("nvSerEst"), true);
+    $$("nvSerBusca").addEventListener("input", desenharSeriais);
+    ["nvSerSit", "nvSerEst"].forEach(id => $$(id).addEventListener("change", desenharSeriais));
+    /* aviso já no preenchimento: serial de depósito usado por outro ticket */
+    const st0 = $$("serialTroca"); if(st0) st0.addEventListener("change", () => conferirSerial(true));
     if($$("nvComo")) $$("nvComo").addEventListener("change", e => { A.solEscolher(e.target.value); A.notifica(`Testando como ${e.target.value}: as regras desse solicitante foram aplicadas.`, "ok"); });
     $$("nvRecExemplo").addEventListener("click", () => { const b = $$("exampleBtn"); if(b) b.click(); });
     $$("nvRecLimpar").addEventListener("click", () => { const b = $$("clearBtn"); if(b) b.click(); });
@@ -506,6 +525,7 @@
   }
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V36.6", "30/12/2026", "SERIAIS UTILIZADOS", ["Nova aba que registra os seriais das máquinas de depósito (MAI-PRE, MAI-OUT, JOI-PRE, JOI-OUT e JOI-AGT), com o ticket e quem usou.", "Um serial em uso não pode ser usado em outro ticket: o envio é barrado com o aviso de onde ele está.", "A supervisão pode marcar o serial como disponível ou em uso, sem alterar o ticket.", "No PDF e nos detalhes, as ordens de serviço aparecem em tabela, uma por linha.", "O PDF não mostra mais a barra de etapas, e o histórico fica em letras maiúsculas."]],
     ["V36.5", "30/12/2026", "SLA, REPROVAÇÃO E EXCLUSÃO", ["O SLA conta apenas o horário de trabalho: das 8:00 às 17:24, com uma hora de almoço.", "Na análise, o ticket pode ser reprovado direto, com motivo obrigatório.", "A supervisão pode excluir um ticket pelo botão ao lado do PDF.", "Campos de escrita livre aceitam no máximo 300 caracteres, com contador."]],
     ["V36.4", "30/12/2026", "PDF NO FORMATO DE REGISTRO", ["O PDF segue o layout do registro: cabeçalho com campos-chave, etapas, seções em duas colunas e histórico.", "Produto adquirido e produto para troca aparecem lado a lado, com as diferenças destacadas.", "A aba registro (PDF) do ticket mostra a mesma prévia."]],
     ["V36.3", "30/12/2026", "MELHORIA VISUAL", []],
@@ -573,11 +593,12 @@
     }
     NUVEM.tela = v;
     if(v !== "ticket") NUVEM.aberto = null;
-    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-tipos", "nv-v-ticket");
+    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-tipos", "nv-v-ticket");
     document.body.classList.add("nv-v-" + v);
     document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "ticket" ? "workflow" : v)));
     if(v === "workflow") desenharWorkflow();
     if(v === "inicio") desenharKpis();
+    if(v === "seriais") carregarSeriais();
     window.scrollTo(0, 0);
   }
   /* entrar numa solicitação: o item do menu fica em NOVA SOLICITAÇÃO */
@@ -757,6 +778,51 @@
     $$("nvQuadro").querySelectorAll(".nv-tk").forEach(b => b.addEventListener("click", () => abrirDetalhe(+b.dataset.id)));
   }
 
+  /* ---------- seriais utilizados ---------- */
+  async function carregarSeriais(){
+    const { data, error } = await sb.from("seriais_usados").select("*").order("usado_em", { ascending: false }).limit(2000);
+    if(error){ $$("nvSerTab").innerHTML = `<tr><td colspan="7" class="nv-vazio">Não foi possível carregar os seriais: ${escH(error.message)}</td></tr>`; return; }
+    NUVEM.seriais = data || []; desenharSeriais();
+  }
+  function desenharSeriais(){
+    if(!$$("nvSerTab")) return; sincMenus();
+    const q = ($$("nvSerBusca").value || "").toLowerCase(), sit = $$("nvSerSit").value, est = $$("nvSerEst").value;
+    const L = (NUVEM.seriais || []).filter(r => (!q || [r.serial, r.protocolo, r.solicitante_nome].join(" ").toLowerCase().includes(q))
+      && (!sit || (sit === "disp") === !!r.disponivel) && (!est || r.estoque === est));
+    const adm = papel() === "supervisao" || coringa(), emUso = (NUVEM.seriais || []).filter(r => !r.disponivel).length;
+    $$("nvSerMeta").textContent = `${L.length} ${L.length === 1 ? "SERIAL" : "SERIAIS"} · ${emUso} EM USO · ${(NUVEM.seriais || []).length - emUso} ${(NUVEM.seriais || []).length - emUso === 1 ? "DISPONÍVEL" : "DISPONÍVEIS"}`;
+    $$("nvSerTab").innerHTML = L.length ? L.map(r => {
+      const tk = NUVEM.lista.find(s => s.id === r.solicitacao_id);
+      return `<tr>
+        <td class="nv-td-num"><b>${escH(r.serial)}</b></td><td>${escH(r.estoque || "—")}</td>
+        <td>${tk ? `<a href="#" class="nv-ser-tk" data-id="${tk.id}">${escH(r.protocolo || numero(tk))}</a>` : escH(r.protocolo || "—")}</td>
+        <td>${escH(r.solicitante_nome || "—")}</td><td>${quando(r.usado_em)}</td>
+        <td><span class="nv-st ${r.disponivel ? "st-apr" : "st-aju"}">${r.disponivel ? "DISPONÍVEL" : "EM USO"}</span>${r.alterado_por ? `<small class="nv-ser-alt">Alterado por ${escH(r.alterado_por)} · ${quando(r.alterado_em)}</small>` : ""}</td>
+        ${adm ? `<td><button type="button" class="nv-btn sec nv-ser-bt" data-serial="${escH(r.serial)}" data-disp="${r.disponivel ? "0" : "1"}">${r.disponivel ? "MARCAR EM USO" : "MARCAR DISPONÍVEL"}</button></td>` : ""}</tr>`; }).join("")
+      : `<tr><td colspan="7" class="nv-vazio">Nenhum serial encontrado.</td></tr>`;
+    $$("nvSerTab").querySelectorAll(".nv-ser-tk").forEach(a => a.addEventListener("click", e => { e.preventDefault(); abrirDetalhe(+a.dataset.id); }));
+    $$("nvSerTab").querySelectorAll(".nv-ser-bt").forEach(b => b.addEventListener("click", async () => {
+      const disp = b.dataset.disp === "1"; b.disabled = true;
+      const { error } = await sb.rpc("definir_serial_disponivel", { p_serial: b.dataset.serial, p_disponivel: disp });
+      if(error){ A.notifica("Não foi possível alterar o serial: " + error.message, "err"); b.disabled = false; return; }
+      A.notifica(`Serial ${b.dataset.serial} marcado como ${disp ? "disponível" : "em uso"}.`, "ok"); carregarSeriais();
+    }));
+  }
+  /* confere se o serial de depósito escolhido já está em uso por outro ticket */
+  async function conferirSerial(soAvisar){
+    if(A.tipoAtual !== "TROCA") return true;
+    const serial = (($$("serialTroca") || {}).value || "").trim().toUpperCase(), est = (($$("estoque") || {}).value || "").trim().toUpperCase();
+    if(!serial || !DEPOSITO.includes(est)) return true;
+    const { data } = await sb.from("seriais_usados").select("*").eq("serial", serial).maybeSingle();
+    if(data && !data.disponivel && data.solicitacao_id !== NUVEM.editId){
+      const msg = `O serial ${serial} (${data.estoque}) já foi utilizado no ticket ${data.protocolo || "—"} por ${data.solicitante_nome || "—"}. Escolha outra máquina.`;
+      A.notifica(msg, soAvisar ? "warn" : "err");
+      const f = $$("serialTroca").closest(".f"); if(f) f.classList.add("invalid");
+      if(!soAvisar){ A.setStatus(msg, "err"); const L = secoesVisiveis(), i = L.findIndex(x => x.fs.contains($$("serialTroca"))); if(i >= 0) irAba(i); }
+      return false;
+    }
+    return true;
+  }
   /* aviso de 2 dias na diretoria para a segunda aprovação (uma vez por ticket a cada dia) */
   function avisarDiretoria(){
     if(!NUVEM.perfil) return;
@@ -866,7 +932,7 @@
             </div>
             <div class="nv-tabp" data-t="det">${secs.map((x, k) => `
               <section class="nv-dsec"><button type="button" class="nv-dsec-h" aria-expanded="true">${ICO.seta}<span>${escH(x.nome)}</span></button>
-                <dl class="nv-dgrid">${x.campos.map(([a, b]) => `<div class="nv-df${b.length > 70 ? " lg" : ""}"><dt>${escH(a)}</dt><dd>${escH(b)}</dd></div>`).join("")}</dl></section>`).join("") || `<p class="nv-vazio">Sem dados para exibir.</p>`}</div>
+                ${agrupar(x.campos) ? `<div class="nv-dtab">${tabelaGrupo(agrupar(x.campos), "nv-grupo")}</div>` : `<dl class="nv-dgrid">${x.campos.map(([a, b]) => `<div class="nv-df${b.length > 70 ? " lg" : ""}"><dt>${escH(a)}</dt><dd>${escH(b)}</dd></div>`).join("")}</dl>`}</section>`).join("") || `<p class="nv-vazio">Sem dados para exibir.</p>`}</div>
             <div class="nv-tabp" data-t="reg" hidden><div class="nv-previa"><div class="nv-previa-in">${htmlRegistro(sol, secs, evs)}</div></div></div>
           </div>
         </div>
@@ -940,6 +1006,18 @@
 
   /* ---------- PDF no formato de registro do Salesforce ---------- */
   const ALIAS_CMP = { "VALOR DE VENDA": "VALOR DO PRODUTO" };
+  /* seção com campos que se repetem (ex.: mais de uma ordem de serviço): uma linha por item */
+  function agrupar(campos){
+    const rot = l => l.toUpperCase().trim(), cont = {};
+    campos.forEach(([a]) => cont[rot(a)] = (cont[rot(a)] || 0) + 1);
+    if(!Object.values(cont).some(n => n > 1)) return null;
+    const grupos = []; let cur = [], vistos = new Set();
+    campos.forEach(([a, b]) => { const k = rot(a); if(vistos.has(k)){ grupos.push(cur); cur = []; vistos = new Set(); } cur.push([k, b]); vistos.add(k); });
+    if(cur.length) grupos.push(cur);
+    const cols = [...new Set(grupos.flat().map(([k]) => k))];
+    return { cols, linhas: grupos.map(g => { const m = new Map(g); return cols.map(c => m.get(c) || "—"); }) };
+  }
+  const tabelaGrupo = (g, cls) => `<table class="${cls}"><thead><tr class="sfp-blk"><th>Nº</th>${g.cols.map(c => `<th>${escH(c)}</th>`).join("")}</tr></thead><tbody>${g.linhas.map((l, i) => `<tr class="sfp-blk"><td>${i + 1}</td>${l.map(v => `<td>${escH(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const ehAdq = n => /PRODUTO ADQUIRIDO/.test(n), ehTroca = n => /PRODUTO PARA TROCA/.test(n);
   function htmlRegistro(sol, secs, evs){
     const st = STATUS[sol.status] || STATUS.analise, ehEst = sol.tipo === "ESTORNO";
@@ -970,12 +1048,13 @@
           return `<tr class="sfp-blk${dif ? " dif" : ""}"><th>${escH(r)}</th><td>${escH(a || "—")}</td><td>${escH(b || "—")}</td></tr>`; }).join("")}</tbody></table>`);
         return;
       }
-      corpo += sec(x.nome, linhas(x.campos));
+      const g = agrupar(x.campos);
+      corpo += sec(x.nome, g ? tabelaGrupo(g, "sfp-grupo") : linhas(x.campos));
     });
-    const hist = (evs || []).map(e => `<tr class="sfp-blk"><td>${quando(e.criado_em)}</td><td><b>${escH(textoEvento(e))}</b>${e.comentario ? `<br><span>${escH(e.comentario)}</span>` : ""}</td><td>${escH(e.autor_nome || "")}</td></tr>`).join("");
+    const hist = (evs || []).map(e => `<tr class="sfp-blk"><td>${quando(e.criado_em)}</td><td><b>${escH(textoEvento(e).toUpperCase())}</b>${e.comentario ? `<br><span>${escH(e.comentario)}</span>` : ""}</td><td>${escH((e.autor_nome || "").toUpperCase())}</td></tr>`).join("");
     const agora = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     return `<div class="sfp nv-sheet">
-      <header class="sfp-top sfp-blk">${logo ? `<img src="${logo}" alt="Avell">` : "<b>AVELL</b>"}<span>AVELL FORMS · REGISTRO DA SOLICITAÇÃO</span><small>Gerado em ${agora}</small></header>
+      <header class="sfp-top sfp-blk">${logo ? `<img src="${logo}" alt="Avell">` : "<b>AVELL</b>"}<b class="sfp-forms">FORMS</b><span>REGISTRO DA SOLICITAÇÃO</span><small>Gerado em ${agora}</small></header>
       <section class="sfp-hl sfp-blk">
         <div class="sfp-hl-top"><span class="sfp-obj ${ehEst ? "est" : "tro"}">${ehEst ? ICO.dinheiro : ICO.troca}</span>
           <div><small>SOLICITAÇÃO · ${escH(tipoNome(sol.tipo).toUpperCase())}</small><h1>${escH(numero(sol))}</h1></div><em class="sfp-badge">${escH(st.txt.toUpperCase())}</em></div>
@@ -984,7 +1063,6 @@
           <div><dt>ABERTO EM</dt><dd>${quando(sol.criado_em)}</dd></div><div><dt>NA ETAPA DESDE</dt><dd>${quando(sol.etapa_desde || sol.atualizado_em)}</dd></div><div><dt>VERSÃO</dt><dd>${sol.versao || 1}</dd></div>
         </dl>
       </section>
-      <ol class="sfp-path sfp-blk">${etapas}</ol>
       ${corpo}
       ${hist ? sec("HISTÓRICO", `<table class="sfp-hist"><thead><tr class="sfp-blk"><th>DATA</th><th>AÇÃO</th><th>RESPONSÁVEL</th></tr></thead><tbody>${hist}</tbody></table>`) : ""}
     </div>`;
@@ -1071,7 +1149,9 @@
 
   /* ---------- envio (chamado pelo botão da solicitação, depois da validação) ---------- */
   NUVEM.enviar = async d => {
-    const btn = $$("submitBtn"); btn.disabled = true; A.setStatus("Enviando…");
+    const btn = $$("submitBtn");
+    if(!(await conferirSerial(false))) return;
+    btn.disabled = true; A.setStatus("Enviando…");
     try{
       const era = NUVEM.editId;
       const r = era ? await sb.rpc("reenviar_solicitacao", { p_id: era, p_dados: d })
@@ -1089,6 +1169,7 @@
   function tempoReal(){
     sb.channel("avell-forms")
       .on("postgres_changes", { event: "*", schema: "public", table: "solicitacoes" }, () => carregarLista().then(() => { if(NUVEM.aberto && NUVEM.tela === "ticket" && !document.querySelector("#nvComent:focus") && !($$("nvComent") && $$("nvComent").value)) abrirDetalhe(NUVEM.aberto); }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "seriais_usados" }, () => { if(NUVEM.tela === "seriais") carregarSeriais(); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "eventos" }, async ({ new: ev }) => {
         if(!ev || ev.autor_id === NUVEM.perfil.id) return;
         await carregarLista();

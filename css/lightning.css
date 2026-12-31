@@ -505,3 +505,31 @@ body.nv-on .nv-tk-vez{border-radius:15px!important;font-size:10px!important}
 body.nv-on .nv-tk-tipo{font-size:10.5px!important;letter-spacing:.03em!important}
 body.nv-on .nv-col-cab span{font-size:11px!important;font-weight:700!important}
 body.nv-on .nv-vazio{font-size:13px!important;color:var(--muted)!important}
+/* ---------- seriais utilizados ---------- */
+.nv-ser{display:none}
+body.nv-on.home.nv-v-seriais .nv-ser{display:block}
+body.nv-on.home.nv-v-seriais #picker{display:none!important}
+.nv-obj-ser{background:#3BA755}
+body.nv-on .nv-ser-box{overflow:auto}
+body.nv-on .nv-ser-box td{cursor:default}
+body.nv-on .nv-ser-box tbody tr{cursor:default}
+body.nv-on .nv-ser-box span.nv-th-btn{cursor:default}
+body.nv-on .nv-ser-box span.nv-th-btn:hover{background:transparent;color:var(--sub)}
+.nv-ser-tk{color:var(--accent);font-weight:600;text-decoration:none}
+.nv-ser-tk:hover{text-decoration:underline}
+.nv-ser-alt{display:block;margin-top:2px;font-size:10.5px;color:var(--muted);white-space:nowrap}
+body.nv-on .nv-ser-bt{height:28px!important;padding:0 10px!important;font-size:11px!important}
+body.nv-on .nv-filtros-ser .nv-csel{min-width:200px}
+/* ---------- tabelas de itens repetidos (ex.: várias ordens de serviço) ---------- */
+.nv-dtab{margin:6px 10px 0;overflow:auto}
+.nv-grupo{width:100%;border-collapse:collapse;font-size:12.5px}
+.nv-grupo th{padding:6px 8px;background:var(--surface-2);border-bottom:1px solid var(--line-2);text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.03em;color:var(--sub);white-space:nowrap}
+.nv-grupo td{padding:6px 8px;border-bottom:1px solid var(--line);color:var(--ink);text-transform:none}
+.nv-grupo th:first-child,.nv-grupo td:first-child{width:32px;color:var(--muted)}
+/* PDF */
+.sfp-forms{font-size:13px;font-weight:700;letter-spacing:.16em;color:#181818;margin-left:-4px}
+.sfp-top span{padding-left:10px;border-left:1px solid #DDDBDA}
+.sfp-grupo{width:100%;border-collapse:collapse;font-size:11px;margin-top:2px}
+.sfp-grupo th{padding:5px 8px;background:#FAFAF9;border-bottom:1px solid #DDDBDA;text-align:left;font-size:9.5px;font-weight:700;letter-spacing:.03em;color:#444}
+.sfp-grupo td{padding:5px 8px;border-bottom:1px solid #E5E5E5;color:#181818;overflow-wrap:anywhere}
+.sfp-grupo th:first-child,.sfp-grupo td:first-child{width:28px;color:#706E6B}
