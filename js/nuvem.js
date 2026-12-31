@@ -339,7 +339,7 @@
     aj.type = "button"; aj.className = "nv-ico nv-ajuda-bt"; aj.id = "nvAjuda"; aj.setAttribute("aria-label", "Central de orientação"); aj.dataset.tip = "Central de orientação";
     aj.innerHTML = SF + SOLIDO.ajuda + "</svg>";
     conta.insertBefore(aj, $$("nvSair"));   /* ordem final: sininho · usuário · online · ajuda · sair */
-    aj.addEventListener("click", e => { e.stopPropagation(); abrirGuia(); });
+    aj.addEventListener("click", () => abrirGuia());
     $$("nvOnline").addEventListener("click", e => { e.stopPropagation(); const pop = $$("nvOnlinePop"); pop.hidden = !pop.hidden; $$("nvOnline").setAttribute("aria-expanded", String(!pop.hidden)); if(!pop.hidden) desenharOnline(); });
     $$("nvOnlinePop").addEventListener("click", e => e.stopPropagation());
     document.addEventListener("click", () => { const pop = $$("nvOnlinePop"); if(pop && !pop.hidden){ pop.hidden = true; $$("nvOnline").setAttribute("aria-expanded", "false"); } });
@@ -448,6 +448,9 @@
       main.insertBefore(tf, rp.nextSibling); antesTk = tf;
       tf.querySelectorAll("#nvTrafPer button").forEach(b => b.addEventListener("click", () => { NUVEM.trafDias = +b.dataset.d; tf.querySelectorAll("#nvTrafPer button").forEach(x => x.classList.toggle("on", x === b)); desenharTrafego(); }));
     }
+    const gp = document.createElement("section");
+    gp.id = "nvGuiaPg"; gp.className = "nv-pagina nv-gpg";
+    main.insertBefore(gp, antesTk.nextSibling); antesTk = gp;
     $$("nvRepNovo").addEventListener("click", novoReporte);
     ["nvRepBusca", "nvRepSt", "nvRepTipo"].forEach(id => $$(id).addEventListener(id === "nvRepBusca" ? "input" : "change", desenharReportes));
     menuBonito($$("nvRepSt"), true); menuBonito($$("nvRepTipo"), true);
@@ -677,85 +680,260 @@
     if($$("nvFotoRem")) $$("nvFotoRem").addEventListener("click", () => A.abrirConfirmacao({ tit: "REMOVER FOTO?", txt: "A sua foto do perfil será removida e voltarão a aparecer as suas iniciais.", onSim: removerFoto }));
     pg.querySelectorAll("tr[data-id]").forEach(tr => { const ab = e => { if(e) e.preventDefault(); abrirDetalhe(+tr.dataset.id); }; tr.addEventListener("click", ab); tr.addEventListener("keydown", e => { if(e.key === "Enter") ab(e); }); });
   }
-  /* ---------- central de orientação ---------- */
-  function guiaArtigos(){
-    const sup = papel() === "supervisao" || coringa();
-    const passos = [
-      ["CONHEÇA A NAVEGAÇÃO", ["No menu de cima ficam: o ícone de casa, que leva ao INÍCIO (resumo e indicadores), e as abas WORKFLOW (quadro com os tickets), SERIAIS UTILIZADOS e CLIENTES.", "O botão + ao lado das bolinhas abre uma nova solicitação. Nas bolinhas ficam as notas de atualização e a central de reportes.", "No canto direito: o sininho de notificações, o seu perfil, quem está online, esta central de orientação e o botão de sair.", "A busca na barra do menu encontra tickets por protocolo, cliente ou solicitante."]],
-      ["CRIE UMA SOLICITAÇÃO", ["Clique no + e escolha ANÁLISE DE SUBSTITUIÇÃO ou ANÁLISE DE RESTITUIÇÃO.", "Preencha as seções na ordem da barra de etapas: a seção fica verde quando está completa e a próxima é liberada.", "Ao informar o código do cliente, o nome é preenchido pela base de clientes.", "Se precisar, inclua anexos em PDF ou PNG no cartão ANEXOS, abaixo das seções.", "Para enviar, use o botão azul com o avião no topo do registro. Se faltar algo, o app abre a seção pendente."]],
-      ["ACOMPANHE NO WORKFLOW", ["Cada coluna é uma etapa: aguardando análise, aguardando aprovação, aguardando correção, aprovado e reprovado.", "O selo de SLA mostra até quando a etapa precisa ser concluída; em vermelho, o prazo já venceu.", "Use os filtros por etapa e tipo, ou a chave SÓ OS QUE AGUARDAM A MINHA AÇÃO.", "Clique no ticket para ver detalhes, o PDF, o histórico e os anexos. O número do protocolo abre o atendimento no Movidesk."]],
-      ["CORRIJA QUANDO FOR PEDIDO", ["Quando um ticket seu vai para AGUARDANDO CORREÇÃO, você recebe uma notificação com som.", "Abra o ticket, leia o motivo no cartão CORREÇÃO PEDIDA e clique em CORRIGIR E REENVIAR.", "Faça os ajustes e envie de novo: o ticket volta para aguardando análise com o prazo contando do zero."]],
-      ["USE AS NOTIFICAÇÕES", ["O sininho mostra tudo o que aconteceu com os seus tickets; os avisos não lidos ficam destacados.", "Use MARCAR TUDO COMO LIDO quando terminar de conferir.", "Permita as notificações do navegador para ser avisado mesmo com o app em outra aba."]]
-    ];
-    if(sup) passos.push(["ANALISE E DECIDA", ["Na análise: ENCAMINHAR PARA APROVAÇÃO (o PDF é baixado para enviar por e-mail), ENVIAR PARA CORREÇÃO ou REPROVAR, sempre com motivo.", "Em aguardando aprovação, informe o retorno do e-mail: APROVADO ou REPROVADO.", "Ao lado do PDF fica o botão de excluir ticket, exclusivo da supervisão.", "Em SERIAIS UTILIZADOS você libera seriais; em CLIENTES você atualiza a base a cada 15 dias; nas bolinhas fica o TRÁFEGO."]]);
-    return [
-      { id: "comecar", tipo: "CONJUNTO DE ORIENTAÇÕES", tit: "COMEÇAR A USAR", desc: "Situe-se e veja como o AVELL FORMS funciona para o seu dia a dia.", passos },
-      { id: "sla", tipo: "ARTIGO", tit: "ENTENDENDO O SLA", desc: "Prazos de cada etapa e como eles são contados.", secoes: [
-        { t: "PRAZOS POR ETAPA", cab: ["ETAPA", "PRAZO"], tabela: [["AGUARDANDO ANÁLISE", "2 dias úteis"], ["AGUARDANDO APROVAÇÃO", "2 dias úteis"], ["AGUARDANDO CORREÇÃO", "1 dia útil"]] },
-        { t: "REGRAS", itens: ["Cada vez que o ticket entra em uma etapa, o prazo dela começa do zero.", "O selo de SLA mostra até quando a etapa precisa ser concluída; em vermelho, o prazo já venceu."] },
-        { nota: "No INÍCIO, o indicador SLA TOTAL soma o tempo de todas as idas e voltas, da abertura à finalização." }
+  /* ---------- central de orientação: página de treinamento ---------- */
+  function guiaConteudo(){
+    const sup = ehSup();
+    const cats = [
+      { cat: "PRIMEIROS PASSOS", arts: [
+        { id: "bem-vindo", tit: "BEM-VINDO AO AVELL FORMS", min: 2, resumo: "O que é o aplicativo, para que serve e o papel de cada pessoa.", secoes: [
+          { t: "O QUE É", p: "O AVELL FORMS reúne as análises de substituição e de restituição do Pós-Vendas em um só lugar. Cada solicitação vira um ticket, que passa por etapas com prazo definido até ser aprovado ou reprovado. Tudo fica registrado: quem enviou, quem decidiu, quando e por quê." },
+          { t: "QUEM FAZ O QUÊ", cab: ["PAPEL", "O QUE FAZ"], tabela: [
+            ["SOLICITANTE", "Abre solicitações, acompanha os próprios tickets e faz as correções pedidas."],
+            ["SUPERVISÃO", "Analisa os tickets, decide cada etapa e administra seriais, clientes e reportes."],
+            ["GESTÃO", "Acompanha todos os tickets e indicadores, sem tomar decisões no fluxo."]] },
+          { t: "COMO ESTE TREINAMENTO FUNCIONA", itens: [
+            "Os artigos estão organizados em trilha: siga a ordem para conhecer o aplicativo do começo ao fim.",
+            "Ao terminar um artigo, clique em MARCAR COMO CONCLUÍDO. O seu progresso fica salvo neste navegador.",
+            "Você pode voltar a qualquer artigo pelo menu lateral ou pela busca da página inicial da central."] },
+          { nota: "A central de orientação fica sempre disponível no ícone de ajuda, no canto superior direito." }
+        ] },
+        { id: "navegacao", tit: "NAVEGAÇÃO E MENUS", min: 3, resumo: "Onde fica cada coisa: barra superior, menu principal e busca.", secoes: [
+          { t: "BARRA SUPERIOR", cab: ["ITEM", "PARA QUE SERVE"], tabela: [
+            ["SININHO", "Abre as notificações. O número vermelho indica quantas ainda não foram lidas."],
+            ["SEU NOME", "Abre o seu perfil, com foto, dados e a lista das suas solicitações."],
+            ["PESSOAS", "Mostra quem está usando o aplicativo neste momento."],
+            ["AJUDA", "Abre esta central de orientação."],
+            ["PORTA", "Encerra a sua sessão."]] },
+          { t: "MENU PRINCIPAL", cab: ["ITEM", "PARA QUE SERVE"], tabela: [
+            ["CASA", "Volta ao INÍCIO, com o resumo por etapa e os indicadores."],
+            ["BOLINHAS", "Reúne as NOTAS DE ATUALIZAÇÃO e a CENTRAL DE REPORTES" + (sup ? ", além do TRÁFEGO." : ".")],
+            ["+", "Abre uma nova solicitação."],
+            ["WORKFLOW", "Quadro com todos os tickets, organizados por etapa."],
+            ["SERIAIS UTILIZADOS", "Controle dos seriais das máquinas de depósito."],
+            ["CLIENTES", "Consulta da base de clientes e do histórico de cada um."]] },
+          { t: "BUSCA", p: "O campo de pesquisa, à direita do menu, encontra tickets pelo protocolo ou pelo nome do cliente. Pressione Enter para ver o resultado no WORKFLOW." },
+          { nota: "Um ponto vermelho nas bolinhas indica novidade: uma versão nova do aplicativo ou um reporte que precisa da sua atenção." }
+        ] },
+        { id: "inicio", tit: "PÁGINA INICIAL E INDICADORES", min: 2, resumo: "Como ler o resumo por etapa e os indicadores do INÍCIO.", secoes: [
+          { t: "RESUMO POR ETAPA", p: "No topo do INÍCIO aparece a quantidade de tickets em cada etapa: aguardando análise, aguardando aprovação, aguardando correção, aprovado e reprovado. Clique em um dos cartões para abrir o WORKFLOW já filtrado naquela etapa." },
+          { t: "INDICADORES", cab: ["INDICADOR", "O QUE MOSTRA"], tabela: [
+            ["ABERTOS", "Tickets abertos por período. Use SEMANA, MÊS ou ANO para mudar a visão."],
+            ["TAXA DE APROVAÇÃO", "Percentual de tickets aprovados entre os finalizados."],
+            ["TAXA DE REPROVAÇÃO", "Percentual de tickets reprovados entre os finalizados."],
+            ["TAXA DE CORREÇÃO", "Percentual de tickets que precisaram de correção."],
+            ["SLA VENCIDO", "Tickets com o prazo da etapa atual vencido."],
+            ["SLA TOTAL", "Tempo médio da abertura à finalização, somando todas as idas e voltas."]] }
+        ] },
+        { id: "perfil", tit: "O SEU PERFIL", min: 1, resumo: "Foto, dados de contato e a lista das suas solicitações.", secoes: [
+          { t: "COMO ABRIR", p: "Clique no seu nome, no canto superior direito." },
+          { t: "O QUE VOCÊ ENCONTRA", itens: [
+            "Nome e e-mail corporativo.",
+            "Totais de solicitações: em andamento, aprovadas e reprovadas.",
+            "A lista MINHAS SOLICITAÇÕES, com a etapa e o prazo de cada ticket. Clique em uma linha para abrir o ticket."] },
+          { t: "FOTO DO PERFIL", passos: [
+            "Clique no ícone de câmera sobre a sua foto.",
+            "Escolha uma imagem PNG, JPG ou WEBP. O aplicativo recorta e ajusta o tamanho automaticamente.",
+            "Para voltar às iniciais, use REMOVER FOTO."] },
+          { nota: "A sua foto aparece no topo do aplicativo e na lista de quem está online." }
+        ] }
       ] },
-      { id: "seriais", tipo: "ARTIGO", tit: "SERIAIS E MÁQUINAS DE DEPÓSITO", desc: "Como funciona o controle de seriais dos estoques de depósito.", secoes: [
-        { t: "ESTOQUES CONTROLADOS", itens: ["MAI-PRE e MAI-OUT", "JOI-PRE, JOI-OUT e JOI-AGT"] },
-        { t: "COMO FUNCIONA", passos: ["Ao enviar uma substituição com máquina desses estoques, o serial fica registrado com o ticket e quem usou.", "Um serial em uso não pode ir para outro ticket: o envio é barrado com o aviso de onde ele está.", "Se o caso não seguir (por exemplo, o cliente desistiu), a supervisão marca o serial como DISPONÍVEL e ele pode ser usado de novo."] },
-        { nota: "Consulte todos os seriais registrados na aba SERIAIS UTILIZADOS." }
+      { cat: "SOLICITAÇÕES", arts: [
+        { id: "criar", tit: "CRIAR UMA SOLICITAÇÃO", min: 4, resumo: "Passo a passo para abrir uma análise de substituição ou de restituição.", secoes: [
+          { t: "PASSO A PASSO", passos: [
+            "Clique no botão + do menu principal.",
+            "Escolha o tipo de registro: ANÁLISE DE SUBSTITUIÇÃO ou ANÁLISE DE RESTITUIÇÃO.",
+            "Preencha as seções na ordem da barra de etapas. Cada seção fica verde quando está completa, e a próxima é liberada.",
+            "Informe o código do cliente: o nome é preenchido automaticamente pela base de clientes.",
+            "Se precisar, inclua anexos no cartão ANEXOS, abaixo das seções.",
+            "Clique no botão azul com o avião, no topo do registro, para enviar para análise."] },
+          { t: "BOAS PRÁTICAS", itens: [
+            "Os campos de texto livre aceitam até 300 caracteres. Seja objetivo e inclua o que for essencial para a análise.",
+            "Confira o serial e o protocolo antes de enviar: eles identificam o caso em todo o fluxo.",
+            "Se faltar alguma informação obrigatória, o aplicativo abre automaticamente a seção pendente."] },
+          { t: "ANEXOS", cab: ["REGRA", "DETALHE"], tabela: [
+            ["FORMATOS", "PDF ou PNG"],
+            ["TAMANHO MÁXIMO", "10 MB por arquivo"],
+            ["QUANDO INCLUIR", "Na abertura da solicitação ou depois, na aba ANEXOS do ticket"]] },
+          { nota: "Assim que o ticket é enviado, ele aparece no WORKFLOW como AGUARDANDO ANÁLISE e o prazo começa a contar." }
+        ] },
+        { id: "workflow", tit: "ETAPAS E WORKFLOW", min: 3, resumo: "As etapas de um ticket e como acompanhar tudo pelo quadro.", secoes: [
+          { t: "AS ETAPAS", cab: ["ETAPA", "QUEM ATUA"], tabela: [
+            ["AGUARDANDO ANÁLISE", "Supervisão"],
+            ["AGUARDANDO APROVAÇÃO", "Supervisão, com o retorno da aprovação por e-mail"],
+            ["AGUARDANDO CORREÇÃO", "Solicitante"],
+            ["APROVADO", "Ticket finalizado"],
+            ["REPROVADO", "Ticket finalizado"]] },
+          { t: "COMO USAR O QUADRO", itens: [
+            "Cada coluna do WORKFLOW é uma etapa, e cada cartão é um ticket.",
+            "O selo de SLA mostra até quando a etapa precisa ser concluída. Em vermelho, o prazo já venceu.",
+            "Use a busca e os filtros de etapa e de tipo para encontrar um ticket.",
+            "Marque SÓ OS QUE AGUARDAM A MINHA AÇÃO para ver apenas o que depende de você."] },
+          { nota: "O número ao lado de WORKFLOW, no menu, indica quantos tickets aguardam a sua ação." }
+        ] },
+        { id: "ticket", tit: "A PÁGINA DO TICKET", min: 3, resumo: "Tudo o que você encontra ao abrir um ticket.", secoes: [
+          { t: "CABEÇALHO", itens: [
+            "Número do ticket, cliente, etapa atual e prazo.",
+            "O número do protocolo é um link: ele abre o atendimento correspondente no Movidesk.",
+            "A barra de etapas mostra em que ponto do fluxo o ticket está."] },
+          { t: "ABAS", cab: ["ABA", "CONTEÚDO"], tabela: [
+            ["DETALHES", "Todas as informações da solicitação, organizadas em seções."],
+            ["REGISTRO (PDF)", "A visualização do registro, no mesmo formato do PDF."],
+            ["HISTÓRICO", "Cada ação realizada, com o responsável, a data e o motivo."],
+            ["ANEXOS", "Os arquivos do ticket. Aqui também é possível incluir novos."]] },
+          { t: "PDF", p: "Use o ícone de PDF, no topo do ticket, para baixar o registro completo da solicitação, com histórico e lista de anexos." }
+        ] },
+        { id: "corrigir", tit: "CORRIGIR UM TICKET", min: 2, resumo: "O que fazer quando a supervisão pede uma correção.", secoes: [
+          { t: "QUANDO ACONTECE", p: "Se faltar alguma informação ou houver algo a ajustar, a supervisão envia o ticket para AGUARDANDO CORREÇÃO, sempre com o motivo. Você recebe uma notificação com aviso sonoro." },
+          { t: "COMO CORRIGIR", passos: [
+            "Abra o ticket pela notificação ou pelo WORKFLOW.",
+            "Leia o motivo no cartão CORREÇÃO PEDIDA.",
+            "Clique em CORRIGIR E REENVIAR.",
+            "Faça os ajustes e envie novamente."] },
+          { t: "DEPOIS DO REENVIO", itens: [
+            "O ticket volta para AGUARDANDO ANÁLISE, com o prazo contando do zero.",
+            "A correção fica registrada no histórico do ticket."] },
+          { nota: "A etapa de correção tem prazo de 1 dia útil. Corrija assim que receber o aviso." }
+        ] },
+        { id: "sla", tit: "PRAZOS (SLA)", min: 2, resumo: "O prazo de cada etapa e as regras de contagem.", secoes: [
+          { t: "PRAZOS POR ETAPA", cab: ["ETAPA", "PRAZO"], tabela: [
+            ["AGUARDANDO ANÁLISE", "2 dias úteis"],
+            ["AGUARDANDO APROVAÇÃO", "2 dias úteis"],
+            ["AGUARDANDO CORREÇÃO", "1 dia útil"]] },
+          { t: "REGRAS", itens: [
+            "Sábados, domingos e feriados nacionais não contam.",
+            "Cada vez que o ticket entra em uma etapa, o prazo dela começa do zero.",
+            "O selo de SLA mostra a data e a hora limite. Em vermelho, o prazo já venceu."] },
+          { nota: "No INÍCIO, o indicador SLA TOTAL mostra o tempo médio da abertura à finalização, somando todas as idas e voltas." }
+        ] }
       ] },
-      { id: "reportes", tipo: "ARTIGO", tit: "CENTRAL DE REPORTES", desc: "Como enviar uma sugestão de melhoria ou um incidente.", secoes: [
-        { t: "COMO REPORTAR", passos: ["Nas bolinhas, abra CENTRAL DE REPORTES e clique em NOVO REPORTE.", "Escolha SUGESTÃO DE MELHORIA ou INCIDENTE e descreva em até 200 caracteres.", "Em incidentes, inclua um anexo em PDF ou PNG como evidência."] },
-        { t: "ACOMPANHAMENTO", itens: ["O reporte fica como AGUARDANDO ANÁLISE até a supervisão responder.", "Quando for respondido, você recebe uma notificação e o status muda para RESPONDIDO.", "Reportes respondidos não podem ser reabertos: se precisar, abra um novo."] },
-        { nota: "Os reportes não fazem parte do workflow de solicitações." }
+      { cat: "CONTROLES", arts: [
+        { id: "seriais", tit: "SERIAIS E MÁQUINAS DE DEPÓSITO", min: 2, resumo: "Como o aplicativo evita que o mesmo serial seja usado duas vezes.", secoes: [
+          { t: "ESTOQUES CONTROLADOS", itens: ["MAI-PRE e MAI-OUT.", "JOI-PRE, JOI-OUT e JOI-AGT."] },
+          { t: "COMO FUNCIONA", passos: [
+            "Ao enviar uma substituição com máquina de um desses estoques, o serial é registrado junto com o ticket e o solicitante.",
+            "Enquanto estiver EM USO, o serial não pode ser usado em outro ticket: o envio é bloqueado e o aplicativo informa onde ele está.",
+            "Se o caso não seguir adiante (por exemplo, o cliente desistiu), a supervisão marca o serial como DISPONÍVEL e ele pode ser usado novamente."] },
+          { nota: "A lista completa, com busca e filtros por situação e estoque, fica na aba SERIAIS UTILIZADOS." }
+        ] },
+        { id: "clientes", tit: "CLIENTES", min: 2, resumo: "Consulta da base e histórico de solicitações de cada cliente.", secoes: [
+          { t: "CONSULTAR", itens: [
+            "Na aba CLIENTES, busque pelo código ou pelo nome do cliente.",
+            "Ao abrir uma solicitação, informe o código do cliente e o nome é preenchido automaticamente."] },
+          { t: "PERFIL DO CLIENTE", itens: [
+            "Mostra todas as solicitações já feitas para o cliente, com etapa e datas.",
+            "Os botões NOVA SUBSTITUIÇÃO e NOVA RESTITUIÇÃO abrem uma solicitação com o cliente já preenchido."] },
+          { nota: "A base é atualizada pela supervisão a cada 15 dias. A atualização nunca apaga o histórico." }
+        ] }
       ] },
-      { id: "clientes", tipo: "ARTIGO", tit: "CLIENTES", desc: "Consulta da base e perfil do cliente.", secoes: [
-        { t: "CONSULTAR UM CLIENTE", itens: ["Na aba CLIENTES, busque pelo código ou pelo nome.", "Na solicitação, ao informar o código do cliente, o nome é preenchido sozinho."] },
-        { t: "PERFIL DO CLIENTE", itens: ["Mostra todas as solicitações feitas para o cliente.", "Os botões NOVA SUBSTITUIÇÃO e NOVA RESTITUIÇÃO abrem a solicitação já com o cliente preenchido."] },
-        { nota: "A base é atualizada pela supervisão a cada 15 dias, sem apagar o histórico." }
+      { cat: "COMUNICAÇÃO", arts: [
+        { id: "notificacoes", tit: "NOTIFICAÇÕES", min: 2, resumo: "Como acompanhar os avisos do aplicativo.", secoes: [
+          { t: "NO APLICATIVO", itens: [
+            "O sininho reúne os avisos sobre os seus tickets e reportes, com título, mensagem e data.",
+            "Os avisos não lidos ficam destacados. Clique em um aviso para abrir o ticket ou o reporte relacionado.",
+            "Use MARCAR TUDO COMO LIDO quando terminar de conferir."] },
+          { t: "AVISO SONORO E DO NAVEGADOR", itens: [
+            "Quando um ticket chega para você, o aplicativo emite um aviso sonoro.",
+            "Permita as notificações do navegador para ser avisado mesmo com o aplicativo em outra aba."] }
+        ] },
+        { id: "reportes", tit: "CENTRAL DE REPORTES", min: 2, resumo: "Como enviar uma sugestão de melhoria ou relatar um incidente.", secoes: [
+          { t: "COMO REPORTAR", passos: [
+            "Nas bolinhas do menu, abra CENTRAL DE REPORTES.",
+            "Clique em NOVO REPORTE.",
+            "Escolha SUGESTÃO DE MELHORIA ou INCIDENTE e descreva em até 200 caracteres.",
+            "Em incidentes, inclua um anexo em PDF ou PNG como evidência.",
+            "Clique em ENVIAR REPORTE."] },
+          { t: "STATUS", cab: ["STATUS", "SIGNIFICADO"], tabela: [
+            ["AGUARDANDO ANÁLISE", "O reporte foi recebido e aguarda a supervisão."],
+            ["RESPONDIDO", "A supervisão respondeu. Você recebe uma notificação."]] },
+          { nota: "Reportes respondidos não podem ser reabertos. Se precisar, abra um novo. Os reportes não fazem parte do workflow de solicitações." }
+        ] }
       ] }
     ];
+    if(sup) cats.push({ cat: "SUPERVISÃO", arts: [
+      { id: "decidir", tit: "ANALISAR E DECIDIR", min: 3, resumo: "As decisões de cada etapa e o que acontece em cada uma.", secoes: [
+        { t: "EM AGUARDANDO ANÁLISE", cab: ["DECISÃO", "RESULTADO"], tabela: [
+          ["ENCAMINHAR PARA APROVAÇÃO", "O ticket vai para aguardando aprovação e o PDF é baixado para envio por e-mail."],
+          ["ENVIAR PARA CORREÇÃO", "O ticket volta ao solicitante, que é notificado."],
+          ["REPROVAR", "O ticket é finalizado como reprovado."]] },
+        { t: "EM AGUARDANDO APROVAÇÃO", cab: ["DECISÃO", "RESULTADO"], tabela: [
+          ["APROVADO", "O ticket é finalizado como aprovado."],
+          ["REPROVADO", "O ticket é finalizado como reprovado."]] },
+        { t: "REGRAS", itens: [
+          "Toda decisão exige um motivo, exceto a aprovação final.",
+          "O botão de excluir ticket, ao lado do PDF, é exclusivo da supervisão. A exclusão não pode ser desfeita."] }
+      ] },
+      { id: "administrar", tit: "ADMINISTRAÇÃO", min: 3, resumo: "Seriais, base de clientes, reportes e tráfego.", secoes: [
+        { t: "SERIAIS", p: "Em SERIAIS UTILIZADOS, use MARCAR DISPONÍVEL para liberar um serial de um caso que não seguiu, ou MARCAR EM USO para bloqueá-lo novamente." },
+        { t: "BASE DE CLIENTES", passos: [
+          "Exporte a planilha de clientes com as colunas CardCode e CardName na primeira aba.",
+          "Na aba CLIENTES, clique em ATUALIZAR BASE e escolha o arquivo.",
+          "Repita a cada 15 dias. O aplicativo lembra você quando a base estiver desatualizada."] },
+        { t: "REPORTES", itens: [
+          "Os reportes de todos os usuários chegam para você, com notificação e aviso sonoro.",
+          "Abra o reporte, escreva a resposta (até 300 caracteres) e clique em RESPONDER. Quem reportou é notificado.",
+          "Depois de respondido, o reporte não pode ser reaberto nem alterado."] },
+        { t: "TRÁFEGO", p: "Nas bolinhas, TRÁFEGO mostra quem mais usa o aplicativo: visitas, tempo de uso ativo, dias ativos e tickets enviados, nos últimos 7, 30 ou 90 dias." }
+      ] }
+    ] });
+    return cats;
   }
-  const guiaChave = () => "nv-guia-" + (NUVEM.perfil ? NUVEM.perfil.id : "");
+  const guiaChave = () => "nv-guia2-" + (NUVEM.perfil ? NUVEM.perfil.id : "");
   const guiaFeitos = () => { try{ return JSON.parse(localStorage.getItem(guiaChave()) || "{}"); }catch(e){ return {}; } };
-  function abrirGuia(artigo){
-    let g = $$("nvGuia");
-    if(!g){
-      g = document.createElement("aside"); g.id = "nvGuia"; g.className = "nv-guia"; g.setAttribute("aria-label", "Central de orientação"); document.body.appendChild(g);
-      g.addEventListener("click", e => e.stopPropagation());
-      document.addEventListener("keydown", e => { if(e.key === "Escape" && !g.hidden) g.hidden = true; });
-    } else if(!artigo && !g.hidden && !g.dataset.art){ g.hidden = true; return; }
-    const arts = guiaArtigos(), feitos = guiaFeitos(), a = artigo && arts.find(x => x.id === artigo);
-    g.dataset.art = a ? a.id : "";
-    const cab = `<header class="nv-guia-h"><h2>CENTRAL DE ORIENTAÇÃO</h2><span class="nv-esp"></span>
-      <button type="button" class="nv-ico" data-g="inicio" aria-label="Início da central" data-tip="Início">${SF + SOLIDO.casa2}</svg></button>
-      <button type="button" class="nv-ico" data-g="fechar" aria-label="Fechar" data-tip="Fechar">${SF + SOLIDO.fechar}</svg></button></header>`;
-    const progresso = x => { const tot = x.passos.length, f = x.passos.filter((_, i) => feitos[x.id + ":" + i]).length; return { tot, f }; };
-    const cartao = x => { const pr = x.passos ? progresso(x) : null;
-      return `<button type="button" class="nv-guia-card" data-art="${x.id}"><span class="nv-guia-ico ${x.passos ? "set" : "art"}">${SF + SOLIDO[x.passos ? "guia" : "artigo"]}</svg></span>
-        <span class="nv-guia-txt"><small>${x.tipo}</small><b>${x.tit}</b><span>${x.desc}</span></span>
-        <em>${pr ? `${pr.f ? pr.f + " de " : ""}${pr.tot} ETAPAS` : "LEITURA RÁPIDA"}</em></button>`; };
-    let corpo;
+  function abrirGuia(artigo){ NUVEM.guiaArt = artigo || ""; if(NUVEM.tela === "guia") desenharGuia(); else irPara("guia"); }
+  function desenharGuia(){
+    const pg = $$("nvGuiaPg"); if(!pg) return;
+    const cats = guiaConteudo(), todos = cats.flatMap(c => c.arts.map(a => Object.assign({ cat: c.cat }, a))), feitos = guiaFeitos();
+    const nFeitos = todos.filter(a => feitos[a.id]).length, pct = Math.round(nFeitos / todos.length * 100);
+    const a = todos.find(x => x.id === NUVEM.guiaArt);
+    const icoArt = x => `<span class="nv-gp-ico${feitos[x.id] ? " ok" : ""}">${SF + SOLIDO[feitos[x.id] ? "ok" : "artigo"]}</svg></span>`;
+    const cab = cabPg(SF + SOLIDO.guia + "</svg>", "guia", "AVELL FORMS", "CENTRAL DE ORIENTAÇÃO");
     if(!a){
-      corpo = `<div class="nv-guia-c"><div class="nv-guia-sec"><h3>SELECIONADO PARA VOCÊ</h3></div>${cartao(arts[0])}
-        <div class="nv-guia-sec"><h3>TODOS OS ARTIGOS</h3></div>${arts.slice(1).map(cartao).join("")}</div>`;
-    } else if(a.passos){
-      const pr = progresso(a);
-      corpo = `<div class="nv-guia-c"><small class="nv-guia-tipo">${a.tipo}</small><h3 class="nv-guia-tit">${a.tit}</h3><p class="nv-guia-desc">${a.desc}</p>
-        <div class="nv-guia-prog"><i style="width:${Math.round(pr.f / pr.tot * 100)}%"></i></div><small class="nv-guia-pt">${pr.f} DE ${pr.tot} ETAPAS CONCLUÍDAS</small>
-        <ol class="nv-guia-passos">${a.passos.map(([t, itens], i) => { const ok = !!feitos[a.id + ":" + i];
-          return `<li class="${ok ? "ok" : ""}"><details${i === a.passos.findIndex((_, k) => !feitos[a.id + ":" + k]) ? " open" : ""}><summary><span class="nv-guia-n">${ok ? SF + SOLIDO.ok + "</svg>" : i + 1}</span>${t}</summary>
-            <ul>${itens.map(x => `<li>${escH(x)}</li>`).join("")}</ul>
-            <button type="button" class="nv-btn ${ok ? "sec" : ""}" data-passo="${i}">${ok ? "MARCAR COMO NÃO CONCLUÍDA" : "MARCAR COMO CONCLUÍDA"}</button></details></li>`; }).join("")}</ol></div>`;
+      const prox = todos.find(x => !feitos[x.id]) || todos[0];
+      pg.innerHTML = `${cab}
+        <div class="nv-gp-hero nv-cartao"><div class="nv-gp-hero-txt"><small>TRILHA DE TREINAMENTO</small><h2>COMEÇAR A USAR O AVELL FORMS</h2>
+          <p>${todos.length} artigos curtos, do primeiro acesso às rotinas do dia a dia. Siga a ordem para aproveitar melhor.</p>
+          <div class="nv-gp-prog"><i style="width:${pct}%"></i></div><span class="nv-gp-prog-t">${nFeitos} DE ${todos.length} ARTIGOS CONCLUÍDOS · ${pct}%</span></div>
+          <button type="button" class="nv-btn" data-art="${prox.id}">${nFeitos === 0 ? "COMEÇAR" : nFeitos === todos.length ? "REVER DO INÍCIO" : "CONTINUAR"}</button></div>
+        <label class="nv-busca nv-gp-busca">${ICO.busca}<input type="search" id="nvGpBusca" placeholder="Buscar artigo"></label>
+        ${cats.map(c => `<section class="nv-gp-cat"><h3>${c.cat}</h3><div class="nv-gp-grade">${c.arts.map(x => `<button type="button" class="nv-gp-card nv-cartao" data-art="${x.id}" data-busca="${escH((x.tit + " " + x.resumo).toLowerCase())}">
+          ${icoArt(x)}<span class="nv-gp-card-t"><b>${x.tit}</b><span>${x.resumo}</span><small>${feitos[x.id] ? "CONCLUÍDO" : x.min + " MIN DE LEITURA"}</small></span></button>`).join("")}</div></section>`).join("")}
+        <p class="nv-vazio nv-gp-nada" hidden>Nenhum artigo encontrado.</p>`;
+      const bz = $$("nvGpBusca");
+      bz.addEventListener("input", () => { const q = bz.value.trim().toLowerCase(); let n = 0;
+        pg.querySelectorAll(".nv-gp-card").forEach(c => { const ok = !q || c.dataset.busca.includes(q); c.hidden = !ok; if(ok) n++; });
+        pg.querySelectorAll(".nv-gp-cat").forEach(s => { s.hidden = ![...s.querySelectorAll(".nv-gp-card")].some(c => !c.hidden); });
+        pg.querySelector(".nv-gp-nada").hidden = !!n; });
     } else {
-      corpo = `<div class="nv-guia-c"><div class="nv-guia-artcab"><span class="nv-guia-ico art">${SF + SOLIDO.artigo}</svg></span><div><small class="nv-guia-tipo">${a.tipo} · LEITURA RÁPIDA</small><h3 class="nv-guia-tit">${a.tit}</h3></div></div><p class="nv-guia-desc">${a.desc}</p>
-        <div class="nv-guia-art">${a.secoes.map(sc => sc.nota
-          ? `<div class="nv-guia-nota">${SF + SOLIDO.ajuda}</svg><p>${escH(sc.nota)}</p></div>`
-          : `<section><h4>${sc.t}</h4>${sc.tabela ? `<table class="nv-guia-tab">${sc.cab.some(Boolean) ? `<thead><tr>${sc.cab.map(c => `<th>${c}</th>`).join("")}</tr></thead>` : ""}<tbody>${sc.tabela.map(([k, v]) => `<tr><th scope="row">${escH(k)}</th><td>${escH(v)}</td></tr>`).join("")}</tbody></table>`
-            : sc.passos ? `<ol class="nv-guia-ol">${sc.passos.map(x => `<li>${escH(x)}</li>`).join("")}</ol>`
-            : `<ul class="nv-guia-ul">${sc.itens.map(x => `<li>${escH(x)}</li>`).join("")}</ul>`}</section>`).join("")}</div></div>`;
+      const i = todos.indexOf(a), ant = todos[i - 1], prox = todos[i + 1], ok = !!feitos[a.id];
+      const corpo = a.secoes.map(sc => sc.nota
+        ? `<div class="nv-guia-nota">${SF + SOLIDO.ajuda}</svg><p>${escH(sc.nota)}</p></div>`
+        : `<section class="nv-gp-sec"><h4>${sc.t}</h4>${sc.p ? `<p>${escH(sc.p)}</p>`
+          : sc.tabela ? `<table class="nv-gp-tab"><thead><tr>${sc.cab.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${sc.tabela.map(([k, v]) => `<tr><th scope="row">${escH(k)}</th><td>${escH(v)}</td></tr>`).join("")}</tbody></table>`
+          : sc.passos ? `<ol class="nv-gp-passos">${sc.passos.map(x => `<li>${escH(x)}</li>`).join("")}</ol>`
+          : `<ul class="nv-gp-lista">${sc.itens.map(x => `<li>${escH(x)}</li>`).join("")}</ul>`}</section>`).join("");
+      pg.innerHTML = `${cab}
+        <div class="nv-gp-art">
+          <nav class="nv-gp-menu nv-cartao" aria-label="Artigos"><div class="nv-gp-menu-prog"><small>${nFeitos} DE ${todos.length} CONCLUÍDOS</small><div class="nv-gp-prog"><i style="width:${pct}%"></i></div></div>
+            <button type="button" class="nv-gp-voltar" data-art="">${SF + SOLIDO.casa2}</svg>TODOS OS ARTIGOS</button>
+            ${cats.map(c => `<h5>${c.cat}</h5>${c.arts.map(x => `<button type="button" data-art="${x.id}" class="${x.id === a.id ? "on" : ""}${feitos[x.id] ? " ok" : ""}">${feitos[x.id] ? SF + SOLIDO.ok + "</svg>" : "<i></i>"}<span>${x.tit}</span></button>`).join("")}`).join("")}</nav>
+          <article class="nv-gp-conteudo nv-cartao">
+            <small class="nv-gp-trilha">${a.cat} · ARTIGO ${i + 1} DE ${todos.length} · ${a.min} MIN DE LEITURA</small>
+            <h2>${a.tit}</h2><p class="nv-gp-lead">${escH(a.resumo)}</p>
+            <div class="nv-gp-corpo">${corpo}</div>
+            <footer class="nv-gp-rod">
+              <button type="button" class="nv-btn ${ok ? "sec" : ""} nv-btn-ico" id="nvGpFeito">${ok ? SF + SOLIDO.ok + "</svg>CONCLUÍDO" : "MARCAR COMO CONCLUÍDO"}</button>
+              <span class="nv-esp"></span>
+              ${ant ? `<button type="button" class="nv-btn sec" data-art="${ant.id}">ANTERIOR</button>` : ""}
+              ${prox ? `<button type="button" class="nv-btn sec" data-art="${prox.id}">PRÓXIMO</button>` : `<button type="button" class="nv-btn sec" data-art="">TODOS OS ARTIGOS</button>`}
+            </footer>
+          </article></div>`;
+      $$("nvGpFeito").addEventListener("click", () => {
+        const f = guiaFeitos(); if(f[a.id]) delete f[a.id]; else f[a.id] = 1; localStorage.setItem(guiaChave(), JSON.stringify(f));
+        if(f[a.id] && prox){ NUVEM.guiaArt = prox.id; A.notifica(`Artigo ${a.tit} concluído.`, "ok"); }
+        desenharGuia(); window.scrollTo(0, 0);
+      });
     }
-    g.innerHTML = cab + corpo; g.hidden = false;
-    g.querySelector('[data-g="fechar"]').addEventListener("click", () => { g.hidden = true; });
-    g.querySelector('[data-g="inicio"]').addEventListener("click", () => abrirGuia());
-    g.querySelectorAll("[data-art]").forEach(b => b.addEventListener("click", () => abrirGuia(b.dataset.art)));
-    g.querySelectorAll("[data-passo]").forEach(b => b.addEventListener("click", () => { const f = guiaFeitos(), k = a.id + ":" + b.dataset.passo; if(f[k]) delete f[k]; else f[k] = 1; localStorage.setItem(guiaChave(), JSON.stringify(f)); abrirGuia(a.id); }));
+    pg.querySelectorAll("[data-art]").forEach(b => b.addEventListener("click", () => { NUVEM.guiaArt = b.dataset.art; desenharGuia(); window.scrollTo(0, 0); }));
   }
   /* ---------- quem está online (presença em tempo real) ---------- */
   function presenca(){
@@ -990,6 +1168,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V38.5", "31/12/2026", "NOVA CENTRAL DE ORIENTAÇÃO", ["A central de orientação agora é uma página própria, com uma trilha de treinamento completa: artigos organizados por tema, progresso salvo e navegação entre os artigos."]],
     ["V38.4", "31/12/2026", "CENTRAL DE REPORTES", ["As etapas finais passam a se chamar APROVADO e REPROVADO.", "O reporte de erro agora é a central de reportes, nas bolinhas: envie sugestões de melhoria ou incidentes (com anexo de evidência) e acompanhe o status de cada um.", "Você é notificado quando o seu reporte for respondido."]],
     ["V38.3", "31/12/2026", "PRAZO DA CORREÇÃO", ["O prazo de AGUARDANDO CORREÇÃO passa a contar das 8:00 às 17:48."]],
     ["V38.2", "31/12/2026", "MELHORIA VISUAL", []],
@@ -1052,7 +1231,7 @@
     const item = ([v, d, t, itens], i) => `<li class="nv-nota${i === 0 ? " atual" : ""}"><div class="nv-nota-cab"><b>${escH(v)}</b><span>${escH(d)}</span>${v === atual ? '<em class="nv-st st-env">ATUAL</em>' : ""}</div><h3>${escH(t)}</h3>${itens.length ? `<ul>${itens.map(x => `<li>${escH(x)}</li>`).join("")}</ul>` : ""}</li>`;
     m.innerHTML = `<section class="nv-modal" role="dialog" aria-modal="true" aria-labelledby="nvNotasTit">
       <header class="nv-modal-h"><button type="button" class="nv-ico nv-ico-box nv-modal-x" data-fechar aria-label="Fechar">${sol("fechar")}</button>
-        <h2 id="nvNotasTit">NOTAS DE ATUALIZAÇÃO</h2><p>Versão atual: ${escH(atual)}</p></header>
+        <h2 id="nvNotasTit">NOTAS DE ATUALIZAÇÃO</h2><p>VERSÃO ATUAL: ${escH(atual)}</p></header>
       <div class="nv-modal-c"><ol class="nv-notas">${NOTAS.slice(0, 6).map(item).join("")}</ol>
         ${NOTAS.length > 6 ? `<details class="nv-notas-ant"><summary>VERSÕES ANTERIORES</summary><ol class="nv-notas">${NOTAS.slice(6).map((n, i) => item(n, i + 6)).join("")}</ol></details>` : ""}</div>
       <footer class="nv-modal-f"><button type="button" class="nv-btn sec" data-fechar>FECHAR</button></footer></section>`;
@@ -1076,7 +1255,7 @@
     }
     NUVEM.tela = v;
     if(v !== "ticket") NUVEM.aberto = null;
-    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-perfil", "nv-v-tipos", "nv-v-ticket", "nv-v-reportes", "nv-v-trafego");
+    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-perfil", "nv-v-tipos", "nv-v-ticket", "nv-v-reportes", "nv-v-trafego", "nv-v-guia");
     document.body.classList.add("nv-v-" + v);
     document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "ticket" ? "workflow" : v)));
     if(v === "workflow") desenharWorkflow();
@@ -1085,6 +1264,7 @@
     if(v === "perfil") desenharPerfil();
     if(v === "reportes") carregarReportes();
     if(v === "trafego") desenharTrafego();
+    if(v === "guia") desenharGuia();
     if(v === "clientes" && !NUVEM.abrindoCliente) listarClientes();
     window.scrollTo(0, 0);
   }
