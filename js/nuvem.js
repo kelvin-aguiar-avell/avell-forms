@@ -525,6 +525,8 @@
   }
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V36.8", "30/12/2026", "TOTAL DE DIAS DE OS", ["Com mais de uma ordem de serviço, a tabela mostra o total de dias somando todas elas, no PDF e nos detalhes do ticket."]],
+    ["V36.7", "30/12/2026", "MELHORIA VISUAL", []],
     ["V36.6", "30/12/2026", "SERIAIS UTILIZADOS", ["Nova aba que registra os seriais das máquinas de depósito (MAI-PRE, MAI-OUT, JOI-PRE, JOI-OUT e JOI-AGT), com o ticket e quem usou.", "Um serial em uso não pode ser usado em outro ticket: o envio é barrado com o aviso de onde ele está.", "A supervisão pode marcar o serial como disponível ou em uso, sem alterar o ticket.", "No PDF e nos detalhes, as ordens de serviço aparecem em tabela, uma por linha.", "O PDF não mostra mais a barra de etapas, e o histórico fica em letras maiúsculas."]],
     ["V36.5", "30/12/2026", "SLA, REPROVAÇÃO E EXCLUSÃO", ["O SLA conta apenas o horário de trabalho: das 8:00 às 17:24, com uma hora de almoço.", "Na análise, o ticket pode ser reprovado direto, com motivo obrigatório.", "A supervisão pode excluir um ticket pelo botão ao lado do PDF.", "Campos de escrita livre aceitam no máximo 300 caracteres, com contador."]],
     ["V36.4", "30/12/2026", "PDF NO FORMATO DE REGISTRO", ["O PDF segue o layout do registro: cabeçalho com campos-chave, etapas, seções em duas colunas e histórico.", "Produto adquirido e produto para troca aparecem lado a lado, com as diferenças destacadas.", "A aba registro (PDF) do ticket mostra a mesma prévia."]],
@@ -1017,7 +1019,18 @@
     const cols = [...new Set(grupos.flat().map(([k]) => k))];
     return { cols, linhas: grupos.map(g => { const m = new Map(g); return cols.map(c => m.get(c) || "—"); }) };
   }
-  const tabelaGrupo = (g, cls) => `<table class="${cls}"><thead><tr class="sfp-blk"><th>Nº</th>${g.cols.map(c => `<th>${escH(c)}</th>`).join("")}</tr></thead><tbody>${g.linhas.map((l, i) => `<tr class="sfp-blk"><td>${i + 1}</td>${l.map(v => `<td>${escH(v)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  /* colunas de dias (ex.: DIAS DE OS) ganham total somando todas as linhas */
+  const ehDias = c => /^DIAS\b/.test(c), numDias = v => { const m = String(v).match(/\d+/); return m ? +m[0] : null; };
+  const fmtDias = v => { const n = numDias(v); return n === null ? v : `${n} ${n === 1 ? "dia" : "dias"}`; };
+  function tabelaGrupo(g, cls){
+    const temDias = g.cols.some(ehDias) && g.linhas.length > 1;
+    const total = temDias ? `<tfoot><tr class="sfp-blk sfp-total"><td></td>${g.cols.map((c, j) => {
+      if(j === 0) return `<td><b>TOTAL</b></td>`;
+      if(!ehDias(c)) return "<td></td>";
+      const soma = g.linhas.reduce((a, l) => a + (numDias(l[j]) || 0), 0);
+      return `<td><b>${soma} ${soma === 1 ? "dia" : "dias"}</b></td>`; }).join("")}</tr></tfoot>` : "";
+    return `<table class="${cls}"><thead><tr class="sfp-blk"><th>Nº</th>${g.cols.map(c => `<th>${escH(c)}</th>`).join("")}</tr></thead><tbody>${g.linhas.map((l, i) => `<tr class="sfp-blk"><td>${i + 1}</td>${l.map((v, j) => `<td>${escH(ehDias(g.cols[j]) ? fmtDias(v) : v)}</td>`).join("")}</tr>`).join("")}</tbody>${total}</table>`;
+  }
   const ehAdq = n => /PRODUTO ADQUIRIDO/.test(n), ehTroca = n => /PRODUTO PARA TROCA/.test(n);
   function htmlRegistro(sol, secs, evs){
     const st = STATUS[sol.status] || STATUS.analise, ehEst = sol.tipo === "ESTORNO";

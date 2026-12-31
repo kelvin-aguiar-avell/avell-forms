@@ -538,3 +538,5 @@ body.nv-on .nv-filtros-ser .nv-csel{min-width:200px}
 body.nv-on{-webkit-font-smoothing:antialiased}
 body.nv-on .nv-appnav .nv-mi span,body.nv-on .nv-th-btn,body.nv-on .nv-sab,body.nv-on .nv-path-i,body.nv-on .nv-btn,body.nv-on .nv-tab,body.nv-on .nv-dsec-h,body.nv-on .nv-trilha,body.nv-on .nv-hl-f dt,body.nv-on .nv-df dt,body.nv-on #form .f > span{letter-spacing:.01em!important}
 body.nv-on .nv-pg-cab h1,body.nv-on .nv-rec h1,body.nv-on .nv-hl h1,body.nv-on .nv-h3,body.nv-on .nv-sec{letter-spacing:0!important}
+.nv-grupo tfoot td{padding:7px 8px;background:var(--surface-2);border-top:1px solid var(--line-2);border-bottom:0;color:var(--ink)}
+.sfp-grupo tfoot td{padding:6px 8px;background:#FAFAF9;border-top:1px solid #DDDBDA;color:#181818}
