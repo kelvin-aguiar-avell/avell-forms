@@ -136,7 +136,7 @@
   /* ---------- workflow: etapas e papéis ---------- */
   /* etapas na ordem do solicitante; a gestão não vê a coluna de correção */
   const ETAPAS_TODAS = [
-    ["analise",   "AGUARDANDO ANÁLISE",       "Kelvin · SLA 1 dia útil"],
+    ["analise",   "AGUARDANDO ANÁLISE",       "Kelvin · SLA 2 dias úteis"],
     ["aprovacao", "AGUARDANDO APROVAÇÃO",     "Por e-mail · SLA 2 dias úteis"],
     ["correcao",  "AGUARDANDO CORREÇÃO",      "Solicitante · SLA 1 dia útil"],
     ["aprovado",  "FINALIZADO - APROVADO",    "Encerrado"],
@@ -179,7 +179,7 @@
   const chaveDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const diaUtil = d => { const w = d.getDay(); return w !== 0 && w !== 6 && !feriados(d.getFullYear()).has(chaveDia(d)); };
   /* SLA por etapa, em dias úteis contados a partir da entrada na etapa (entrada em dia não útil conta do início do próximo dia útil) */
-  const SLA = { analise: 1, enviado: 1, aprovacao: 2, segunda: 2, diretoria: 2, correcao: 1, ajustes: 1 };
+  const SLA = { analise: 2, enviado: 2, aprovacao: 2, segunda: 2, diretoria: 2, correcao: 1, ajustes: 1 };
   /* jornada: 8:00–12:00 e 13:00–17:24 (8h24 por dia útil) */
   const JORNADA = [[8 * 60, 12 * 60], [13 * 60, 17 * 60 + 24]], MIN_DIA = 504;
   function prazoSla(s){
@@ -197,6 +197,17 @@
     }
     return d;
   }
+  function minutosUteis(a, b){
+    a = new Date(a); b = new Date(b); if(!(b > a)) return 0;
+    let tot = 0; const d = new Date(a); d.setHours(0, 0, 0, 0);
+    for(let g = 0; d <= b && g < 800; g++, d.setDate(d.getDate() + 1)){
+      if(!diaUtil(d)) continue;
+      JORNADA.forEach(([i, f]) => { const ini = new Date(d); ini.setHours(0, i, 0, 0); const fim = new Date(d); fim.setHours(0, f, 0, 0);
+        const x = Math.max(ini, a), y = Math.min(fim, b); if(y > x) tot += (y - x) / 60000; });
+    }
+    return tot;
+  }
+  const fmtUtil = m => m < MIN_DIA ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, "0")}` : `${(m / MIN_DIA).toFixed(1).replace(".", ",")} ${m / MIN_DIA < 1.95 ? "dia útil" : "dias úteis"}`;
   const foraSla = s => { const p = prazoSla(s); return !!p && Date.now() > p.getTime(); };
   function selo(s){
     const p = prazoSla(s); if(!p) return "";
@@ -362,7 +373,7 @@
     const ser = document.createElement("section");
     ser.id = "nvSeriais"; ser.className = "nv-pagina nv-ser";
     ser.innerHTML = `
-      ${cabPg(sol("serial"), "ser", "MÁQUINAS DE DEPÓSITO · MAI-PRE / MAI-OUT / JOI-PRE / JOI-OUT / JOI-AGT", "SERIAIS UTILIZADOS")}
+      ${cabPg(sol("serial"), "ser", "AVELL FORMS", "SERIAIS UTILIZADOS")}
       <p class="nv-lv-meta" id="nvSerMeta"></p>
       <div class="nv-filtros-wf nv-filtros-ser">
         <label class="nv-busca">${ICO.busca}<input type="search" id="nvSerBusca" placeholder="Buscar serial, ticket ou solicitante"></label>
@@ -587,6 +598,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V36.10", "30/12/2026", "SLA E NOTIFICAÇÕES", ["O SLA de aguardando análise passa a ser de 2 dias úteis.", "A cada vez que o ticket volta para uma etapa, o prazo recomeça do zero.", "Novo indicador de SLA total, somando o tempo de todas as idas e voltas, com a média por etapa e o percentual no prazo.", "Quando um ticket chega para o responsável, há notificação com som e, com o app em segundo plano, aviso do sistema."]],
     ["V36.9", "30/12/2026", "ANEXOS", ["É possível anexar arquivos PDF ou PNG (até 10 MB cada) ao criar a solicitação e depois, dentro do ticket.", "Os anexos ficam listados no ticket para baixar, e o PDF do registro traz a lista de anexos.", "Os títulos das ações do histórico aparecem em letras maiúsculas."]],
     ["V36.8", "30/12/2026", "TOTAL DE DIAS DE OS", ["Com mais de uma ordem de serviço, a tabela mostra o total de dias somando todas elas, no PDF e nos detalhes do ticket."]],
     ["V36.7", "30/12/2026", "MELHORIA VISUAL", []],
@@ -766,7 +778,38 @@
       <div class="nv-tile"><span>TAXA DE APROVAÇÃO</span><b>${fin.length ? Math.round(apr / fin.length * 100) + "%" : "—"}</b><small>${fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
       <div class="nv-tile"><span>TICKETS QUE PRECISARAM DE CORREÇÃO</span><b>${L.length ? Math.round(corr / L.length * 100) + "%" : "—"}</b><small>${corr} DE ${L.length} TICKETS</small></div>
       <div class="nv-tile nv-tile-sla"><span>SLA VENCIDO</span><b>${vt}</b>
-        <ul>${venc.map(([t, n, de]) => `<li class="${n ? "v" : ""}"><em>${t}</em><strong>${n}</strong><small>de ${de}</small></li>`).join("")}</ul></div>`;
+        <ul>${venc.map(([t, n, de]) => `<li class="${n ? "v" : ""}"><em>${t}</em><strong>${n}</strong><small>de ${de}</small></li>`).join("")}</ul></div>
+      <div class="nv-tile nv-tile-sla nv-tile-ciclo" id="nvCiclo"><span>SLA TOTAL · IDAS E VOLTAS</span><b>…</b></div>`;
+    desenharCiclo();
+  }
+  /* SLA total: soma do tempo útil de cada passagem pelas etapas (análise, correção, aprovação), da abertura à finalização */
+  async function desenharCiclo(){
+    let { data, error } = await sb.rpc("indicadores_etapas");
+    if(error || !Array.isArray(data)){ const r = await sb.from("eventos").select("solicitacao_id,de,para,criado_em").order("criado_em", { ascending: true }); data = r.data || []; }
+    const porTk = {}; data.forEach(e => (porTk[e.solicitacao_id] = porTk[e.solicitacao_id] || []).push(e));
+    const ET = { analise: "AGUARDANDO ANÁLISE", correcao: "AGUARDANDO CORREÇÃO", aprovacao: "AGUARDANDO APROVAÇÃO" };
+    const st = { analise: { m: 0, n: 0, ok: 0 }, correcao: { m: 0, n: 0, ok: 0 }, aprovacao: { m: 0, n: 0, ok: 0 } };
+    const ciclos = [], voltas = [], agora = new Date();
+    Object.values(porTk).forEach(evs => {
+      evs.sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em));
+      let tot = 0, fim = false, nCorr = 0;
+      evs.forEach((e, i) => {
+        const et = { segunda: "aprovacao", diretoria: "aprovacao", enviado: "analise", ajustes: "correcao" }[e.para] || e.para;
+        if(et === "aprovado" || et === "recusado"){ fim = true; return; }
+        if(!st[et]) return;
+        if(et === "correcao") nCorr++;
+        const prox = evs[i + 1], m = minutosUteis(e.criado_em, prox ? prox.criado_em : agora);
+        tot += m;
+        if(prox || m > SLA[et] * MIN_DIA){ st[et].n++; st[et].m += m; if(m <= SLA[et] * MIN_DIA) st[et].ok++; }
+      });
+      if(fim){ ciclos.push(tot); voltas.push(nCorr); }
+    });
+    const el = $$("nvCiclo"); if(!el) return;
+    const media = ciclos.length ? ciclos.reduce((a, b) => a + b, 0) / ciclos.length : null;
+    const mvolt = voltas.length ? voltas.reduce((a, b) => a + b, 0) / voltas.length : 0;
+    el.innerHTML = `<span>SLA TOTAL · IDAS E VOLTAS</span><b>${media === null ? "—" : fmtUtil(media)}</b>
+      <small>${ciclos.length ? `MÉDIA DA ABERTURA À FINALIZAÇÃO · ${ciclos.length} ${ciclos.length === 1 ? "FINALIZADO" : "FINALIZADOS"} · ${mvolt.toFixed(1).replace(".", ",")} ${mvolt >= 0.95 && mvolt < 1.05 ? "CORREÇÃO" : "CORREÇÕES"} POR TICKET EM MÉDIA` : "NENHUM TICKET FINALIZADO AINDA"}</small>
+      <ul>${Object.entries(st).map(([k, v]) => `<li class="${v.n && v.ok < v.n ? "v" : ""}"><em>${ET[k]}</em><strong>${v.n ? fmtUtil(v.m / v.n) : "—"}</strong><small>${v.n ? `média por passagem · ${Math.round(v.ok / v.n * 100)}% no prazo de ${v.n}` : "sem passagens"}</small></li>`).join("")}</ul>`;
   }
 
   function filtrados(){
@@ -958,7 +1001,7 @@
     const fim = ["aprovado", "recusado"].includes(sol.status);
     const pos = { analise: 0, correcao: 0, aprovacao: 1, aprovado: 2, recusado: 2 }[etapaDe(sol)] || 0;
     const corr = ["correcao", "ajustes"].includes(sol.status);
-    const path = [["AGUARDANDO ANÁLISE", "SLA 1 dia útil"], ["AGUARDANDO APROVAÇÃO", "Por e-mail · SLA 2 dias úteis"],
+    const path = [["AGUARDANDO ANÁLISE", "SLA 2 dias úteis"], ["AGUARDANDO APROVAÇÃO", "Por e-mail · SLA 2 dias úteis"],
       [sol.status === "recusado" ? "FINALIZADO - REPROVADO" : sol.status === "aprovado" ? "FINALIZADO - APROVADO" : "FINALIZADO", "Aprovado ou reprovado"]].map(([t, d], i) => {
       let cls = i < pos || (fim && i < 2) ? "comp" : i === pos ? "atual" : "inc";
       if(i === 2 && fim) cls = sol.status === "recusado" ? "perd" : "ganho";
@@ -1281,10 +1324,31 @@
         else if(ev.para === "aprovado"){ msg = `O ${tk} foi aprovado: finalizado - aprovado.`; tipo = "ok"; }
         else if(ev.para === "recusado"){ msg = `O ${tk} foi reprovado: finalizado - reprovado.`; tipo = "err"; }
         if(msg) A.notifica(msg, tipo);
+        const chegou = (["analise", "aprovacao"].includes(ev.para) && (papel() === "supervisao" || coringa())) || (ev.para === "correcao" && meu);
+        if(chegou && msg) alertarChegada(msg);
       })
       .subscribe();
   }
 
+  /* ---------- alerta de ticket recebido: som + notificação do sistema (quando a aba está em segundo plano) ---------- */
+  let somCtx = null;
+  const liberarSom = () => { try{ somCtx = somCtx || new (window.AudioContext || window.webkitAudioContext)(); if(somCtx.state === "suspended") somCtx.resume(); }catch(e){} 
+    if(window.Notification && Notification.permission === "default" && NUVEM.perfil && !liberarSom.pediu){ liberarSom.pediu = true; try{ Notification.requestPermission(); }catch(e){} } };
+  ["click", "keydown"].forEach(ev => document.addEventListener(ev, liberarSom, { passive: true }));
+  function tocarSom(){
+    try{
+      somCtx = somCtx || new (window.AudioContext || window.webkitAudioContext)(); if(somCtx.state === "suspended") somCtx.resume();
+      const t0 = somCtx.currentTime;
+      [[880, 0], [1318.5, .16]].forEach(([f, d]) => { const o = somCtx.createOscillator(), g = somCtx.createGain();
+        o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.25, t0 + d + .02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + .45);
+        o.connect(g).connect(somCtx.destination); o.start(t0 + d); o.stop(t0 + d + .5); });
+    }catch(e){}
+  }
+  function alertarChegada(msg){
+    tocarSom();
+    if(document.hidden && window.Notification && Notification.permission === "granted"){ try{ const n = new Notification("AVELL FORMS", { body: msg, tag: "avell-forms-" + Date.now() }); n.onclick = () => { window.focus(); n.close(); }; }catch(e){} }
+  }
+  NUVEM.tocarSom = tocarSom;
   /* abre o ticket pela notificação do sininho */
   document.addEventListener("click", e => {
     const li = e.target.closest && e.target.closest("#sinoLista li");

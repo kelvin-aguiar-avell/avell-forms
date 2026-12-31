@@ -564,3 +564,7 @@ body.nv-on .nv-anx-lista .nv-ico-box svg{width:13px!important;height:13px!import
 body.nv-abas-on:not(.home) #nvAnxRec{display:block}
 #nvAnxRec{display:none}
 body.nv-on .nv-dica,body.nv-on .nv-anx-lista small,body.nv-on .nv-anx-vazio{text-transform:none!important}
+/* SLA total (idas e voltas) */
+body.nv-on #nvInd .nv-tile-ciclo{grid-column:1/-1}
+body.nv-on .nv-tile-ciclo ul{grid-template-columns:repeat(3,1fr)!important}
+body.nv-on .nv-tile-ciclo li small{text-transform:none!important}
