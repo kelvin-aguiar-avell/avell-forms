@@ -10,8 +10,8 @@ body.nv-on{
   --success:#2E844A; --warn:#DD7A01; --alert:#BA0517; --lock:#BA0517;
   --bar:#FFFFFF; --bar-ink:#181818;
   --nv-r:4px; --nv-r2:4px; --shadow:0 2px 2px 0 rgba(0,0,0,.10); --nv-sh:0 2px 2px 0 rgba(0,0,0,.10);
-  --display:"Salesforce Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --body:"Salesforce Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --tb:52px; --an:43px;
   background:var(--bg)!important; color:var(--ink); font-family:var(--body)!important; font-size:13px;
 }
@@ -423,8 +423,8 @@ body.nv-on .nv-previa .sfp{box-shadow:0 2px 2px rgba(0,0,0,.1);border:1px solid 
    REVISÃO GERAL: fonte do Salesforce, espaçamentos e componentes no padrão SLDS
    ===================================================================== */
 /* fonte padrão do Salesforce (Salesforce Sans, com Arial como alternativa) em todo o app */
-body.nv-on,body.nv-on *,.nv-login,.nv-login *,.nv-modal-fundo,.nv-modal-fundo *,.sfp,.sfp *{font-family:"Salesforce Sans",Arial,sans-serif!important}
-body.nv-on{--display:"Salesforce Sans",Arial,sans-serif;--body:"Salesforce Sans",Arial,sans-serif;--mono:"Salesforce Sans",Arial,sans-serif}
+body.nv-on,body.nv-on *,.nv-login,.nv-login *,.nv-modal-fundo,.nv-modal-fundo *,.sfp,.sfp *{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif!important}
+body.nv-on{--display:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 /* cabeçalho global mais alto: título do app afastado do menu */
 body.nv-on{--tb:60px;--an:45px}
 body.nv-on .topbar-in{padding:0 20px!important}
@@ -533,3 +533,8 @@ body.nv-on .nv-filtros-ser .nv-csel{min-width:200px}
 .sfp-grupo th{padding:5px 8px;background:#FAFAF9;border-bottom:1px solid #DDDBDA;text-align:left;font-size:9.5px;font-weight:700;letter-spacing:.03em;color:#444}
 .sfp-grupo td{padding:5px 8px;border-bottom:1px solid #E5E5E5;color:#181818;overflow-wrap:anywhere}
 .sfp-grupo th:first-child,.sfp-grupo td:first-child{width:28px;color:#706E6B}
+
+/* fonte do sistema (Segoe UI no Windows), como no Salesforce Lightning atual; espaçamento de letras mais leve */
+body.nv-on{-webkit-font-smoothing:antialiased}
+body.nv-on .nv-appnav .nv-mi span,body.nv-on .nv-th-btn,body.nv-on .nv-sab,body.nv-on .nv-path-i,body.nv-on .nv-btn,body.nv-on .nv-tab,body.nv-on .nv-dsec-h,body.nv-on .nv-trilha,body.nv-on .nv-hl-f dt,body.nv-on .nv-df dt,body.nv-on #form .f > span{letter-spacing:.01em!important}
+body.nv-on .nv-pg-cab h1,body.nv-on .nv-rec h1,body.nv-on .nv-hl h1,body.nv-on .nv-h3,body.nv-on .nv-sec{letter-spacing:0!important}
