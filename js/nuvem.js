@@ -140,6 +140,7 @@
     } finally { btn.disabled = false; }
   });
   if(tipoLink === "invite" || tipoLink === "recovery") modo("definir");
+  try{ if(localStorage.getItem("nv-saiu-inativo")){ localStorage.removeItem("nv-saiu-inativo"); msgLogin("Por segurança, a sua sessão foi encerrada após 15 minutos sem uso. Entre novamente.", "aviso"); } }catch(e){}
 
   /* ---------- sessão ---------- */
   let entrou = false, entrando = false;
@@ -164,6 +165,7 @@
     tempoReal(); carregarReportes();
     presenca();
     medirUso();
+    vigiarInatividade();
     checarBaseClientes();
   }
   sb.auth.onAuthStateChange((ev, sessao) => {
@@ -429,7 +431,6 @@
     inicio.innerHTML = `
       ${cabPg(SF + SOLIDO.casa + "</svg>", "inicio", "AVELL FORMS", "INÍCIO")}
       <div class="nv-kpis" id="nvKpis"></div>
-      <h2 class="nv-sec">INDICADORES</h2>
       <div class="nv-bloco nv-lmes"><div class="nv-lmes-cab"><div><h3 class="nv-h3" id="nvMesTit">ABERTOS NO MÊS</h3><small class="nv-sub2" id="nvMesRot"></small></div>
         <div class="nv-lmes-dir"><div class="nv-seg" id="nvPeriodo" role="tablist" aria-label="Período">${[["semana","SEMANA"],["mes","MÊS"],["ano","ANO"]].map(([k,t]) => `<button type="button" role="tab" data-p="${k}"${k === "mes" ? ' class="on" aria-selected="true"' : ""}>${t}</button>`).join("")}</div><b id="nvMesTot"></b></div></div><div id="nvGrafMes"></div></div>
       <div class="nv-ind" id="nvInd"></div>
@@ -744,6 +745,7 @@
             "Os artigos estão organizados em trilha: siga a ordem para conhecer o aplicativo do começo ao fim.",
             "Ao terminar um artigo, clique em MARCAR COMO CONCLUÍDO. O seu progresso fica salvo neste navegador.",
             "Você pode voltar a qualquer artigo pelo menu lateral ou pela busca da página inicial da central."] },
+          { t: "SAÍDA AUTOMÁTICA", p: "Por segurança, depois de 15 minutos sem uso o app encerra a sua sessão. Um minuto antes aparece um aviso: clique em CONTINUAR CONECTADO para seguir trabalhando. O uso em qualquer aba aberta do app conta como atividade." },
           { nota: "A central de orientação fica sempre disponível no ícone de ajuda, no canto superior direito." }
         ] },
         { id: "navegacao", tit: "NAVEGAÇÃO E MENUS", min: 3, resumo: "Onde fica cada coisa: barra superior, menu principal e busca.", secoes: [
@@ -1003,6 +1005,45 @@
     pop.innerHTML = `<div class="nv-on-cab"><b>ONLINE AGORA</b><span>${L.length}</span></div><ul>${L.map(u => `<li>${avatarHtml(u.nome, u.avatar)}<span><b>${escH(u.nome.toUpperCase())}${u.id === eu ? " (VOCÊ)" : ""}</b><small>Desde ${new Date(u.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></span><i class="nv-on-dot"></i></li>`).join("") || '<li class="nv-anx-vazio">Ninguém online.</li>'}</ul>`;
   }
   /* ---------- uso do app (para o TRÁFEGO): visita ao abrir + minutos de uso ativo ---------- */
+  /* ---------- sessão: sai sozinho após 15 minutos sem uso (aviso no último minuto) ---------- */
+  const INATIVO_MS = 15 * 60000, AVISO_MS = 60000, ULT_K = "nv-ultimo-uso";
+  function vigiarInatividade(){
+    if(vigiarInatividade.ok) return; vigiarInatividade.ok = true;
+    let ultimo = Date.now(), avisando = false;
+    const marcar = () => { if(avisando) return; ultimo = Date.now(); try{ localStorage.setItem(ULT_K, String(ultimo)); }catch(e){} };
+    ["mousemove", "mousedown", "keydown", "scroll", "touchstart", "wheel"].forEach(ev => document.addEventListener(ev, marcar, { passive: true, capture: true }));
+    window.addEventListener("storage", e => { if(e.key === ULT_K && +e.newValue > ultimo){ ultimo = +e.newValue; if(avisando) fecharAviso(); } });   /* uso em outra aba conta */
+    marcar();
+    let m = null;
+    const fecharAviso = () => { avisando = false; if(m){ m.hidden = true; document.body.classList.remove("nv-modal-on"); } };
+    const abrirAviso = () => {
+      avisando = true;
+      if(!m){
+        m = document.createElement("div"); m.className = "nv-modal-fundo nv-inativo"; document.body.appendChild(m);
+        m.innerHTML = `<section class="nv-modal" role="alertdialog" aria-modal="true" aria-labelledby="nvInatTit" aria-describedby="nvInatTxt">
+          <header class="nv-modal-h"><h2 id="nvInatTit">SUA SESSÃO VAI EXPIRAR</h2></header>
+          <div class="nv-modal-c nv-inat-c"><div class="nv-inat-ico">${SF + SOLIDO.relogio}</svg></div><p id="nvInatTxt">Por segurança, você será desconectado em <b id="nvInatSeg">60</b> segundos por falta de uso.</p></div>
+          <footer class="nv-modal-f"><button type="button" class="nv-btn sec" id="nvInatSair">SAIR AGORA</button><button type="button" class="nv-btn" id="nvInatFicar">CONTINUAR CONECTADO</button></footer></section>`;
+        $$("nvInatFicar").addEventListener("click", () => { fecharAviso(); marcar(); });
+        $$("nvInatSair").addEventListener("click", () => sairPorInatividade());
+      }
+      m.hidden = false; document.body.classList.add("nv-modal-on"); $$("nvInatFicar").focus();
+    };
+    async function sairPorInatividade(){
+      fecharAviso(); clearInterval(t);
+      try{ localStorage.setItem("nv-saiu-inativo", "1"); }catch(e){}
+      await sb.auth.signOut();
+    }
+    const t = setInterval(() => {
+      try{ const o = +localStorage.getItem(ULT_K); if(o > ultimo) ultimo = o; }catch(e){}
+      const ocioso = Date.now() - ultimo;
+      if(ocioso >= INATIVO_MS) return sairPorInatividade();
+      if(ocioso >= INATIVO_MS - AVISO_MS){ if(!avisando) abrirAviso(); const sg = $$("nvInatSeg"); if(sg) sg.textContent = Math.max(0, Math.ceil((INATIVO_MS - ocioso) / 1000)); }
+      else if(avisando) fecharAviso();
+    }, 1000);
+  }
+  NUVEM.inatividade = { INATIVO_MS };
+
   function medirUso(){
     sb.rpc("registrar_acesso", { p_visita: true, p_minutos: 0 });
     let ultimo = Date.now(), acum = 0;
@@ -1260,6 +1301,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V40.6", "31/12/2026", "SAÍDA AUTOMÁTICA", ["Por segurança, o app encerra a sessão após 15 minutos sem uso. Um minuto antes, aparece um aviso com a opção de continuar conectado."]],
     ["V40.5", "31/12/2026", "MELHORIA VISUAL", []],
     ["V40.3", "31/12/2026", "MELHORIA VISUAL", []],
     ["V40.2", "31/12/2026", "MELHORIA VISUAL", []],
