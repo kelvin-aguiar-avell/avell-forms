@@ -11,11 +11,11 @@ const MAX_TENTATIVAS = 6;
 
 const resp = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
-// formato das ações (caixa alta e negrito; comentário em texto normal):
-//   ANÁLISE DE SUBSTITUIÇÃO VIA AVELL FORMS
-//   AÇÃO: ENVIOU PARA ANÁLISE
-//   RESPONSÁVEL AÇÃO: KELVIN AGUIAR · 31/12/2026 02:07
-//   COMENTÁRIO: Texto do motivo.
+// formato das ações: cartão no estilo do AVELL FORMS (inspirado no Salesforce)
+//   ANÁLISE DE SUBSTITUIÇÃO VIA AVELL FORMS      → cabeçalho em negrito
+//   AÇÃO: INFORMOU O RETORNO: APROVADO           → selo colorido conforme o resultado
+//   RESPONSÁVEL AÇÃO: KELVIN AGUIAR · 31/12/2026 02:12
+//   COMENTÁRIO: Autorizado.                      → texto normal
 const caixaAlta = (t: string) => t.trim().replace(/\.+$/, "").toLocaleUpperCase("pt-BR");
 const frase = (t: string) => {
   let x = t.trim().replace(/\s+/g, " ");
@@ -24,14 +24,27 @@ const frase = (t: string) => {
   return /[.!?…]$/.test(x) ? x : x + ".";
 };
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const corAcao = (t: string) =>
+  /REPROV/.test(t) ? ["#BA0517", "#FEF1EE"] :
+  /APROVADO|APROVOU/.test(t) ? ["#2E844A", "#EBF7E6"] :
+  /CORREÇÃO/.test(t) ? ["#A96404", "#FEF1E1"] : ["#0176D3", "#EEF4FF"];
 const htmlAcao = (i: { texto: string; origem?: string | null; titulo?: string | null; autor?: string | null; quando_txt?: string | null; comentario?: string | null }) => {
-  const linhas: string[] = [];
-  if (i.origem) linhas.push(caixaAlta(i.origem));
-  linhas.push("AÇÃO: " + caixaAlta(i.titulo || i.texto));
+  const acao = caixaAlta(i.titulo || i.texto), [cor, fundo] = corAcao(acao);
+  const fonte = "font-family:'Segoe UI',Arial,Helvetica,sans-serif;";
+  const rot = `padding:8px 14px;${fonte}font-size:12px;color:#706E6B;white-space:nowrap;vertical-align:middle;width:1%;`;
+  const val = `padding:8px 14px 8px 0;${fonte}font-size:13px;color:#181818;vertical-align:middle;`;
+  const linha = (r: string, v: string, ultima = false) =>
+    `<tr><td style="${rot}${ultima ? "" : "border-bottom:1px solid #E5E5E5;"}">${r}</td><td style="${val}${ultima ? "" : "border-bottom:1px solid #E5E5E5;"}">${v}</td></tr>`;
   const quem = [i.autor, i.quando_txt].filter(Boolean).join(" · ");
-  if (quem) linhas.push("RESPONSÁVEL AÇÃO: " + caixaAlta(quem));
-  return `<p>${linhas.map(l => `<strong>${esc(l)}</strong>`).join("<br>")}</p>`
-    + (i.comentario ? `<p><strong>COMENTÁRIO:</strong> ${esc(frase(i.comentario))}</p>` : "");
+  const linhas = [
+    ["AÇÃO:", `<span style="display:inline-block;padding:2px 10px;border-radius:12px;background:${fundo};color:${cor};${fonte}font-size:12px;font-weight:700;">${esc(acao)}</span>`],
+    ...(quem ? [["RESPONSÁVEL AÇÃO:", esc(caixaAlta(quem))]] : []),
+    ...(i.comentario ? [["COMENTÁRIO:", esc(frase(i.comentario))]] : []),
+  ];
+  return `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border:1px solid #DDDBDA;border-left:4px solid ${cor};border-radius:4px;background:#FFFFFF;max-width:620px;">`
+    + `<tr><td colspan="2" style="padding:10px 14px;background:#F3F3F3;border-bottom:1px solid #DDDBDA;${fonte}font-size:13px;font-weight:700;color:#181818;letter-spacing:.02em;">${esc(caixaAlta(i.origem || "AVELL FORMS"))}</td></tr>`
+    + linhas.map((l, k) => linha(l[0], l[1], k === linhas.length - 1)).join("")
+    + `</table>`;
 };
 
 Deno.serve(async (req) => {
