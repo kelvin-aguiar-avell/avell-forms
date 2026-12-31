@@ -949,3 +949,68 @@ body.nv-on .sino-lista li:hover .sino-del,.sino-del:focus-visible{opacity:1}
 .sino-acao.perigo{color:#BA0517}
 .sino-acao:disabled{color:var(--muted);text-decoration:none;cursor:default}
 @media (hover:none){.sino-del{opacity:1}}
+/* ---------- login no estilo do Salesforce ---------- */
+.nv-login{display:grid!important;grid-template-columns:minmax(420px,44%) 1fr;padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:#F3F3F3!important;overflow:auto}
+.nv-login[hidden]{display:none!important}
+.nv-lg-lado{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px 16px;background:#F3F3F3;min-height:100vh;box-sizing:border-box}
+.nv-lg-caixa{width:100%;max-width:380px;margin:auto 0}
+.nv-lg-marca{justify-content:center;margin:0 0 22px!important}
+.nv-lg-card{padding:24px 24px 18px;background:#fff;border:1px solid #DDDBDA;border-radius:4px;box-shadow:0 2px 2px rgba(0,0,0,.1)}
+.nv-lg-card h1{margin:0 0 4px!important;font-size:20px!important;font-weight:700!important;letter-spacing:.02em;color:#181818;text-align:left!important}
+.nv-lg-card .nv-sub{margin:0 0 18px!important;font-size:13px!important;color:#706E6B!important;text-align:left!important}
+.nv-lg-card form{display:flex;flex-direction:column;gap:14px}
+.nv-lg-campo{display:flex;flex-direction:column;gap:4px}
+.nv-lg-campo[hidden]{display:none!important}
+.nv-lg-campo label{font-size:12px;font-weight:700;letter-spacing:.03em;color:#444}
+.nv-login .nv-lg-campo input{width:100%;box-sizing:border-box;height:40px!important;margin:0!important;padding:0 12px!important;border:1px solid #C9C9C9!important;border-radius:4px!important;background:#fff!important;color:#181818!important;font-size:14px!important}
+.nv-login .nv-lg-campo input:focus{border-color:#1B96FF!important;box-shadow:0 0 3px #0176D3!important;outline:0}
+.nv-lg-senha{position:relative}
+.nv-login .nv-lg-senha input{padding-right:42px!important}
+.nv-lg-olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:4px;background:transparent;color:#747474;cursor:pointer}
+.nv-lg-olho svg{width:18px;height:18px}
+.nv-lg-olho:hover,.nv-lg-olho.on{color:#0176D3}
+.nv-login .nv-lg-card .nv-btn{width:100%;height:40px!important;margin:4px 0 0!important;border-radius:4px!important;background:#0176D3!important;border:1px solid #0176D3!important;color:#fff!important;font-size:14px!important;font-weight:700!important;letter-spacing:.03em}
+.nv-login .nv-lg-card .nv-btn:hover{background:#014486!important;border-color:#014486!important}
+.nv-login .nv-lg-card .nv-btn:disabled{opacity:.7}
+.nv-lg-lembrar{display:flex;align-items:center;gap:8px;font-size:13px;color:#444;cursor:pointer;user-select:none}
+.nv-lg-lembrar[hidden]{display:none!important}
+.nv-login .nv-lg-lembrar input{width:16px!important;height:16px!important;margin:0!important;accent-color:#0176D3}
+.nv-lg-links{display:flex;justify-content:flex-start;margin-top:14px;padding-top:12px;border-top:1px solid #E5E5E5}
+.nv-login .nv-lg-links .nv-link{padding:0!important;margin:0!important;background:none!important;border:0!important;font-size:13px!important;color:#0176D3!important;cursor:pointer}
+.nv-login .nv-lg-links .nv-link:hover{text-decoration:underline}
+.nv-lg-req{margin:-4px 0 0;padding:10px 12px;list-style:none;border-radius:4px;background:#F3F3F3;display:flex;flex-direction:column;gap:5px}
+.nv-lg-req[hidden]{display:none!important}
+.nv-lg-req li{position:relative;padding-left:22px;font-size:12.5px;color:#706E6B}
+.nv-lg-req li::before{content:"";position:absolute;left:0;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;border:1.5px solid #C9C9C9;box-sizing:border-box}
+.nv-lg-req li.ok{color:#2E844A}
+.nv-lg-req li.ok::before{border:0;background:#2E844A url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z'/%3E%3C/svg%3E") center/10px no-repeat}
+.nv-login .nv-msg{margin:0!important;border-radius:4px!important;font-size:13px}
+.nv-lg-ajuda{margin:16px 0 0;text-align:center;font-size:12.5px;color:#706E6B}
+.nv-lg-rod{margin-top:24px;font-size:11.5px;color:#706E6B;text-align:center}
+.nv-lg-hero{position:relative;overflow:hidden;display:flex;align-items:center;padding:48px 64px;color:#fff;background:radial-gradient(circle at 85% 15%,rgba(27,150,255,.55),transparent 45%),radial-gradient(circle at 10% 90%,rgba(1,118,211,.6),transparent 50%),linear-gradient(135deg,#032D60 0%,#014486 55%,#0176D3 100%)}
+.nv-lg-hero::before,.nv-lg-hero::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.12)}
+.nv-lg-hero::before{width:520px;height:520px;right:-160px;top:-180px}
+.nv-lg-hero::after{width:380px;height:380px;right:-60px;bottom:-200px}
+.nv-lg-hero-in{position:relative;max-width:520px}
+.nv-lg-hero small{font-size:12px;font-weight:700;letter-spacing:.1em;color:#90D0FE}
+.nv-lg-hero h2{margin:8px 0 12px;font-size:40px;font-weight:700;letter-spacing:.02em;line-height:1.1;color:#fff}
+.nv-lg-hero p{margin:0 0 32px;font-size:16px;line-height:1.55;color:rgba(255,255,255,.85)}
+.nv-lg-hero ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:18px}
+.nv-lg-hero li{display:flex;align-items:flex-start;gap:14px;font-size:14px;line-height:1.45;color:rgba(255,255,255,.85)}
+.nv-lg-hero li span{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}
+.nv-lg-hero li span svg{width:20px;height:20px;fill:#fff}
+.nv-lg-hero li b{display:block;font-size:13px;letter-spacing:.05em;color:#fff;margin-bottom:2px}
+@media (max-width:900px){.nv-login{grid-template-columns:1fr}.nv-lg-hero{display:none}}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .nv-login,:root:not([data-theme="light"]) .nv-lg-lado{background:#16181C!important}
+  :root:not([data-theme="light"]) .nv-lg-card{background:#222428;border-color:#3A3D43}
+  :root:not([data-theme="light"]) .nv-lg-card h1{color:#ECECEC}
+  :root:not([data-theme="light"]) .nv-lg-campo label,:root:not([data-theme="light"]) .nv-lg-lembrar{color:#C9CBCF}
+  :root:not([data-theme="light"]) .nv-login .nv-lg-campo input{background:#1B1D21!important;border-color:#4A4E55!important;color:#ECECEC!important}
+  :root:not([data-theme="light"]) .nv-lg-req{background:#2A2D32}
+  :root:not([data-theme="light"]) .nv-lg-links{border-color:#33363C}
+}
+.nv-login .nv-lg-hero p,.nv-login .nv-lg-hero li div,.nv-login .nv-lg-req li,.nv-login .nv-lg-lembrar span,.nv-login .nv-lg-ajuda,.nv-login .nv-lg-rod,.nv-login .nv-sub,.nv-login .nv-msg,.nv-login .nv-link{text-transform:none!important}
+.nv-login .nv-lg-hero li b{text-transform:uppercase!important}
+.nv-login[data-modo="definir"] .nv-lg-links,.nv-login[data-modo="definir"] .nv-lg-ajuda{display:none}
+.nv-login .nv-lg-campo input,.nv-login .nv-lg-campo input::placeholder{text-transform:none!important}

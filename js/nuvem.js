@@ -43,37 +43,76 @@
   const logo = document.querySelector(".brand img");
   const login = document.createElement("div");
   login.id = "nvLogin"; login.className = "nv-login";
+  const OLHO = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 5C6.5 5 2.7 9.1 1.5 12c1.2 2.9 5 7 10.5 7s9.3-4.1 10.5-7C21.3 9.1 17.5 5 12 5zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
+  const ICO_LG = { pasta: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h6l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>',
+    relogio: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6 3.7 2.2-1 1.7L11 13.4V6h2z"/></svg>',
+    elo: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.4-3.4a3 3 0 0 1 4.2 4.2l-2.1 2.1-1.4-1.4 2.1-2.1a1 1 0 0 0-1.4-1.4L12 13.4a1 1 0 0 1-1.4 0zm2.8-2.8a1 1 0 0 1 0 1.4L10 15.4a3 3 0 0 1-4.2-4.2l2.1-2.1 1.4 1.4-2.1 2.1a1 1 0 0 0 1.4 1.4L12 10.6a1 1 0 0 1 1.4 0z"/></svg>' };
   login.innerHTML = `
-    <div class="nv-card" role="dialog" aria-labelledby="nvTit">
-      <div class="nv-marca">${logo ? `<img src="${logo.src}" alt="Avell">` : ""}<i></i><span>FORMS</span></div>
-      <h1 id="nvTit">ENTRAR</h1>
-      <p class="nv-sub" id="nvSub">Use o seu e-mail da Avell e a sua senha.</p>
-      <form id="nvForm" novalidate autocomplete="on">
-        <input type="email" id="nvEmail" placeholder="E-mail" autocomplete="username" required>
-        <input type="password" id="nvSenha" placeholder="Senha" autocomplete="current-password" required>
-        <input type="password" id="nvSenha2" placeholder="Repita a nova senha" autocomplete="new-password" hidden>
-        <p class="nv-msg" id="nvMsg" hidden></p>
-        <button type="submit" class="nv-btn" id="nvEntrar">ENTRAR</button>
-      </form>
-      <button type="button" class="nv-link" id="nvEsqueci">Esqueci minha senha</button>
-    </div>`;
+    <main class="nv-lg-lado" role="dialog" aria-labelledby="nvTit">
+      <div class="nv-lg-caixa">
+        <div class="nv-marca nv-lg-marca">${logo ? `<img src="${logo.src}" alt="Avell">` : ""}<i></i><span>FORMS</span></div>
+        <div class="nv-lg-card">
+          <h1 id="nvTit">ENTRAR</h1>
+          <p class="nv-sub" id="nvSub">Use o seu e-mail corporativo da Avell.</p>
+          <form id="nvForm" novalidate autocomplete="on">
+            <div class="nv-lg-campo" id="nvCpEmail"><label for="nvEmail">E-MAIL</label><input type="email" id="nvEmail" placeholder="nome@avell.com.br" autocomplete="username" required></div>
+            <div class="nv-lg-campo" id="nvCpSenha"><label for="nvSenha" id="nvRotSenha">SENHA</label><div class="nv-lg-senha"><input type="password" id="nvSenha" autocomplete="current-password" required><button type="button" class="nv-lg-olho" data-alvo="nvSenha" aria-label="Mostrar senha" title="Mostrar senha">${OLHO}</button></div></div>
+            <div class="nv-lg-campo" id="nvCpSenha2" hidden><label for="nvSenha2">CONFIRMAR NOVA SENHA</label><div class="nv-lg-senha"><input type="password" id="nvSenha2" autocomplete="new-password"><button type="button" class="nv-lg-olho" data-alvo="nvSenha2" aria-label="Mostrar senha" title="Mostrar senha">${OLHO}</button></div></div>
+            <ul class="nv-lg-req" id="nvReq" hidden><li data-r="tam">Pelo menos 8 caracteres</li><li data-r="letra">Ao menos uma letra</li><li data-r="num">Ao menos um número</li><li data-r="igual">As duas senhas são iguais</li></ul>
+            <p class="nv-msg" id="nvMsg" hidden></p>
+            <button type="submit" class="nv-btn" id="nvEntrar">ENTRAR</button>
+            <label class="nv-lg-lembrar" id="nvCpLembrar"><input type="checkbox" id="nvLembrar"><span>Lembrar meu e-mail</span></label>
+          </form>
+          <div class="nv-lg-links"><button type="button" class="nv-link" id="nvEsqueci">Esqueceu sua senha?</button></div>
+        </div>
+        <p class="nv-lg-ajuda">Ainda não tem acesso? Fale com a supervisão de Pós-Vendas.</p>
+      </div>
+      <footer class="nv-lg-rod">© ${new Date().getFullYear()} Avell. Todos os direitos reservados.</footer>
+    </main>
+    <aside class="nv-lg-hero" aria-hidden="true">
+      <div class="nv-lg-hero-in">
+        <small>PÓS-VENDAS AVELL</small>
+        <h2>AVELL FORMS</h2>
+        <p>Análises de substituição e de restituição do registro à decisão, com prazos, histórico e integração ao Movidesk.</p>
+        <ul>
+          <li><span>${ICO_LG.pasta}</span><div><b>TUDO EM UM SÓ LUGAR</b>Solicitações, anexos e histórico de cada ticket.</div></li>
+          <li><span>${ICO_LG.relogio}</span><div><b>PRAZOS SOB CONTROLE</b>SLA por etapa, contado em dias úteis.</div></li>
+          <li><span>${ICO_LG.elo}</span><div><b>INTEGRADO AO MOVIDESK</b>Cada etapa registrada no ticket do cliente.</div></li>
+        </ul>
+      </div>
+    </aside>`;
   document.body.appendChild(login);
   document.body.classList.add("nv-fora");
   let modoLogin = "entrar";   /* entrar | esqueci | definir */
   function msgLogin(t, tipo){ const m = $$("nvMsg"); m.textContent = t || ""; m.hidden = !t; m.className = "nv-msg" + (tipo ? " " + tipo : ""); }
   function modo(m){
     modoLogin = m; msgLogin("");
-    const em = $$("nvEmail"), s1 = $$("nvSenha"), s2 = $$("nvSenha2");
-    em.hidden = m === "definir"; s1.hidden = m === "esqueci"; s2.hidden = m !== "definir";
-    s1.placeholder = m === "definir" ? "Nova senha (mínimo 8 caracteres)" : "Senha";
+    const s1 = $$("nvSenha");
+    $$("nvCpEmail").hidden = m === "definir"; $$("nvCpSenha").hidden = m === "esqueci"; $$("nvCpSenha2").hidden = m !== "definir";
+    $$("nvReq").hidden = m !== "definir"; $$("nvCpLembrar").hidden = m !== "entrar";
+    $$("nvRotSenha").textContent = m === "definir" ? "NOVA SENHA" : "SENHA";
+    login.dataset.modo = m; conferirReq();
     s1.autocomplete = m === "definir" ? "new-password" : "current-password";
     $$("nvTit").textContent = m === "definir" ? "CRIAR SENHA" : m === "esqueci" ? "RECUPERAR SENHA" : "ENTRAR";
-    $$("nvSub").textContent = m === "definir" ? "Crie a sua senha para acessar o AVELL FORMS." : m === "esqueci" ? "Informe o seu e-mail e enviaremos um link para criar uma nova senha." : "Use o seu e-mail da Avell e a sua senha.";
+    $$("nvSub").textContent = m === "definir" ? "Crie a sua senha para acessar o AVELL FORMS." : m === "esqueci" ? "Informe o seu e-mail corporativo. Enviaremos um link para você criar uma nova senha." : "Use o seu e-mail corporativo da Avell.";
     $$("nvEntrar").textContent = m === "definir" ? "SALVAR SENHA" : m === "esqueci" ? "ENVIAR LINK" : "ENTRAR";
-    $$("nvEsqueci").textContent = m === "esqueci" ? "Voltar para o login" : "Esqueci minha senha";
+    $$("nvEsqueci").textContent = m === "esqueci" ? "Voltar para o login" : "Esqueceu sua senha?";
     $$("nvEsqueci").hidden = m === "definir";
   }
   $$("nvEsqueci").addEventListener("click", () => modo(modoLogin === "esqueci" ? "entrar" : "esqueci"));
+  function conferirReq(){
+    const a = $$("nvSenha").value, b = $$("nvSenha2").value;
+    const ok = { tam: a.length >= 8, letra: /[A-Za-zÀ-ÿ]/.test(a), num: /\d/.test(a), igual: !!a && a === b };
+    $$("nvReq").querySelectorAll("li").forEach(li => li.classList.toggle("ok", ok[li.dataset.r]));
+    return Object.values(ok).every(Boolean);
+  }
+  ["nvSenha", "nvSenha2"].forEach(id => $$(id).addEventListener("input", conferirReq));
+  login.querySelectorAll(".nv-lg-olho").forEach(b => b.addEventListener("click", () => {
+    const inp = $$(b.dataset.alvo), ver = inp.type === "password"; inp.type = ver ? "text" : "password";
+    b.classList.toggle("on", ver); b.setAttribute("aria-label", ver ? "Ocultar senha" : "Mostrar senha"); b.title = ver ? "Ocultar senha" : "Mostrar senha";
+  }));
+  const LEMBRAR = "nv-lembrar-email";
+  try{ const em = localStorage.getItem(LEMBRAR); if(em){ $$("nvEmail").value = em; $$("nvLembrar").checked = true; } }catch(e){}
   $$("nvForm").addEventListener("submit", async e => {
     e.preventDefault();
     const btn = $$("nvEntrar"); btn.disabled = true;
@@ -81,6 +120,7 @@
       if(modoLogin === "entrar"){
         const email = $$("nvEmail").value.trim(), password = $$("nvSenha").value;
         if(!email || !password){ msgLogin("Informe o e-mail e a senha.", "err"); return; }
+        try{ if($$("nvLembrar").checked) localStorage.setItem(LEMBRAR, email); else localStorage.removeItem(LEMBRAR); }catch(e){}
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if(error) msgLogin(/invalid/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + error.message, "err");
       } else if(modoLogin === "esqueci"){
@@ -91,8 +131,7 @@
         else msgLogin("Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha.", "ok");
       } else {
         const s1 = $$("nvSenha").value, s2 = $$("nvSenha2").value;
-        if(s1.length < 8){ msgLogin("A senha precisa ter pelo menos 8 caracteres.", "err"); return; }
-        if(s1 !== s2){ msgLogin("As senhas não são iguais.", "err"); return; }
+        if(!conferirReq()){ msgLogin(s1 !== s2 && s1.length >= 8 ? "As senhas não são iguais." : "A nova senha ainda não atende a todos os requisitos.", "err"); return; }
         const { error } = await sb.auth.updateUser({ password: s1 });
         /* "nova senha igual à anterior" = a senha já está salva (ex.: clique duplo): segue para o app */
         if(error && !/different from the old/i.test(error.message)){ msgLogin("Não foi possível salvar a senha: " + error.message, "err"); return; }
@@ -1215,6 +1254,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V39.7", "31/12/2026", "NOVA TELA DE ENTRADA", ["A tela de entrada foi redesenhada: agora tem opção de mostrar a senha e de lembrar o seu e-mail.", "Ao criar ou trocar a senha, os requisitos aparecem na tela e são conferidos enquanto você digita."]],
     ["V39.6", "31/12/2026", "EXCLUIR NOTIFICAÇÕES", ["Agora é possível excluir notificações: uma a uma, pelo X ao lado de cada aviso, ou de uma vez com EXCLUIR LIDAS e EXCLUIR TODAS, no rodapé do painel."]],
     ["V38.7", "31/12/2026", "MELHORIA VISUAL", []],
     ["V38.5", "31/12/2026", "NOVA CENTRAL DE ORIENTAÇÃO", ["A central de orientação agora é uma página própria, com uma trilha de treinamento completa: artigos organizados por tema, progresso salvo e navegação entre os artigos."]],
