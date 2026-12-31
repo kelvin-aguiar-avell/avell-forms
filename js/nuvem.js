@@ -358,7 +358,7 @@
         <div class="nv-lmenu" id="nvLMenu" role="menu" hidden>
           <button type="button" role="menuitem" data-a="notas">${sol("notas")}<span>NOTAS DE ATUALIZAÇÃO</span><i class="nv-ldot" id="nvLDot" hidden></i><small class="nv-lver">${escH(window.AVELL_VERSAO || "")}</small></button>
           <button type="button" role="menuitem" data-a="reportes">${sol("bug")}<span>CENTRAL DE REPORTES</span><i class="nv-lcont" id="nvRepN" hidden></i></button>
-          ${p.papel === "supervisao" || p.coringa ? `<button type="button" role="menuitem" data-a="trafego">${sol("grafico")}<span>TRÁFEGO</span></button>` : ""}
+          ${p.papel === "supervisao" || p.coringa ? `<button type="button" role="menuitem" data-a="trafego">${sol("grafico")}<span>TRÁFEGO</span></button><button type="button" role="menuitem" data-a="movidesk">${sol("externo")}<span>INTEGRAÇÃO MOVIDESK</span></button>` : ""}
         </div></div>`
       + `<button type="button" class="nv-mi nv-mi-novo" data-v="tipos" aria-label="Nova solicitação" data-tip="Nova solicitação">${SF + SOLIDO.mais}</svg></button>`
       + MENU.filter(([v]) => v !== "tipos" && v !== "inicio").map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
@@ -367,7 +367,7 @@
     const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
     const lmAbre = ab => { lm.hidden = !ab; wf2.setAttribute("aria-expanded", String(ab)); if(ab) lm.querySelector("button").focus(); };
     wf2.addEventListener("click", e => { e.stopPropagation(); lmAbre(lm.hidden); });
-    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); if(b.dataset.a === "notas") return abrirNotas(); if(b.dataset.a === "trafego") return irPara("trafego"); if(b.dataset.a === "reportes") return irPara("reportes"); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
+    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); if(b.dataset.a === "notas") return abrirNotas(); if(b.dataset.a === "trafego") return irPara("trafego"); if(b.dataset.a === "reportes") return irPara("reportes"); if(b.dataset.a === "movidesk") return irPara("movidesk"); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
     document.addEventListener("click", () => { if(!lm.hidden) lmAbre(false); });
     document.addEventListener("keydown", e => { if(e.key === "Escape" && !lm.hidden){ lmAbre(false); wf2.focus(); } });
     sincNotasDot();
@@ -446,6 +446,11 @@
       tf.innerHTML = `${cabPg(sol("grafico"), "traf", "AVELL FORMS", "TRÁFEGO", `<div class="nv-seg" id="nvTrafPer">${[[7, "7 DIAS"], [30, "30 DIAS"], [90, "90 DIAS"]].map(([d, t]) => `<button type="button" data-d="${d}"${d === 30 ? ' class="on"' : ""}>${t}</button>`).join("")}</div>`)}
         <div class="nv-bloco nv-cartao nv-traf-cartao"><div id="nvTrafCorpo"><p class="nv-vazio">Carregando…</p></div></div>`;
       main.insertBefore(tf, rp.nextSibling); antesTk = tf;
+      const mv = document.createElement("section");
+      mv.id = "nvMovidesk"; mv.className = "nv-pagina nv-mvd";
+      mv.innerHTML = `${cabPg(sol("externo"), "mvd", "AVELL FORMS", "INTEGRAÇÃO MOVIDESK", `<button type="button" class="nv-btn sec nv-btn-ico" id="nvMvdAtualizar">ATUALIZAR</button>`)}<div id="nvMvdCorpo"><p class="nv-vazio">Carregando…</p></div>`;
+      main.insertBefore(mv, tf.nextSibling); antesTk = mv;
+      $$("nvMvdAtualizar").addEventListener("click", desenharMovidesk);
       tf.querySelectorAll("#nvTrafPer button").forEach(b => b.addEventListener("click", () => { NUVEM.trafDias = +b.dataset.d; tf.querySelectorAll("#nvTrafPer button").forEach(x => x.classList.toggle("on", x === b)); desenharTrafego(); }));
     }
     const gp = document.createElement("section");
@@ -872,6 +877,7 @@
           "Os reportes de todos os usuários chegam para você, com notificação e aviso sonoro.",
           "Abra o reporte, escreva a resposta (até 300 caracteres) e clique em RESPONDER. Quem reportou é notificado.",
           "Depois de respondido, o reporte não pode ser reaberto nem alterado.", "Para remover um reporte, abra-o e use EXCLUIR. A exclusão apaga também o anexo e não pode ser desfeita."] },
+        { t: "INTEGRAÇÃO MOVIDESK", itens: ["A cada registro e decisão, o AVELL FORMS inclui uma ação interna no ticket do Movidesk com o mesmo protocolo, assinada pelo agente AVELL FORMS.", "Nas bolinhas, INTEGRAÇÃO MOVIDESK mostra a situação, as últimas ações enviadas e os erros, com a opção de reenviar.", "No modo teste, só as solicitações registradas por você geram ações. Use ATIVAR PARA TODOS depois de conferir o ticket de teste."] },
         { t: "TRÁFEGO", p: "Nas bolinhas, TRÁFEGO mostra quem mais usa o aplicativo: visitas, tempo de uso ativo, dias ativos e tickets enviados, nos últimos 7, 30 ou 90 dias." }
       ] }
     ] });
@@ -1120,6 +1126,40 @@
     }
   }
 
+  /* ---------- integração com o Movidesk (painel da supervisão) ---------- */
+  const MVD_ST = { pendente: ["NA FILA", "st-env"], ok: ["ENVIADA", "st-apr"], erro: ["ERRO", "st-rec"] };
+  async function desenharMovidesk(){
+    const corpo = $$("nvMvdCorpo"); if(!corpo) return;
+    const { data: d, error } = await sb.rpc("movidesk_painel");
+    if(error){ corpo.innerHTML = `<div class="nv-bloco nv-cartao nv-mvd-cartao"><p class="nv-vazio">Não foi possível carregar a integração: ${escH(error.message)}</p></div>`; return; }
+    const F = d.fila || [], n = st => F.filter(f => f.status === st).length;
+    const link = pr => `https://avell.movidesk.com/Ticket/EditByProtocol/${encodeURIComponent(pr)}`;
+    corpo.innerHTML = `<div class="nv-bloco nv-cartao nv-mvd-cartao">
+        <div class="nv-mvd-sit"><span class="nv-mvd-dot ${d.ativo ? "on" : ""}"></span><div><small>SITUAÇÃO</small><b>${d.ativo ? "ATIVA PARA TODOS" : "MODO TESTE"}</b>
+          <p>${d.ativo ? "Toda solicitação com protocolo gera uma ação interna no ticket do Movidesk a cada etapa." : "Só as solicitações registradas por você geram ações no Movidesk. Crie uma solicitação com o protocolo de um ticket de teste e acompanhe abaixo."}</p></div>
+          <span class="nv-esp"></span><button type="button" class="nv-btn ${d.ativo ? "sec" : ""}" id="nvMvdAtivar">${d.ativo ? "VOLTAR PARA MODO TESTE" : "ATIVAR PARA TODOS"}</button></div>
+        <dl class="nv-hl-campos nv-mvd-kpis"><div class="nv-hl-f"><dt>AGENTE</dt><dd>${escH(d.agente_nome || "—")} ${d.agente_id ? "· ENCONTRADO" : "· AINDA NÃO LOCALIZADO"}</dd></div><div class="nv-hl-f"><dt>ENVIADAS</dt><dd>${n("ok")}</dd></div><div class="nv-hl-f"><dt>NA FILA</dt><dd>${n("pendente")}</dd></div><div class="nv-hl-f"><dt>COM ERRO</dt><dd>${n("erro")}</dd></div></dl></div>
+      <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(sol("externo"), "mvd")}<h3 class="nv-h3">ÚLTIMAS AÇÕES (${F.length})</h3></div>
+        <div class="nv-tabela-box nv-mvd-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">DATA</span></th><th><span class="nv-th-btn">PROTOCOLO</span></th><th><span class="nv-th-btn">AÇÃO</span></th><th><span class="nv-th-btn">STATUS</span></th><th><span class="nv-th-btn">DETALHE</span></th><th></th></tr></thead>
+        <tbody>${F.map(f => `<tr><td>${quando(f.criado_em)}</td><td><a class="nv-ser-tk" href="${link(f.protocolo)}" target="_blank" rel="noopener">${escH(f.protocolo)}</a></td><td class="nv-mvd-txt">${escH(f.texto)}</td>
+          <td><span class="nv-st ${(MVD_ST[f.status] || MVD_ST.pendente)[1]}">${(MVD_ST[f.status] || MVD_ST.pendente)[0]}</span></td>
+          <td class="nv-mvd-det">${f.status === "ok" ? `Enviada em ${quando(f.enviado_em)}` : f.ultimo_erro ? escH(f.ultimo_erro) + (f.tentativas ? ` · ${f.tentativas} ${f.tentativas === 1 ? "tentativa" : "tentativas"}` : "") : "Aguardando envio"}</td>
+          <td>${f.status === "erro" ? `<button type="button" class="nv-btn sec nv-mvd-re" data-id="${f.id}">REENVIAR</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="nv-vazio">Nenhuma ação enviada ainda.</td></tr>'}</tbody></table></div></div>`;
+    $$("nvMvdAtivar").addEventListener("click", () => A.abrirConfirmacao(d.ativo
+      ? { tit: "VOLTAR PARA MODO TESTE?", txt: "As solicitações da equipe deixam de gerar ações no Movidesk. Só as suas continuam sendo enviadas.", onSim: () => definirMovidesk(false) }
+      : { tit: "ATIVAR PARA TODOS?", txt: "Confirme antes no ticket de teste que as ações antigas foram mantidas. A partir de agora, toda solicitação com protocolo gera ações internas no Movidesk.", onSim: () => definirMovidesk(true) }));
+    corpo.querySelectorAll(".nv-mvd-re").forEach(b => b.addEventListener("click", async () => {
+      b.disabled = true; const { error: e } = await sb.rpc("movidesk_reenviar", { p_id: +b.dataset.id });
+      if(e){ A.notifica("Não foi possível reenviar: " + e.message, "err"); b.disabled = false; return; }
+      A.notifica("Ação colocada na fila novamente.", "ok"); desenharMovidesk();
+    }));
+  }
+  async function definirMovidesk(ativo){
+    const { error } = await sb.rpc("movidesk_definir_ativo", { p_ativo: ativo });
+    if(error){ A.notifica("Não foi possível alterar a integração: " + error.message, "err"); return; }
+    A.notifica(ativo ? "Integração com o Movidesk ativada para todos." : "Integração com o Movidesk em modo teste.", ativo ? "ok" : "warn"); desenharMovidesk();
+  }
+
   /* ---------- anexos (PDF e PNG, até 10 MB) ---------- */
   const ANX_TIPOS = ["application/pdf", "image/png"], ANX_MAX = 10 * 1024 * 1024;
   const tipoArq = f => f.type && ANX_TIPOS.includes(f.type) ? f.type : /\.pdf$/i.test(f.name) ? "application/pdf" : /\.png$/i.test(f.name) ? "image/png" : "";
@@ -1262,7 +1302,7 @@
     }
     NUVEM.tela = v;
     if(v !== "ticket") NUVEM.aberto = null;
-    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-perfil", "nv-v-tipos", "nv-v-ticket", "nv-v-reportes", "nv-v-trafego", "nv-v-guia");
+    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-perfil", "nv-v-tipos", "nv-v-ticket", "nv-v-reportes", "nv-v-trafego", "nv-v-guia", "nv-v-movidesk");
     document.body.classList.add("nv-v-" + v);
     document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "ticket" ? "workflow" : v)));
     if(v === "workflow") desenharWorkflow();
@@ -1272,6 +1312,7 @@
     if(v === "reportes") carregarReportes();
     if(v === "trafego") desenharTrafego();
     if(v === "guia") desenharGuia();
+    clearInterval(NUVEM.mvdTimer); if(v === "movidesk"){ desenharMovidesk(); NUVEM.mvdTimer = setInterval(() => { if(!document.querySelector(".nv-modal-fundo:not([hidden])")) desenharMovidesk(); }, 15000); }
     if(v === "clientes" && !NUVEM.abrindoCliente) listarClientes();
     window.scrollTo(0, 0);
   }
