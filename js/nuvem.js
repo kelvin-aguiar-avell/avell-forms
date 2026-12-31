@@ -401,7 +401,7 @@
           ${p.papel === "supervisao" || p.coringa ? `<button type="button" role="menuitem" data-a="trafego">${sol("grafico")}<span>TRÁFEGO</span></button><button type="button" role="menuitem" data-a="movidesk">${sol("externo")}<span>INTEGRAÇÃO MOVIDESK</span></button>` : ""}
         </div></div>`
       + `<button type="button" class="nv-mi nv-mi-novo" data-v="tipos" aria-label="Nova solicitação" data-tip="Nova solicitação">${SF + SOLIDO.mais}</svg></button>`
-      + MENU.filter(([v]) => v !== "tipos" && v !== "inicio").map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
+      + MENU.filter(([v]) => v !== "tipos" && v !== "inicio").map(([v, t]) => `<button type="button" class="nv-mi nv-mi-novo nv-mi-ico" data-v="${v}" aria-label="${t}" data-tip="${t}">${SF + SOLIDO[{ workflow: "quadro", seriais: "serial", clientes: "cliente" }[v] || "lista"]}</svg>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
     const topo = document.querySelector(".topbar"); topo.parentNode.insertBefore(menu, topo.nextSibling);
     /* menu das bolinhas: notas de atualização e reporte de erro (saem do topo) */
     const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
@@ -753,9 +753,10 @@
             ["CASA", "Volta ao INÍCIO, com o resumo por etapa e os indicadores."],
             ["BOLINHAS", "Reúne as NOTAS DE ATUALIZAÇÃO e a CENTRAL DE REPORTES" + (sup ? ", além do TRÁFEGO." : ".")],
             ["+", "Abre uma nova solicitação."],
-            ["WORKFLOW", "Quadro com todos os tickets, organizados por etapa."],
-            ["SERIAIS UTILIZADOS", "Controle dos seriais das máquinas de depósito."],
-            ["CLIENTES", "Consulta da base de clientes e do histórico de cada um."]] },
+            ["QUADRO", "Abre o WORKFLOW, com todos os tickets organizados por etapa."],
+            ["CÓDIGO DE BARRAS", "Abre SERIAIS UTILIZADOS, o controle dos seriais das máquinas de depósito."],
+            ["CARTÃO DE CONTATO", "Abre CLIENTES, a consulta da base e do histórico de cada cliente."]] },
+          { nota: "O menu principal usa só ícones. Passe o mouse sobre cada um para ver o nome." },
           { t: "BUSCA", p: "O campo de pesquisa, à direita do menu, encontra tickets pelo protocolo ou pelo nome do cliente. Pressione Enter para ver o resultado no WORKFLOW." },
           { nota: "Um ponto vermelho nas bolinhas indica novidade: uma versão nova do aplicativo ou um reporte que precisa da sua atenção." }
         ] },
@@ -1254,6 +1255,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V39.8", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.7", "31/12/2026", "NOVA TELA DE ENTRADA", ["A tela de entrada foi redesenhada: agora tem opção de mostrar a senha e de lembrar o seu e-mail.", "Ao criar ou trocar a senha, os requisitos aparecem na tela e são conferidos enquanto você digita."]],
     ["V39.6", "31/12/2026", "EXCLUIR NOTIFICAÇÕES", ["Agora é possível excluir notificações: uma a uma, pelo X ao lado de cada aviso, ou de uma vez com EXCLUIR LIDAS e EXCLUIR TODAS, no rodapé do painel."]],
     ["V38.7", "31/12/2026", "MELHORIA VISUAL", []],

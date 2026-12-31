@@ -1014,3 +1014,8 @@ body.nv-on .sino-lista li:hover .sino-del,.sino-del:focus-visible{opacity:1}
 .nv-login .nv-lg-hero li b{text-transform:uppercase!important}
 .nv-login[data-modo="definir"] .nv-lg-links,.nv-login[data-modo="definir"] .nv-lg-ajuda{display:none}
 .nv-login .nv-lg-campo input,.nv-login .nv-lg-campo input::placeholder{text-transform:none!important}
+/* menu principal só com ícones */
+body.nv-on .nv-appnav .nv-mi.nv-mi-ico{position:relative;margin:0 6px 0 0!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v="tipos"]{margin:0 6px 0 0!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-ico .nv-badge{position:absolute!important;top:-6px;right:-8px;margin:0!important;box-shadow:0 0 0 2px var(--surface)}
+body.nv-on .nv-appnav .nv-mi.nv-mi-ico.nv-mi-alerta::before{content:"";position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:var(--alert,#BA0517);box-shadow:0 0 0 2px var(--surface)}
