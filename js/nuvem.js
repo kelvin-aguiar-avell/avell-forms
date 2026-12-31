@@ -348,14 +348,14 @@
     /* barra de navegação do app: abas no topo, como no Salesforce */
     const menu = document.createElement("nav");
     menu.id = "nvMenu"; menu.className = "nv-menu nv-appnav"; menu.setAttribute("aria-label", "Navegação");
-    menu.innerHTML = `<div class="nv-launch"><button type="button" class="nv-waffle" id="nvWaffle" aria-haspopup="menu" aria-expanded="false" aria-label="Mais opções" data-tip="Mais opções">${ICO.grade}<span class="v-dot nv-wdot" id="nvWDot" hidden></span></button>
+    menu.innerHTML = `<button type="button" class="nv-mi nv-mi-novo nv-mi-casa" data-v="inicio" aria-label="Início" data-tip="Início">${SF + SOLIDO.casa}</svg></button><div class="nv-launch"><button type="button" class="nv-waffle" id="nvWaffle" aria-haspopup="menu" aria-expanded="false" aria-label="Mais opções" data-tip="Mais opções">${ICO.grade}<span class="v-dot nv-wdot" id="nvWDot" hidden></span></button>
         <div class="nv-lmenu" id="nvLMenu" role="menu" hidden>
           <button type="button" role="menuitem" data-a="notas">${sol("notas")}<span>NOTAS DE ATUALIZAÇÃO</span><i class="nv-ldot" id="nvLDot" hidden></i><small class="nv-lver">${escH(window.AVELL_VERSAO || "")}</small></button>
           <button type="button" role="menuitem" data-a="bugBtn">${sol("bug")}<span>REPORTAR ERRO</span></button>
           ${p.papel === "supervisao" || p.coringa ? `<button type="button" role="menuitem" data-a="trafego">${sol("grafico")}<span>TRÁFEGO</span></button>` : ""}
         </div></div>`
       + `<button type="button" class="nv-mi nv-mi-novo" data-v="tipos" aria-label="Nova solicitação" data-tip="Nova solicitação">${SF + SOLIDO.mais}</svg></button>`
-      + MENU.filter(([v]) => v !== "tipos").map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
+      + MENU.filter(([v]) => v !== "tipos" && v !== "inicio").map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
     const topo = document.querySelector(".topbar"); topo.parentNode.insertBefore(menu, topo.nextSibling);
     /* menu das bolinhas: notas de atualização e reporte de erro (saem do topo) */
     const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
@@ -434,7 +434,7 @@
     const pg0 = picker && picker.querySelector(".picker-grid");
     if(pg0){
       const t = document.createElement("div"); t.className = "nv-pick-tit";
-      t.innerHTML = `<h2>SELECIONE O TIPO DE REGISTRO</h2><p>Escolha o tipo de análise para abrir um novo registro.</p>`;
+      t.innerHTML = `<h2>SELECIONE O TIPO DE REGISTRO</h2>`;
       pg0.parentNode.insertBefore(t, pg0);
       [["pickTroca", "troca", "tro"], ["pickEstorno", "dinheiro", "est"]].forEach(([id, ic, cor]) => { const b = $$(id); if(!b || b.querySelector(".nv-pick-ico")) return;
         b.insertAdjacentHTML("afterbegin", `<span class="nv-pick-ico nv-obj nv-obj-${cor}">${SF + SOLIDO[ic]}</svg></span>`);
@@ -651,7 +651,7 @@
   function guiaArtigos(){
     const sup = papel() === "supervisao" || coringa();
     const passos = [
-      ["CONHEÇA A NAVEGAÇÃO", ["No menu de cima ficam as abas: INÍCIO (resumo e indicadores), WORKFLOW (quadro com os tickets), SERIAIS UTILIZADOS e CLIENTES.", "O botão + ao lado das bolinhas abre uma nova solicitação. Nas bolinhas ficam as notas de atualização e o reporte de erro.", "No canto direito: esta central de orientação, o sininho de notificações, o seu perfil, quem está online e o botão de sair.", "A busca na barra do menu encontra tickets por protocolo, cliente ou solicitante."]],
+      ["CONHEÇA A NAVEGAÇÃO", ["No menu de cima ficam: o ícone de casa, que leva ao INÍCIO (resumo e indicadores), e as abas WORKFLOW (quadro com os tickets), SERIAIS UTILIZADOS e CLIENTES.", "O botão + ao lado das bolinhas abre uma nova solicitação. Nas bolinhas ficam as notas de atualização e o reporte de erro.", "No canto direito: esta central de orientação, o sininho de notificações, o seu perfil, quem está online e o botão de sair.", "A busca na barra do menu encontra tickets por protocolo, cliente ou solicitante."]],
       ["CRIE UMA SOLICITAÇÃO", ["Clique no + e escolha ANÁLISE DE SUBSTITUIÇÃO ou ANÁLISE DE RESTITUIÇÃO.", "Preencha as seções na ordem da barra de etapas: a seção fica verde quando está completa e a próxima é liberada.", "Ao informar o código do cliente, o nome é preenchido pela base de clientes.", "Se precisar, inclua anexos em PDF ou PNG no cartão ANEXOS, abaixo das seções.", "Para enviar, use o botão azul com o avião no topo do registro. Se faltar algo, o app abre a seção pendente."]],
       ["ACOMPANHE NO WORKFLOW", ["Cada coluna é uma etapa: aguardando análise, aguardando aprovação, aguardando correção e finalizados.", "O selo de SLA mostra até quando a etapa precisa ser concluída; em vermelho, o prazo já venceu.", "Use os filtros por etapa e tipo, ou a chave SÓ OS QUE AGUARDAM A MINHA AÇÃO.", "Clique no ticket para ver detalhes, o PDF, o histórico e os anexos. O número do protocolo abre o atendimento no Movidesk."]],
       ["CORRIJA QUANDO FOR PEDIDO", ["Quando um ticket seu vai para AGUARDANDO CORREÇÃO, você recebe uma notificação com som.", "Abra o ticket, leia o motivo no cartão CORREÇÃO PEDIDA e clique em CORRIGIR E REENVIAR.", "Faça os ajustes e envie de novo: o ticket volta para aguardando análise com o prazo contando do zero."]],
@@ -819,6 +819,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V37.10", "31/12/2026", "MELHORIA VISUAL", []],
     ["V37.9", "31/12/2026", "PERFIL, NOTIFICAÇÕES E CENTRAL DE ORIENTAÇÃO", ["Clique no seu nome para abrir o seu perfil: foto, nome, e-mail corporativo e a lista das suas solicitações.", "As notificações mostram título, mensagem e data, ficam destacadas até serem lidas e têm a opção marcar tudo como lido.", "Nova central de orientação no ícone de ajuda, com o passo a passo de como usar o aplicativo e artigos sobre SLA, seriais e clientes."]],
     ["V37.8", "31/12/2026", "MELHORIA VISUAL", []],
     ["V37.7", "31/12/2026", "MELHORIA VISUAL", []],
