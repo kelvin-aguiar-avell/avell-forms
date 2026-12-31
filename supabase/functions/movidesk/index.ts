@@ -11,6 +11,9 @@ const MAX_TENTATIVAS = 6;
 
 const resp = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
+// formato fixo das ações: "ATUALIZAÇÃO AVELL FORMS: ..." em caixa alta (e negrito no HTML)
+const PREFIXO = "ATUALIZAÇÃO AVELL FORMS: ";
+const textoAcao = (t: string) => (t.toUpperCase().startsWith(PREFIXO) ? t : PREFIXO + t).toLocaleUpperCase("pt-BR");
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 Deno.serve(async (req) => {
@@ -77,7 +80,7 @@ Deno.serve(async (req) => {
       await sb.from("movidesk_fila").update({ movidesk_ticket_id: ticketId }).eq("id", item.id);
     }
 
-    const acao: Record<string, unknown> = { type: 1, description: `<p>${esc(item.texto)}</p>` };   // 1 = ação interna
+    const acao: Record<string, unknown> = { type: 1, description: `<p><strong>${esc(textoAcao(item.texto))}</strong></p>` };   // 1 = ação interna
     if (agenteId) acao.createdBy = { id: agenteId };
     const r = await chamar(`${API}/tickets?token=${token}&id=${encodeURIComponent(ticketId)}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ actions: [acao] }),
