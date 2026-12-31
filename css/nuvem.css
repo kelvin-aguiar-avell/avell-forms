@@ -469,3 +469,4 @@ body.nv-abas-on:not(.home) #propFs .grid.g12{grid-template-columns:repeat(12,min
 .nv-chk input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .nv-filtros-wf .nv-busca{flex:1 1 360px!important;min-width:360px}
 body.nv-on:not(.home) main.wrap{grid-template-columns:minmax(0,1fr)!important}
+body.nv-on .topbar{z-index:100!important}
