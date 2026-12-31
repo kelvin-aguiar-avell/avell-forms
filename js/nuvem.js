@@ -265,6 +265,11 @@
     notas: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 11v2h10v-2zm0 4v2h10v-2z"/>',
     bug: '<path d="M8.8 2.6 10.5 5a4 4 0 0 1 3 0l1.7-2.4 1.6 1.2-1.6 2.2A4 4 0 0 1 16 8H8a4 4 0 0 1 .8-2L7.2 3.8zM6.5 9.5h11v4h3v2h-3a5.5 5.5 0 0 1-11 0h-3v-2h3zm4.5 2v8.4h2v-8.4zM2.8 7.5l3.5 1.6v2.1L2.8 9.6zm18.4 0v2.1l-3.5 1.6V9.1z"/>',
     alerta: '<path d="M12 2.5 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6v2.3h2.4v-2.3z"/>',
+    ajuda: '<path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.3 13.6v2.5h2.6v-2.5zM12 5.8c-2.3 0-4 1.4-4.2 3.6h2.5c.1-.9.8-1.4 1.7-1.4 1 0 1.6.6 1.6 1.4 0 .7-.4 1.1-1.4 1.8-1.2.8-1.6 1.5-1.6 2.9v.4h2.5v-.3c0-.8.3-1.1 1.3-1.8 1.2-.8 1.9-1.7 1.9-3.1 0-2.1-1.8-3.5-4.3-3.5z"/>',
+    casa2: '<path d="M12 2.6 1.8 11.5l1.3 1.5L4.5 12v9h6v-6h3v6h6v-9l1.4 1 1.3-1.5z"/>',
+    guia: '<path d="M4 3h11l5 5v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 6v2h3V9zm5 0v2h7V9zm-5 4v2h3v-2zm5 0v2h7v-2zm-5 4v2h3v-2zm5 0v2h7v-2z"/>',
+    artigo: '<path d="M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm2 4v2h10V6zm0 4v2h10v-2zm0 4v2h6v-2z"/>',
+    camera: '<path d="M9 3h6l1.6 2.5H20a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1h3.4zm3 5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z"/>',
     cliente: '<path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm8 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6.5 18h11c0-2.5-2.5-4.2-5.5-4.2S6.5 15.5 6.5 18z"/>',
     externo: '<path d="M14 3h7v7h-2.4V7.1l-7.4 7.4-1.7-1.7 7.4-7.4H14zM5 5h6v2.4H7.4v9.2h9.2V13H19v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
     upload: '<path d="M10.8 16V6.6L7.6 9.8 5.9 8.1 12 2l6.1 6.1-1.7 1.7-3.2-3.2V16zM4 18.3h16V21H4z"/>',
@@ -316,12 +321,19 @@
     /* usuário no canto direito do topo, depois da versão */
     const conta = document.createElement("div");
     conta.className = "nv-conta";
-    conta.innerHTML = `<span class="nv-av">${escH(iniciais(p.nome))}</span><span class="nv-quem"><b>${escH(p.nome)}</b></span>
+    conta.innerHTML = `<button type="button" class="nv-conta-bt" id="nvMeuPerfil" aria-label="Meu perfil" data-tip="Meu perfil">${avatarHtml(p.nome, p.avatar_url)}<span class="nv-quem"><b>${escH(p.nome)}</b></span></button>
       <span class="nv-on-wrap"><button type="button" class="nv-ico" id="nvOnline" aria-haspopup="dialog" aria-expanded="false" aria-label="Quem está usando o app" data-tip="Quem está online">${SF + SOLIDO.pessoas}</svg><em class="nv-on-n" id="nvOnlineN" hidden></em></button>
         <div class="nv-on-pop" id="nvOnlinePop" role="dialog" aria-label="Quem está online" hidden></div></span>
       <button type="button" class="nv-ico" id="nvSair" aria-label="Sair" data-tip="Sair">${ICO.sair}</button>`;
     (document.querySelector(".topbar-in") || document.querySelector(".topbar")).appendChild(conta);
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
+    $$("nvMeuPerfil").addEventListener("click", () => irPara("perfil"));
+    /* central de orientação: ícone de ajuda antes do sininho */
+    const aj = document.createElement("button");
+    aj.type = "button"; aj.className = "nv-ico nv-ajuda-bt"; aj.id = "nvAjuda"; aj.setAttribute("aria-label", "Central de orientação"); aj.dataset.tip = "Central de orientação";
+    aj.innerHTML = SF + SOLIDO.ajuda + "</svg>";
+    conta.parentNode.insertBefore(aj, conta);   /* ordem final: ajuda · sininho · usuário */
+    aj.addEventListener("click", e => { e.stopPropagation(); abrirGuia(); });
     $$("nvOnline").addEventListener("click", e => { e.stopPropagation(); const pop = $$("nvOnlinePop"); pop.hidden = !pop.hidden; $$("nvOnline").setAttribute("aria-expanded", String(!pop.hidden)); if(!pop.hidden) desenharOnline(); });
     $$("nvOnlinePop").addEventListener("click", e => e.stopPropagation());
     document.addEventListener("click", () => { const pop = $$("nvOnlinePop"); if(pop && !pop.hidden){ pop.hidden = true; $$("nvOnline").setAttribute("aria-expanded", "false"); } });
@@ -405,10 +417,14 @@
     const cli = document.createElement("section");
     cli.id = "nvClientes"; cli.className = "nv-pagina nv-cli";
     main.insertBefore(cli, ser.nextSibling);
+    /* perfil do usuário */
+    const pf = document.createElement("section");
+    pf.id = "nvPerfil"; pf.className = "nv-pagina nv-perfil";
+    main.insertBefore(pf, cli.nextSibling);
     /* página do ticket */
     const tk = document.createElement("section");
     tk.id = "nvTicket"; tk.className = "nv-pagina nv-ticket";
-    main.insertBefore(tk, cli.nextSibling);
+    main.insertBefore(tk, pf.nextSibling);
     /* nova solicitação: mesmo cabeçalho de página */
     const cab = document.createElement("div");
     cab.className = "nv-pg-cab nv-tipos-topo";
@@ -575,12 +591,127 @@
     prox.innerHTML = ult ? `${ICO2.enviar}ENVIAR PARA ANÁLISE` : `PRÓXIMA${ICO3.prox}`;
     prox.classList.toggle("pronto", L[i].st === "done");
   }
+  /* ---------- foto do usuário ---------- */
+  const avatarHtml = (nome, url, cls = "") => url ? `<span class="nv-av nv-av-foto ${cls}"><img src="${escH(url)}" alt=""></span>` : `<span class="nv-av ${cls}">${escH(iniciais(nome || ""))}</span>`;
+  function atualizarFotoTopo(){
+    const b = $$("nvMeuPerfil"); if(!b) return; const p = NUVEM.perfil;
+    b.querySelector(".nv-av").outerHTML = avatarHtml(p.nome, p.avatar_url);
+    if(NUVEM.chOnline) NUVEM.chOnline.track({ id: p.id, nome: p.nome, avatar: p.avatar_url || null, desde: NUVEM.desde || new Date().toISOString() });
+  }
+  function reduzirFoto(arq){
+    return new Promise((ok, falha) => {
+      const img = new Image(), url = URL.createObjectURL(arq);
+      img.onload = () => { const lado = Math.min(img.width, img.height), cv = document.createElement("canvas"); cv.width = cv.height = 256;
+        cv.getContext("2d").drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+        URL.revokeObjectURL(url); cv.toBlob(b => b ? ok(b) : falha(new Error("não foi possível processar a imagem")), "image/jpeg", 0.88); };
+      img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("arquivo de imagem inválido")); };
+      img.src = url;
+    });
+  }
+  async function trocarFoto(arq){
+    if(!/^image\/(png|jpe?g|webp)$/.test(arq.type)) return A.notifica("Use uma imagem PNG, JPG ou WEBP.", "warn");
+    if(arq.size > 8 * 1024 * 1024) return A.notifica("A imagem passa de 8 MB.", "warn");
+    try{
+      const p = NUVEM.perfil, blob = await reduzirFoto(arq), caminho = `${p.id}/avatar-${Date.now()}.jpg`;
+      const up = await sb.storage.from("avatares").upload(caminho, blob, { contentType: "image/jpeg", upsert: true });
+      if(up.error) throw up.error;
+      const url = sb.storage.from("avatares").getPublicUrl(caminho).data.publicUrl;
+      const r = await sb.rpc("definir_avatar", { p_url: url }); if(r.error) throw r.error;
+      const ant = p.avatar_url; p.avatar_url = url;
+      if(ant){ const m = ant.match(/\/avatares\/(.+)$/); if(m) sb.storage.from("avatares").remove([decodeURIComponent(m[1].split("?")[0])]); }
+      atualizarFotoTopo(); desenharPerfil(); A.notifica("Foto do perfil atualizada.", "ok");
+    }catch(e){ A.notifica("Não foi possível trocar a foto: " + (e && e.message ? e.message : e), "err"); }
+  }
+  async function removerFoto(){
+    const p = NUVEM.perfil, ant = p.avatar_url; if(!ant) return;
+    const r = await sb.rpc("definir_avatar", { p_url: null }); if(r.error) return A.notifica("Não foi possível remover a foto: " + r.error.message, "err");
+    const m = ant.match(/\/avatares\/(.+)$/); if(m) sb.storage.from("avatares").remove([decodeURIComponent(m[1].split("?")[0])]);
+    p.avatar_url = null; atualizarFotoTopo(); desenharPerfil(); A.notifica("Foto do perfil removida.", "info");
+  }
+  /* ---------- perfil do usuário ---------- */
+  function desenharPerfil(){
+    const pg = $$("nvPerfil"); if(!pg) return; const p = NUVEM.perfil;
+    const L = NUVEM.lista.filter(s => s.solicitante_id === p.id);
+    const n = k => L.filter(s => (k === "and" ? !["aprovado", "recusado"].includes(s.status) : s.status === k)).length;
+    pg.innerHTML = `<div class="nv-hl nv-perfil-hl">
+        <div class="nv-hl-top"><div class="nv-perfil-foto">${avatarHtml(p.nome, p.avatar_url, "nv-av-xl")}<button type="button" class="nv-perfil-cam" id="nvFotoBt" aria-label="Alterar foto" data-tip="Alterar foto">${SF + SOLIDO.camera}</svg></button><input type="file" id="nvFotoArq" accept="image/png,image/jpeg,image/webp" hidden></div>
+          <div class="nv-hl-tit"><small class="nv-trilha">PERFIL DO USUÁRIO</small><h1>${escH(p.nome.toUpperCase())}</h1></div><span class="nv-esp"></span>
+          <div class="nv-cli-acoes"><button type="button" class="nv-btn sec nv-btn-ico" id="nvFotoBt2">${SF + SOLIDO.camera}</svg>ALTERAR FOTO</button>${p.avatar_url ? `<button type="button" class="nv-btn sec nv-btn-perigo" id="nvFotoRem">REMOVER FOTO</button>` : ""}</div></div>
+        <dl class="nv-hl-campos"><div class="nv-hl-f"><dt>NOME</dt><dd>${escH(p.nome)}</dd></div><div class="nv-hl-f"><dt>E-MAIL CORPORATIVO</dt><dd>${escH(p.email || "—")}</dd></div><div class="nv-hl-f"><dt>SOLICITAÇÕES</dt><dd>${L.length}</dd></div><div class="nv-hl-f"><dt>EM ANDAMENTO</dt><dd>${n("and")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - APROVADO</dt><dd>${n("aprovado")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - REPROVADO</dt><dd>${n("recusado")}</dd></div></dl></div>
+      <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.ticket, "wf")}<h3 class="nv-h3">MINHAS SOLICITAÇÕES (${L.length})</h3></div>
+        <div class="nv-tabela-box nv-cli-sol"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">PROTOCOLO</span></th><th><span class="nv-th-btn">CLIENTE</span></th><th><span class="nv-th-btn">SOLICITAÇÃO</span></th><th><span class="nv-th-btn">ETAPA</span></th><th><span class="nv-th-btn">SLA</span></th><th><span class="nv-th-btn">ABERTO EM</span></th><th><span class="nv-th-btn">ATUALIZADO</span></th></tr></thead>
+        <tbody>${L.map(s => { const st = STATUS[s.status] || STATUS.analise; return `<tr data-id="${s.id}" tabindex="0"><td class="nv-td-num"><a href="#" tabindex="-1">${escH(numero(s))}</a></td><td>${escH(s.cliente || "—")}</td><td>${escH(tipoNome(s.tipo))}</td><td><span class="nv-st ${st.cls}">${st.txt}</span></td><td>${selo(s) || "—"}</td><td>${quando(s.criado_em)}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("") || '<tr><td colspan="7" class="nv-vazio">Você ainda não abriu nenhuma solicitação.</td></tr>'}</tbody></table></div></div>`;
+    const arq = $$("nvFotoArq"), abre = () => arq.click();
+    $$("nvFotoBt").addEventListener("click", abre); $$("nvFotoBt2").addEventListener("click", abre);
+    arq.addEventListener("change", () => { const f = arq.files[0]; arq.value = ""; if(f) trocarFoto(f); });
+    if($$("nvFotoRem")) $$("nvFotoRem").addEventListener("click", () => A.abrirConfirmacao({ tit: "REMOVER FOTO?", txt: "A sua foto do perfil será removida e voltarão a aparecer as suas iniciais.", onSim: removerFoto }));
+    pg.querySelectorAll("tr[data-id]").forEach(tr => { const ab = e => { if(e) e.preventDefault(); abrirDetalhe(+tr.dataset.id); }; tr.addEventListener("click", ab); tr.addEventListener("keydown", e => { if(e.key === "Enter") ab(e); }); });
+  }
+  /* ---------- central de orientação ---------- */
+  function guiaArtigos(){
+    const sup = papel() === "supervisao" || coringa();
+    const passos = [
+      ["CONHEÇA A NAVEGAÇÃO", ["No menu de cima ficam as abas: INÍCIO (resumo e indicadores), WORKFLOW (quadro com os tickets), SERIAIS UTILIZADOS e CLIENTES.", "O botão + ao lado das bolinhas abre uma nova solicitação. Nas bolinhas ficam as notas de atualização e o reporte de erro.", "No canto direito: esta central de orientação, o sininho de notificações, o seu perfil, quem está online e o botão de sair.", "A busca na barra do menu encontra tickets por protocolo, cliente ou solicitante."]],
+      ["CRIE UMA SOLICITAÇÃO", ["Clique no + e escolha ANÁLISE DE SUBSTITUIÇÃO ou ANÁLISE DE RESTITUIÇÃO.", "Preencha as seções na ordem da barra de etapas: a seção fica verde quando está completa e a próxima é liberada.", "Ao informar o código do cliente, o nome é preenchido pela base de clientes.", "Se precisar, inclua anexos em PDF ou PNG no cartão ANEXOS, abaixo das seções.", "Para enviar, use o botão azul com o avião no topo do registro. Se faltar algo, o app abre a seção pendente."]],
+      ["ACOMPANHE NO WORKFLOW", ["Cada coluna é uma etapa: aguardando análise, aguardando aprovação, aguardando correção e finalizados.", "O selo de SLA mostra até quando a etapa precisa ser concluída; em vermelho, o prazo já venceu.", "Use os filtros por etapa e tipo, ou a chave SÓ OS QUE AGUARDAM A MINHA AÇÃO.", "Clique no ticket para ver detalhes, o PDF, o histórico e os anexos. O número do protocolo abre o atendimento no Movidesk."]],
+      ["CORRIJA QUANDO FOR PEDIDO", ["Quando um ticket seu vai para AGUARDANDO CORREÇÃO, você recebe uma notificação com som.", "Abra o ticket, leia o motivo no cartão CORREÇÃO PEDIDA e clique em CORRIGIR E REENVIAR.", "Faça os ajustes e envie de novo: o ticket volta para aguardando análise com o prazo contando do zero."]],
+      ["USE AS NOTIFICAÇÕES", ["O sininho mostra tudo o que aconteceu com os seus tickets; os avisos não lidos ficam destacados.", "Use MARCAR TUDO COMO LIDO quando terminar de conferir.", "Permita as notificações do navegador para ser avisado mesmo com o app em outra aba."]]
+    ];
+    if(sup) passos.push(["ANALISE E DECIDA", ["Na análise: ENCAMINHAR PARA APROVAÇÃO (o PDF é baixado para enviar por e-mail), ENVIAR PARA CORREÇÃO ou REPROVAR, sempre com motivo.", "Em aguardando aprovação, informe o retorno do e-mail: APROVADO ou REPROVADO.", "Ao lado do PDF fica o botão de excluir ticket, exclusivo da supervisão.", "Em SERIAIS UTILIZADOS você libera seriais; em CLIENTES você atualiza a base a cada 15 dias; nas bolinhas fica o TRÁFEGO."]]);
+    return [
+      { id: "comecar", tipo: "CONJUNTO DE ORIENTAÇÕES", tit: "COMEÇAR A USAR", desc: "Situe-se e veja como o AVELL FORMS funciona para o seu dia a dia.", passos },
+      { id: "sla", tipo: "ARTIGO", tit: "ENTENDENDO O SLA", desc: "Prazos de cada etapa e como eles são contados.", texto: ["AGUARDANDO ANÁLISE tem prazo de 2 dias úteis, AGUARDANDO APROVAÇÃO de 2 dias úteis e AGUARDANDO CORREÇÃO de 1 dia útil.", "Os prazos contam apenas o horário de trabalho: das 8:00 às 17:24, com uma hora de almoço, sem sábados, domingos e feriados nacionais.", "Cada vez que o ticket entra em uma etapa, o prazo dela começa do zero.", "No INÍCIO, o indicador SLA TOTAL soma o tempo de todas as idas e voltas, da abertura à finalização."] },
+      { id: "seriais", tipo: "ARTIGO", tit: "SERIAIS E MÁQUINAS DE DEPÓSITO", desc: "Como funciona o controle de seriais dos estoques de depósito.", texto: ["Quando uma substituição usa máquina dos estoques MAI-PRE, MAI-OUT, JOI-PRE, JOI-OUT ou JOI-AGT, o serial é registrado com o ticket e quem usou.", "Um serial em uso não pode ser usado em outro ticket: o envio é barrado com o aviso de onde ele está.", "Se o caso não seguir (por exemplo, o cliente desistiu), a supervisão marca o serial como DISPONÍVEL e ele pode ser usado de novo."] },
+      { id: "clientes", tipo: "ARTIGO", tit: "CLIENTES", desc: "Consulta da base e perfil do cliente.", texto: ["Na aba CLIENTES, busque pelo código ou pelo nome.", "O perfil do cliente mostra as solicitações feitas para ele e permite abrir uma nova solicitação já com o cliente preenchido.", "A base é atualizada pela supervisão a cada 15 dias, sem apagar o histórico."] }
+    ];
+  }
+  const guiaChave = () => "nv-guia-" + (NUVEM.perfil ? NUVEM.perfil.id : "");
+  const guiaFeitos = () => { try{ return JSON.parse(localStorage.getItem(guiaChave()) || "{}"); }catch(e){ return {}; } };
+  function abrirGuia(artigo){
+    let g = $$("nvGuia");
+    if(!g){
+      g = document.createElement("aside"); g.id = "nvGuia"; g.className = "nv-guia"; g.setAttribute("aria-label", "Central de orientação"); document.body.appendChild(g);
+      g.addEventListener("click", e => e.stopPropagation());
+      document.addEventListener("keydown", e => { if(e.key === "Escape" && !g.hidden) g.hidden = true; });
+    } else if(!artigo && !g.hidden && !g.dataset.art){ g.hidden = true; return; }
+    const arts = guiaArtigos(), feitos = guiaFeitos(), a = artigo && arts.find(x => x.id === artigo);
+    g.dataset.art = a ? a.id : "";
+    const cab = `<header class="nv-guia-h"><h2>CENTRAL DE ORIENTAÇÃO</h2><span class="nv-esp"></span>
+      <button type="button" class="nv-ico" data-g="inicio" aria-label="Início da central" data-tip="Início">${SF + SOLIDO.casa2}</svg></button>
+      <button type="button" class="nv-ico" data-g="fechar" aria-label="Fechar" data-tip="Fechar">${SF + SOLIDO.fechar}</svg></button></header>`;
+    const progresso = x => { const tot = x.passos.length, f = x.passos.filter((_, i) => feitos[x.id + ":" + i]).length; return { tot, f }; };
+    const cartao = x => { const pr = x.passos ? progresso(x) : null;
+      return `<button type="button" class="nv-guia-card" data-art="${x.id}"><span class="nv-guia-ico ${x.passos ? "set" : "art"}">${SF + SOLIDO[x.passos ? "guia" : "artigo"]}</svg></span>
+        <span class="nv-guia-txt"><small>${x.tipo}</small><b>${x.tit}</b><span>${x.desc}</span></span>
+        <em>${pr ? `${pr.f ? pr.f + " de " : ""}${pr.tot} ETAPAS` : "LEITURA RÁPIDA"}</em></button>`; };
+    let corpo;
+    if(!a){
+      corpo = `<div class="nv-guia-c"><div class="nv-guia-sec"><h3>SELECIONADO PARA VOCÊ</h3></div>${cartao(arts[0])}
+        <div class="nv-guia-sec"><h3>TODOS OS ARTIGOS</h3></div>${arts.slice(1).map(cartao).join("")}</div>`;
+    } else if(a.passos){
+      const pr = progresso(a);
+      corpo = `<div class="nv-guia-c"><small class="nv-guia-tipo">${a.tipo}</small><h3 class="nv-guia-tit">${a.tit}</h3><p class="nv-guia-desc">${a.desc}</p>
+        <div class="nv-guia-prog"><i style="width:${Math.round(pr.f / pr.tot * 100)}%"></i></div><small class="nv-guia-pt">${pr.f} DE ${pr.tot} ETAPAS CONCLUÍDAS</small>
+        <ol class="nv-guia-passos">${a.passos.map(([t, itens], i) => { const ok = !!feitos[a.id + ":" + i];
+          return `<li class="${ok ? "ok" : ""}"><details${i === a.passos.findIndex((_, k) => !feitos[a.id + ":" + k]) ? " open" : ""}><summary><span class="nv-guia-n">${ok ? SF + SOLIDO.ok + "</svg>" : i + 1}</span>${t}</summary>
+            <ul>${itens.map(x => `<li>${escH(x)}</li>`).join("")}</ul>
+            <button type="button" class="nv-btn ${ok ? "sec" : ""}" data-passo="${i}">${ok ? "MARCAR COMO NÃO CONCLUÍDA" : "MARCAR COMO CONCLUÍDA"}</button></details></li>`; }).join("")}</ol></div>`;
+    } else {
+      corpo = `<div class="nv-guia-c"><small class="nv-guia-tipo">${a.tipo}</small><h3 class="nv-guia-tit">${a.tit}</h3><p class="nv-guia-desc">${a.desc}</p>
+        <div class="nv-guia-art">${a.texto.map(x => `<p>${escH(x)}</p>`).join("")}</div></div>`;
+    }
+    g.innerHTML = cab + corpo; g.hidden = false;
+    g.querySelector('[data-g="fechar"]').addEventListener("click", () => { g.hidden = true; });
+    g.querySelector('[data-g="inicio"]').addEventListener("click", () => abrirGuia());
+    g.querySelectorAll("[data-art]").forEach(b => b.addEventListener("click", () => abrirGuia(b.dataset.art)));
+    g.querySelectorAll("[data-passo]").forEach(b => b.addEventListener("click", () => { const f = guiaFeitos(), k = a.id + ":" + b.dataset.passo; if(f[k]) delete f[k]; else f[k] = 1; localStorage.setItem(guiaChave(), JSON.stringify(f)); abrirGuia(a.id); }));
+  }
   /* ---------- quem está online (presença em tempo real) ---------- */
   function presenca(){
     const p = NUVEM.perfil;
     const ch = sb.channel("avell-forms-online", { config: { presence: { key: p.id } } });
     ch.on("presence", { event: "sync" }, () => { NUVEM.online = ch.presenceState(); desenharOnline(); })
-      .subscribe(async st => { if(st === "SUBSCRIBED") await ch.track({ id: p.id, nome: p.nome, desde: new Date().toISOString() }); });
+      .subscribe(async st => { if(st === "SUBSCRIBED") await ch.track({ id: p.id, nome: p.nome, avatar: p.avatar_url || null, desde: NUVEM.desde || (NUVEM.desde = new Date().toISOString()) }); });
     NUVEM.chOnline = ch;
   }
   function desenharOnline(){
@@ -588,7 +719,7 @@
     const L = Object.values(st).map(v => v && v[0]).filter(Boolean).sort((a, b) => (a.id === eu ? -1 : b.id === eu ? 1 : a.nome.localeCompare(b.nome, "pt-BR")));
     const n = $$("nvOnlineN"); if(n){ n.hidden = !L.length; n.textContent = L.length; }
     const pop = $$("nvOnlinePop"); if(!pop || pop.hidden) return;
-    pop.innerHTML = `<div class="nv-on-cab"><b>ONLINE AGORA</b><span>${L.length}</span></div><ul>${L.map(u => `<li><span class="nv-av">${escH(iniciais(u.nome))}</span><span><b>${escH(u.nome.toUpperCase())}${u.id === eu ? " (VOCÊ)" : ""}</b><small>Desde ${new Date(u.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></span><i class="nv-on-dot"></i></li>`).join("") || '<li class="nv-anx-vazio">Ninguém online.</li>'}</ul>`;
+    pop.innerHTML = `<div class="nv-on-cab"><b>ONLINE AGORA</b><span>${L.length}</span></div><ul>${L.map(u => `<li>${avatarHtml(u.nome, u.avatar)}<span><b>${escH(u.nome.toUpperCase())}${u.id === eu ? " (VOCÊ)" : ""}</b><small>Desde ${new Date(u.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></span><i class="nv-on-dot"></i></li>`).join("") || '<li class="nv-anx-vazio">Ninguém online.</li>'}</ul>`;
   }
   /* ---------- uso do app (para o TRÁFEGO): visita ao abrir + minutos de uso ativo ---------- */
   function medirUso(){
@@ -688,6 +819,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V37.9", "31/12/2026", "PERFIL, NOTIFICAÇÕES E CENTRAL DE ORIENTAÇÃO", ["Clique no seu nome para abrir o seu perfil: foto, nome, e-mail corporativo e a lista das suas solicitações.", "As notificações mostram título, mensagem e data, ficam destacadas até serem lidas e têm a opção marcar tudo como lido.", "Nova central de orientação no ícone de ajuda, com o passo a passo de como usar o aplicativo e artigos sobre SLA, seriais e clientes."]],
     ["V37.8", "31/12/2026", "MELHORIA VISUAL", []],
     ["V37.7", "31/12/2026", "MELHORIA VISUAL", []],
     ["V37.6", "30/12/2026", "MELHORIA VISUAL", []],
@@ -768,12 +900,13 @@
     }
     NUVEM.tela = v;
     if(v !== "ticket") NUVEM.aberto = null;
-    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-tipos", "nv-v-ticket");
+    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-perfil", "nv-v-tipos", "nv-v-ticket");
     document.body.classList.add("nv-v-" + v);
     document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "ticket" ? "workflow" : v)));
     if(v === "workflow") desenharWorkflow();
     if(v === "inicio") desenharKpis();
     if(v === "seriais") carregarSeriais();
+    if(v === "perfil") desenharPerfil();
     if(v === "clientes" && !NUVEM.abrindoCliente) listarClientes();
     window.scrollTo(0, 0);
   }
