@@ -11,9 +11,8 @@ const MAX_TENTATIVAS = 6;
 
 const resp = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
-// formato fixo das ações: "ATUALIZAÇÃO AVELL FORMS: ..." em caixa alta (e negrito no HTML)
-const PREFIXO = "ATUALIZAÇÃO AVELL FORMS: ";
-const textoAcao = (t: string) => (t.toUpperCase().startsWith(PREFIXO) ? t : PREFIXO + t).toLocaleUpperCase("pt-BR");
+// formato fixo das ações: texto em caixa alta, sem ponto final (e negrito no HTML)
+const textoAcao = (t: string) => t.trim().replace(/\.+$/, "").toLocaleUpperCase("pt-BR");
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 Deno.serve(async (req) => {
