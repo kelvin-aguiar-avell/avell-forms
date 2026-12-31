@@ -666,3 +666,10 @@ body.nv-on .nv-appnav .nv-mi.nv-mi-novo:hover{background:var(--navy)!important;b
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo::after{display:none!important}
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo.on{background:var(--navy)!important;border-color:var(--navy)!important;box-shadow:0 0 0 3px var(--accent-soft)}
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-tip]:hover::after{display:block!important;content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:0;right:auto;bottom:auto;height:auto;z-index:160;padding:6px 10px;border-radius:4px;background:#032D60;color:#fff;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:0 2px 3px rgba(0,0,0,.16)}
+/* botões ao lado do menu: mesmo tamanho e mesmo peso visual */
+body.nv-on .nv-waffle{width:32px!important;height:32px!important}
+body.nv-on .nv-waffle svg{width:18px!important;height:18px!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo{width:32px!important;height:32px!important;margin:0 14px 0 0!important;border:0!important;background:var(--accent-soft)!important;color:var(--accent)!important;box-shadow:none!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo svg{width:18px!important;height:18px!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo:hover{background:var(--accent)!important;color:#fff!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo.on{background:var(--accent)!important;color:#fff!important;box-shadow:none!important}
