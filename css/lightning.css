@@ -1023,3 +1023,6 @@ body.nv-on .nv-appnav .nv-mi.nv-mi-ico.nv-mi-alerta::before{content:"";position:
 .nv-lg-hero li{font-size:15px}
 .nv-lg-hero li b{font-size:14px;margin-bottom:4px}
 .nv-lg-hero li span{width:44px;height:44px}
+/* cabeçalho das páginas do menu: mesmo ícone e mesma cor do botão do menu */
+body.nv-on .nv-obj-menu{background:var(--accent)!important;color:#fff}
+body.nv-on .nv-obj-menu svg{fill:#fff;color:#fff}
