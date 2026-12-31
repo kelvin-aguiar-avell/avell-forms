@@ -251,6 +251,9 @@
     notas: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 11v2h10v-2zm0 4v2h10v-2z"/>',
     bug: '<path d="M8.8 2.6 10.5 5a4 4 0 0 1 3 0l1.7-2.4 1.6 1.2-1.6 2.2A4 4 0 0 1 16 8H8a4 4 0 0 1 .8-2L7.2 3.8zM6.5 9.5h11v4h3v2h-3a5.5 5.5 0 0 1-11 0h-3v-2h3zm4.5 2v8.4h2v-8.4zM2.8 7.5l3.5 1.6v2.1L2.8 9.6zm18.4 0v2.1l-3.5 1.6V9.1z"/>',
     alerta: '<path d="M12 2.5 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6v2.3h2.4v-2.3z"/>',
+    clipe: '<path d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V5.8a3 3 0 0 1 6 0V16a1.5 1.5 0 0 1-3 0V6.5H9V16a3 3 0 0 0 6 0V5.8a4.5 4.5 0 0 0-9 0v10.7a6 6 0 0 0 12 0v-10z"/>',
+    arqpdf: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 13v5h1.4v-1.6h.8a1.7 1.7 0 0 0 0-3.4zm1.4 1.1h.7a.6.6 0 0 1 0 1.2h-.7zm2.6-1.1v5h1.6a2.5 2.5 0 0 0 0-5zm1.4 1.1h.2a1.4 1.4 0 0 1 0 2.8h-.2zm3.1-1.1v5h1.4v-2h1.6v-1.1h-1.6v-.8h1.8V13z"/>',
+    arqimg: '<path d="M3 4h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1.5 13.5h15l-4.8-6.3-3.4 4.4-2.2-2.7zM8 6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
     serial: '<path d="M2 4h2v16H2zm3.5 0h1v16h-1zM8 4h2.5v16H8zm4 0h1v16h-1zm2.5 0h2v16h-2zm3.5 0h1v16h-1zM20.5 4H22v16h-1.5z"/>',
     lixo: '<path d="M9 2h6l1 2h4.5v2.4h-17V4H8zM5 8h14l-1 13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm4 2.5v8.5h2v-8.5zm4 0v8.5h2v-8.5z"/>'
   };
@@ -465,6 +468,13 @@
     nav.id = "nvSecNav"; nav.className = "nv-secnav";
     nav.innerHTML = `<button type="button" class="nv-btn sec" id="nvSecAnt">${ICO3.ant}ANTERIOR</button><span id="nvSecPos"></span><button type="button" class="nv-btn" id="nvSecProx">PRÓXIMA${ICO3.prox}</button>`;
     const acoes = form.querySelector(".actions"); form.insertBefore(nav, $$("unlockHint") || acoes);
+    const anx = document.createElement("div");
+    anx.id = "nvAnxRec"; anx.className = "nv-bloco nv-cartao nv-anexos";
+    anx.innerHTML = cabAnexos("ANEXOS", "nvAnxRecInp") + `<ul class="nv-anx-lista" id="nvAnxRecLista"></ul>`;
+    form.insertBefore(anx, nav.nextSibling);
+    zonaArquivos(anx, arqs => { NUVEM.pend.push(...arqs); desenharPendentes(); });
+    desenharPendentes();
+    const cb = $$("clearBtn"); if(cb) $$("confirmSim").addEventListener("click", () => { if(!NUVEM.pend.length) return; setTimeout(() => { if(!document.body.classList.contains("home") && !($$("cliente") || {}).value){ NUVEM.pend = []; desenharPendentes(); } }, 50); });
     let pend = 0;
     const agenda = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(sincronizarAbas); };
     new MutationObserver(agenda).observe($$("railList"), { childList: true, subtree: true, attributes: true });
@@ -523,8 +533,61 @@
     prox.innerHTML = ult ? `${ICO2.enviar}ENVIAR PARA ANÁLISE` : `PRÓXIMA${ICO3.prox}`;
     prox.classList.toggle("pronto", L[i].st === "done");
   }
+  /* ---------- anexos (PDF e PNG, até 10 MB) ---------- */
+  const ANX_TIPOS = ["application/pdf", "image/png"], ANX_MAX = 10 * 1024 * 1024;
+  const tipoArq = f => f.type && ANX_TIPOS.includes(f.type) ? f.type : /\.pdf$/i.test(f.name) ? "application/pdf" : /\.png$/i.test(f.name) ? "image/png" : "";
+  const tamTxt = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round((n || 0) / 1024)) + " KB";
+  const nomeSeguro = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80);
+  function validarArquivos(lista){
+    const ok = [], recusa = [];
+    [...lista].forEach(f => { const t = tipoArq(f); if(!t) recusa.push(`${f.name}: só PDF ou PNG`); else if(f.size > ANX_MAX) recusa.push(`${f.name}: maior que 10 MB`); else ok.push(f); });
+    if(recusa.length) A.notifica("Arquivo não incluído — " + recusa.join("; ") + ".", "warn");
+    return ok;
+  }
+  async function enviarAnexos(id, arquivos){
+    let n = 0; const erros = [];
+    for(const f of arquivos){
+      const tipo = tipoArq(f), caminho = `${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${nomeSeguro(f.name)}`;
+      const up = await sb.storage.from("anexos").upload(caminho, f, { contentType: tipo, upsert: false });
+      if(up.error){ erros.push(`${f.name} (${up.error.message})`); continue; }
+      const rg = await sb.rpc("registrar_anexo", { p_id: id, p_nome: f.name, p_caminho: caminho, p_tipo: tipo, p_tamanho: f.size });
+      if(rg.error){ erros.push(`${f.name} (${rg.error.message})`); await sb.storage.from("anexos").remove([caminho]); continue; }
+      n++;
+    }
+    if(erros.length) A.notifica("Não foi possível anexar: " + erros.join("; ") + ".", "err");
+    return n;
+  }
+  async function carregarAnexos(id){
+    const { data } = await sb.from("anexos").select("*").eq("solicitacao_id", id).order("criado_em", { ascending: true });
+    return data || [];
+  }
+  async function baixarAnexo(a){
+    const { data, error } = await sb.storage.from("anexos").download(a.caminho);
+    if(error || !data){ A.notifica("Não foi possível baixar o anexo" + (error ? ": " + error.message : "."), "err"); return; }
+    A.directSave(data, a.nome);
+  }
+  /* anexos escolhidos na solicitação: sobem junto com o envio */
+  NUVEM.pend = [];
+  function desenharPendentes(){
+    const box = $$("nvAnxRecLista"); if(!box) return;
+    box.innerHTML = NUVEM.pend.length ? NUVEM.pend.map((f, i) => `<li><span class="nv-anx-ico">${sol(tipoArq(f) === "image/png" ? "arqimg" : "arqpdf")}</span><span class="nv-anx-nome">${escH(f.name)}</span><small>${tamTxt(f.size)}</small><button type="button" class="nv-ico nv-ico-box nv-perigo" data-i="${i}" aria-label="Remover ${escH(f.name)}" data-tip="Remover">${sol("fechar")}</button></li>`).join("")
+      : `<li class="nv-anx-vazio">Nenhum anexo. Arraste arquivos PDF ou PNG para cá ou use o botão.</li>`;
+    box.querySelectorAll("button[data-i]").forEach(b => b.addEventListener("click", () => { NUVEM.pend.splice(+b.dataset.i, 1); desenharPendentes(); }));
+  }
+  function zonaArquivos(el, aoEscolher){
+    const inp = el.querySelector('input[type="file"]');
+    el.querySelector(".nv-anx-add").addEventListener("click", () => inp.click());
+    inp.addEventListener("change", () => { const ok = validarArquivos(inp.files); inp.value = ""; if(ok.length) aoEscolher(ok); });
+    el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("arrastando"); });
+    el.addEventListener("dragleave", () => el.classList.remove("arrastando"));
+    el.addEventListener("drop", e => { e.preventDefault(); el.classList.remove("arrastando"); const ok = validarArquivos(e.dataTransfer.files); if(ok.length) aoEscolher(ok); });
+  }
+  const cabAnexos = (tit, id) => `<div class="nv-card-h">${objIco(sol("clipe"), "anx")}<h3 class="nv-h3">${tit}</h3><span class="nv-esp"></span>
+      <button type="button" class="nv-btn sec nv-anx-add">${sol("clipe")}ADICIONAR</button><input type="file" id="${id}" accept=".pdf,.png,application/pdf,image/png" multiple hidden></div>
+      <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V36.9", "30/12/2026", "ANEXOS", ["É possível anexar arquivos PDF ou PNG (até 10 MB cada) ao criar a solicitação e depois, dentro do ticket.", "Os anexos ficam listados no ticket para baixar, e o PDF do registro traz a lista de anexos.", "Os títulos das ações do histórico aparecem em letras maiúsculas."]],
     ["V36.8", "30/12/2026", "TOTAL DE DIAS DE OS", ["Com mais de uma ordem de serviço, a tabela mostra o total de dias somando todas elas, no PDF e nos detalhes do ticket."]],
     ["V36.7", "30/12/2026", "MELHORIA VISUAL", []],
     ["V36.6", "30/12/2026", "SERIAIS UTILIZADOS", ["Nova aba que registra os seriais das máquinas de depósito (MAI-PRE, MAI-OUT, JOI-PRE, JOI-OUT e JOI-AGT), com o ticket e quem usou.", "Um serial em uso não pode ser usado em outro ticket: o envio é barrado com o aviso de onde ele está.", "A supervisão pode marcar o serial como disponível ou em uso, sem alterar o ticket.", "No PDF e nos detalhes, as ordens de serviço aparecem em tabela, uma por linha.", "O PDF não mostra mais a barra de etapas, e o histórico fica em letras maiúsculas."]],
@@ -870,9 +933,10 @@
     const pg = $$("nvTicket");
     if(!pg.dataset.id || +pg.dataset.id !== id) pg.innerHTML = `<p class="nv-vazio">Carregando…</p>`;
     pg.dataset.id = id;
-    const [r1, r2] = await Promise.all([
+    const [r1, r2, anexos] = await Promise.all([
       sb.from("solicitacoes").select("*").eq("id", id).maybeSingle(),
-      sb.from("eventos").select("*").eq("solicitacao_id", id).order("criado_em", { ascending: true })
+      sb.from("eventos").select("*").eq("solicitacao_id", id).order("criado_em", { ascending: true }),
+      carregarAnexos(id)
     ]);
     if(NUVEM.aberto !== id) return;
     if(r1.error || !r1.data){ pg.innerHTML = `<p class="nv-vazio">Não foi possível abrir o ticket${r1.error ? ": " + escH(r1.error.message) : "."}</p>`; return; }
@@ -935,7 +999,7 @@
             <div class="nv-tabp" data-t="det">${secs.map((x, k) => `
               <section class="nv-dsec"><button type="button" class="nv-dsec-h" aria-expanded="true">${ICO.seta}<span>${escH(x.nome)}</span></button>
                 ${agrupar(x.campos) ? `<div class="nv-dtab">${tabelaGrupo(agrupar(x.campos), "nv-grupo")}</div>` : `<dl class="nv-dgrid">${x.campos.map(([a, b]) => `<div class="nv-df${b.length > 70 ? " lg" : ""}"><dt>${escH(a)}</dt><dd>${escH(b)}</dd></div>`).join("")}</dl>`}</section>`).join("") || `<p class="nv-vazio">Sem dados para exibir.</p>`}</div>
-            <div class="nv-tabp" data-t="reg" hidden><div class="nv-previa"><div class="nv-previa-in">${htmlRegistro(sol, secs, evs)}</div></div></div>
+            <div class="nv-tabp" data-t="reg" hidden><div class="nv-previa"><div class="nv-previa-in">${htmlRegistro(sol, secs, evs, anexos)}</div></div></div>
           </div>
         </div>
         <aside class="nv-tk-dir">
@@ -948,10 +1012,23 @@
             <div class="nv-bts"><button type="button" class="nv-btn" id="nvCorrigir">CORRIGIR E REENVIAR</button></div></div>` : ""}
           ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.fechar, "perd")}<h3 class="nv-h3">MOTIVO DA REPROVAÇÃO</h3></div><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
           <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.hist, "hist")}<h3 class="nv-h3">HISTÓRICO (${evs.length})</h3></div>
-            <ol class="nv-linha">${[...evs].reverse().map(e => `<li class="ac-${e.acao}${e.de === "aprovacao" || e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
+            <ol class="nv-linha">${[...evs].reverse().map(e => `<li class="ac-${e.acao}${e.de === "aprovacao" || e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e).toUpperCase())}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
+          <div class="nv-bloco nv-cartao nv-anexos" id="nvAnxTk">${cabAnexos(`ANEXOS (${anexos.length})`, "nvAnxTkInp")}
+            <ul class="nv-anx-lista">${anexos.length ? anexos.map(a => `<li><span class="nv-anx-ico">${sol_(a.tipo === "image/png" ? "arqimg" : "arqpdf")}</span>
+              <span class="nv-anx-txt"><a href="#" class="nv-anx-nome" data-a="${a.id}">${escH(a.nome)}</a><small>${escH(a.enviado_por_nome || "")} · ${quando(a.criado_em)} · ${tamTxt(a.tamanho)}</small></span>
+              ${a.enviado_por === NUVEM.perfil.id || papel() === "supervisao" || coringa() ? `<button type="button" class="nv-ico nv-ico-box nv-perigo" data-x="${a.id}" aria-label="Excluir ${escH(a.nome)}" data-tip="Excluir anexo">${sol_("lixo")}</button>` : ""}</li>`).join("")
+              : `<li class="nv-anx-vazio">Nenhum anexo neste ticket.</li>`}</ul></div>
         </aside>
       </div>`;
     limite300($$("nvComent"));
+    const anxTk = $$("nvAnxTk");
+    zonaArquivos(anxTk, async arqs => { anxTk.classList.add("enviando"); const n = await enviarAnexos(sol.id, arqs); anxTk.classList.remove("enviando"); if(n) A.notifica(`${n} ${n === 1 ? "anexo incluído" : "anexos incluídos"} no ticket ${numero(sol)}.`, "ok"); abrirDetalhe(sol.id); });
+    anxTk.querySelectorAll(".nv-anx-nome[data-a]").forEach(l => l.addEventListener("click", e => { e.preventDefault(); const a = anexos.find(x => x.id === +l.dataset.a); if(a) baixarAnexo(a); }));
+    anxTk.querySelectorAll("button[data-x]").forEach(b => b.addEventListener("click", () => { const a = anexos.find(x => x.id === +b.dataset.x); if(!a) return;
+      A.abrirConfirmacao({ tit: "EXCLUIR ANEXO?", txt: `O arquivo ${a.nome} será excluído do ticket.`, onSim: async () => {
+        const { data, error } = await sb.rpc("excluir_anexo", { p_anexo: a.id });
+        if(error){ A.notifica("Não foi possível excluir o anexo: " + error.message, "err"); return; }
+        await sb.storage.from("anexos").remove([data || a.caminho]); A.notifica(`Anexo ${a.nome} excluído.`, "warn"); abrirDetalhe(sol.id); } }); }));
     pg.querySelectorAll(".nv-tab").forEach(b => b.addEventListener("click", () => {
       pg.querySelectorAll(".nv-tab").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", String(on)); });
       pg.querySelectorAll(".nv-tabp").forEach(x => x.hidden = x.dataset.t !== b.dataset.t);
@@ -999,7 +1076,9 @@
       $$("nvRecusar").addEventListener("click", () => decidir(false));
     }
     if($$("nvExcluir")) $$("nvExcluir").addEventListener("click", () => A.abrirConfirmacao({ tit: "EXCLUIR TICKET?", txt: `O ticket ${numero(sol)} e todo o histórico dele serão excluídos. Essa ação não pode ser desfeita.`, onSim: async () => {
+      const caminhos = anexos.map(a => a.caminho);
       const { error } = await sb.rpc("excluir_solicitacao", { p_id: sol.id });
+      if(!error && caminhos.length) await sb.storage.from("anexos").remove(caminhos);
       if(error){ A.notifica("Não foi possível excluir: " + error.message, "err"); return; }
       A.notifica(`Ticket ${numero(sol)} excluído.`, "warn"); await carregarLista(); irPara("workflow");
     } }));
@@ -1032,7 +1111,7 @@
     return `<table class="${cls}"><thead><tr class="sfp-blk"><th>Nº</th>${g.cols.map(c => `<th>${escH(c)}</th>`).join("")}</tr></thead><tbody>${g.linhas.map((l, i) => `<tr class="sfp-blk"><td>${i + 1}</td>${l.map((v, j) => `<td>${escH(ehDias(g.cols[j]) ? fmtDias(v) : v)}</td>`).join("")}</tr>`).join("")}</tbody>${total}</table>`;
   }
   const ehAdq = n => /PRODUTO ADQUIRIDO/.test(n), ehTroca = n => /PRODUTO PARA TROCA/.test(n);
-  function htmlRegistro(sol, secs, evs){
+  function htmlRegistro(sol, secs, evs, anexos){
     const st = STATUS[sol.status] || STATUS.analise, ehEst = sol.tipo === "ESTORNO";
     const logo = (document.querySelector(".brand img") || {}).src || "";
     const fim = ["aprovado", "recusado"].includes(sol.status), corr = etapaDe(sol) === "correcao";
@@ -1077,15 +1156,16 @@
         </dl>
       </section>
       ${corpo}
+      ${anexos && anexos.length ? sec(`ANEXOS (${anexos.length})`, `<table class="sfp-hist"><thead><tr class="sfp-blk"><th>ARQUIVO</th><th>ENVIADO POR</th><th>DATA</th></tr></thead><tbody>${anexos.map(a => `<tr class="sfp-blk"><td>${escH(a.nome)} <span>· ${tamTxt(a.tamanho)}</span></td><td>${escH((a.enviado_por_nome || "").toUpperCase())}</td><td>${quando(a.criado_em)}</td></tr>`).join("")}</tbody></table>`) : ""}
       ${hist ? sec("HISTÓRICO", `<table class="sfp-hist"><thead><tr class="sfp-blk"><th>DATA</th><th>AÇÃO</th><th>RESPONSÁVEL</th></tr></thead><tbody>${hist}</tbody></table>`) : ""}
     </div>`;
   }
-  async function pdfRegistro(sol, secs, evs){
+  async function pdfRegistro(sol, secs, evs, anexos){
     const { jsPDF } = window.jspdf || {};
     if(!window.html2canvas || !jsPDF) throw new Error("bibliotecas de PDF indisponíveis");
     const box = document.createElement("div");
     box.className = "sfp-box"; box.style.cssText = "position:fixed;left:-12000px;top:0;width:794px;z-index:-1";
-    box.innerHTML = htmlRegistro(sol, secs, evs); document.body.appendChild(box);
+    box.innerHTML = htmlRegistro(sol, secs, evs, anexos); document.body.appendChild(box);
     try{
       if(document.fonts && document.fonts.ready) await document.fonts.ready;
       const raiz = box.firstElementChild, escala = 2;
@@ -1126,7 +1206,7 @@
     if(r1.error || !r1.data) throw new Error(r1.error ? r1.error.message : "ticket não encontrado");
     const sol = r1.data;
     const secs = await comDados(sol, () => { try{ A.render(); }catch(e){} return secoesVisiveis().map(x => ({ nome: x.nome, campos: valoresSec(x.fs, true) })).filter(x => x.campos.length); });
-    const blob = await pdfRegistro(sol, secs, r2.data || []);
+    const blob = await pdfRegistro(sol, secs, r2.data || [], await carregarAnexos(id));
     A.directSave(blob, nomeArquivo({ ...sol.dados, tipo: sol.tipo }));
     return sol;
   }
@@ -1170,6 +1250,9 @@
       const r = era ? await sb.rpc("reenviar_solicitacao", { p_id: era, p_dados: d })
                     : await sb.rpc("enviar_solicitacao", { p_tipo: d.tipo, p_dados: d });
       if(r.error){ A.setStatus("Não foi possível enviar: " + r.error.message, "err"); A.notifica("Não foi possível enviar: " + r.error.message, "err"); return; }
+      const idTk = era || r.data;
+      if(NUVEM.pend.length && idTk){ A.setStatus("Enviando anexos…"); await enviarAnexos(idTk, NUVEM.pend.slice()); }
+      NUVEM.pend = []; desenharPendentes();
       pararCorrecao(); A.limparTudo();
       A.notifica(`Ticket ${d.protocolo || d.numProc || ""} ${era ? "reenviado" : "enviado"} para análise.`.replace("  ", " "), "ok");
       try{ A.celebrar(era ? "Solicitação reenviada para análise" : "Solicitação enviada para análise", d); }catch(e){}
@@ -1182,6 +1265,7 @@
   function tempoReal(){
     sb.channel("avell-forms")
       .on("postgres_changes", { event: "*", schema: "public", table: "solicitacoes" }, () => carregarLista().then(() => { if(NUVEM.aberto && NUVEM.tela === "ticket" && !document.querySelector("#nvComent:focus") && !($$("nvComent") && $$("nvComent").value)) abrirDetalhe(NUVEM.aberto); }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "anexos" }, () => { if(NUVEM.aberto && NUVEM.tela === "ticket" && !document.querySelector("#nvComent:focus") && !($$("nvComent") && $$("nvComent").value)) abrirDetalhe(NUVEM.aberto); })
       .on("postgres_changes", { event: "*", schema: "public", table: "seriais_usados" }, () => { if(NUVEM.tela === "seriais") carregarSeriais(); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "eventos" }, async ({ new: ev }) => {
         if(!ev || ev.autor_id === NUVEM.perfil.id) return;

@@ -540,3 +540,27 @@ body.nv-on .nv-appnav .nv-mi span,body.nv-on .nv-th-btn,body.nv-on .nv-sab,body.
 body.nv-on .nv-pg-cab h1,body.nv-on .nv-rec h1,body.nv-on .nv-hl h1,body.nv-on .nv-h3,body.nv-on .nv-sec{letter-spacing:0!important}
 .nv-grupo tfoot td{padding:7px 8px;background:var(--surface-2);border-top:1px solid var(--line-2);border-bottom:0;color:var(--ink)}
 .sfp-grupo tfoot td{padding:6px 8px;background:#FAFAF9;border-top:1px solid #DDDBDA;color:#181818}
+/* ---------- anexos ---------- */
+.nv-obj-anx{background:#5867E8}
+.nv-anexos .nv-card-h{margin-bottom:4px}
+.nv-anexos .nv-dica{margin:0 0 8px}
+body.nv-on .nv-anx-add{display:inline-flex!important;align-items:center;gap:6px;height:28px!important;padding:0 10px!important;font-size:11px!important}
+body.nv-on .nv-anx-add svg{width:14px;height:14px}
+.nv-anx-lista{list-style:none;margin:0;padding:0;border:1px dashed var(--line-2);border-radius:4px}
+.nv-anexos.arrastando .nv-anx-lista{border-color:var(--accent);background:var(--accent-soft)}
+.nv-anexos.enviando{opacity:.6;pointer-events:none}
+.nv-anx-lista li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.nv-anx-lista li:last-child{border-bottom:0}
+.nv-anx-ico{flex:none;width:28px;height:28px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg);color:#BA0517}
+.nv-anx-ico svg{width:18px;height:18px}
+.nv-anx-txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.nv-anx-nome{font-size:13px;color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none}
+.nv-anx-lista li > .nv-anx-nome{flex:1;color:var(--ink)}
+a.nv-anx-nome:hover{text-decoration:underline}
+.nv-anx-lista small{font-size:11px;color:var(--muted);white-space:nowrap}
+body.nv-on .nv-anx-lista .nv-ico-box{width:28px!important;height:28px!important;min-width:28px!important}
+body.nv-on .nv-anx-lista .nv-ico-box svg{width:13px!important;height:13px!important}
+.nv-anx-vazio{justify-content:center;font-size:12px;color:var(--muted);padding:14px 10px!important}
+body.nv-abas-on:not(.home) #nvAnxRec{display:block}
+#nvAnxRec{display:none}
+body.nv-on .nv-dica,body.nv-on .nv-anx-lista small,body.nv-on .nv-anx-vazio{text-transform:none!important}
