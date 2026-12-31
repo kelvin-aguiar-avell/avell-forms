@@ -936,3 +936,4 @@ body.nv-on .nv-mvd-box span.nv-th-btn{cursor:default}
 body.nv-on .nv-mvd-box span.nv-th-btn:hover{background:transparent;color:var(--sub)}
 .nv-mvd-txt,.nv-mvd-det{text-transform:none}
 .nv-mvd-det{max-width:360px;color:var(--sub);font-size:12px}
+.nv-mvd-ult dd{text-transform:none;font-family:ui-monospace,Consolas,monospace;font-size:12px!important}

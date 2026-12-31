@@ -22,10 +22,12 @@ Deno.serve(async (req) => {
   const token = Deno.env.get("MOVIDESK_TOKEN");
   if (!token) return resp({ erro: "MOVIDESK_TOKEN não configurado nos segredos da função" }, 500);
 
-  const { data: cfg } = await sb.from("movidesk_config").select("*").eq("id", 1).single();
-  const { data: fila } = await sb.from("movidesk_fila").select("*")
+  const { data: cfg, error: eCfg } = await sb.from("movidesk_config").select("*").eq("id", 1).single();
+  if (eCfg) return resp({ erro: "Sem acesso à configuração: " + eCfg.message }, 500);
+  const { data: fila, error: eFila } = await sb.from("movidesk_fila").select("*")
     .eq("status", "pendente").lte("proxima_tentativa", new Date().toISOString())
     .order("id").limit(POR_EXECUCAO);
+  if (eFila) return resp({ erro: "Sem acesso à fila: " + eFila.message }, 500);
   if (!fila?.length) return resp({ enviados: 0 });
 
   const chamar = async (url: string, init?: RequestInit) => {
