@@ -437,7 +437,7 @@
         <select id="nvRepSt" aria-label="Status"><option value="">TODOS OS STATUS</option><option value="analise">AGUARDANDO ANÁLISE</option><option value="respondido">RESPONDIDO</option></select>
         <select id="nvRepTipo" aria-label="Tipo"><option value="">TODOS OS TIPOS</option><option value="melhoria">SUGESTÃO DE MELHORIA</option><option value="incidente">INCIDENTE</option></select>
       </div>
-      <div class="nv-tabela-box nv-rep-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">Nº</span></th><th><span class="nv-th-btn">USUÁRIO QUE REPORTOU</span></th><th><span class="nv-th-btn">DATA DO REPORTE</span></th><th><span class="nv-th-btn">TIPO DE REPORTE</span></th><th><span class="nv-th-btn">DESCRIÇÃO</span></th><th><span class="nv-th-btn">ANEXO</span></th><th><span class="nv-th-btn">STATUS</span></th></tr></thead><tbody id="nvRepTab"></tbody></table></div>`;
+      <div class="nv-tabela-box nv-rep-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">Nº</span></th><th><span class="nv-th-btn">USUÁRIO QUE REPORTOU</span></th><th><span class="nv-th-btn">DATA DO REPORTE</span></th><th><span class="nv-th-btn">TIPO DE REPORTE</span></th><th><span class="nv-th-btn">ANEXO</span></th><th><span class="nv-th-btn">STATUS</span></th></tr></thead><tbody id="nvRepTab"></tbody></table></div>`;
     main.insertBefore(rp, pf.nextSibling);
     let antesTk = rp;
     if(ehSup()){
@@ -983,7 +983,7 @@
   const repNum = r => "REP-" + String(r.id).padStart(4, "0");
   async function carregarReportes(avisar){
     const { data, error } = await sb.from("reportes").select("*").order("criado_em", { ascending: false }).limit(1000);
-    if(error){ if($$("nvRepTab")) $$("nvRepTab").innerHTML = `<tr><td colspan="7" class="nv-vazio">Não foi possível carregar os reportes: ${escH(error.message)}</td></tr>`; return; }
+    if(error){ if($$("nvRepTab")) $$("nvRepTab").innerHTML = `<tr><td colspan="6" class="nv-vazio">Não foi possível carregar os reportes: ${escH(error.message)}</td></tr>`; return; }
     const L = data || [], eu = NUVEM.perfil.id, antes = NUVEM.repMapa;
     NUVEM.reportes = L; NUVEM.repMapa = Object.fromEntries(L.map(r => [r.id, r.status]));
     if(antes && avisar){
@@ -1017,10 +1017,10 @@
     $$("nvRepMeta").textContent = `${L.length} ${L.length === 1 ? "REPORTE" : "REPORTES"} · ${pend} AGUARDANDO ANÁLISE · ${T.length - pend} ${T.length - pend === 1 ? "RESPONDIDO" : "RESPONDIDOS"}`;
     tb.innerHTML = L.length ? L.map(r => `<tr data-id="${r.id}" tabindex="0" class="${r.autor_id === NUVEM.perfil.id && !r.visto_autor ? "nv-rep-novo" : ""}">
         <td class="nv-td-num"><a href="#" tabindex="-1">${repNum(r)}</a></td><td>${escH((r.autor_nome || "—").toUpperCase())}</td><td>${quando(r.criado_em)}</td>
-        <td><span class="nv-rep-tipo ${r.tipo}">${REP_TIPO[r.tipo]}</span></td><td class="nv-rep-desc">${escH(r.descricao)}</td>
+        <td><span class="nv-rep-tipo ${r.tipo}">${REP_TIPO[r.tipo]}</span></td>
         <td>${r.anexo_caminho ? `<span class="nv-rep-clipe" data-tip="${escH(r.anexo_nome || "Anexo")}">${SF + SOLIDO.clipe}</svg></span>` : "—"}</td>
         <td><span class="nv-st ${REP_ST[r.status][1]}">${REP_ST[r.status][0]}</span></td></tr>`).join("")
-      : `<tr><td colspan="7" class="nv-vazio">${T.length ? "Nenhum reporte encontrado." : "Nenhum reporte ainda. Use NOVO REPORTE para enviar uma sugestão de melhoria ou um incidente."}</td></tr>`;
+      : `<tr><td colspan="6" class="nv-vazio">${T.length ? "Nenhum reporte encontrado." : "Nenhum reporte ainda. Use NOVO REPORTE para enviar uma sugestão de melhoria ou um incidente."}</td></tr>`;
     tb.querySelectorAll("tr[data-id]").forEach(tr => { const ab = e => { if(e) e.preventDefault(); abrirReporte(+tr.dataset.id); }; tr.addEventListener("click", ab); tr.addEventListener("keydown", e => { if(e.key === "Enter") ab(e); }); });
   }
   function modalRep(id){
@@ -1174,6 +1174,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V38.7", "31/12/2026", "MELHORIA VISUAL", []],
     ["V38.5", "31/12/2026", "NOVA CENTRAL DE ORIENTAÇÃO", ["A central de orientação agora é uma página própria, com uma trilha de treinamento completa: artigos organizados por tema, progresso salvo e navegação entre os artigos."]],
     ["V38.4", "31/12/2026", "CENTRAL DE REPORTES", ["As etapas finais passam a se chamar APROVADO e REPROVADO.", "O reporte de erro agora é a central de reportes, nas bolinhas: envie sugestões de melhoria ou incidentes (com anexo de evidência) e acompanhe o status de cada um.", "Você é notificado quando o seu reporte for respondido."]],
     ["V38.3", "31/12/2026", "PRAZO DA CORREÇÃO", ["O prazo de AGUARDANDO CORREÇÃO passa a contar das 8:00 às 17:48."]],
