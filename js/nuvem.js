@@ -413,6 +413,12 @@
     gb.className = "nv-gbusca"; gb.innerHTML = `${ICO.busca}<input type="search" id="nvGBusca" placeholder="Pesquisar protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}" aria-label="Pesquisar tickets">`;
     menu.appendChild(gb);
     $$("nvGBusca").addEventListener("keydown", e => { if(e.key !== "Enter") return; NUVEM.busca = e.target.value.trim(); $$("nvWfBusca").value = NUVEM.busca; irPara("workflow"); });
+    /* três grupos: páginas à esquerda, busca no centro, bolinhas e + à direita */
+    const gEsq = document.createElement("div"), gDir = document.createElement("div");
+    gEsq.className = "nv-nav-esq"; gDir.className = "nv-nav-dir";
+    ["inicio", "workflow", "seriais", "clientes"].forEach(v => { const b = menu.querySelector(`.nv-mi[data-v="${v}"]`); if(b) gEsq.appendChild(b); });
+    gDir.appendChild(menu.querySelector(".nv-launch")); gDir.appendChild(menu.querySelector('.nv-mi[data-v="tipos"]'));
+    menu.prepend(gEsq); menu.appendChild(gDir);
     menu.querySelectorAll(".nv-mi").forEach(b => b.addEventListener("click", () => irPara(b.dataset.v)));
 
     const main = document.querySelector("main.wrap") || document.body;
@@ -748,13 +754,13 @@
             ["PORTA", "Encerra a sua sessão."]] },
           { t: "MENU PRINCIPAL", cab: ["ITEM", "PARA QUE SERVE"], tabela: [
             ["CASA", "Volta ao INÍCIO, com o resumo por etapa e os indicadores."],
-            ["BOLINHAS", "Reúne as NOTAS DE ATUALIZAÇÃO e a CENTRAL DE REPORTES" + (sup ? ", além do TRÁFEGO." : ".")],
-            ["+", "Abre uma nova solicitação."],
             ["QUADRO", "Abre o WORKFLOW, com todos os tickets organizados por etapa."],
             ["CÓDIGO DE BARRAS", "Abre SERIAIS UTILIZADOS, o controle dos seriais das máquinas de depósito."],
-            ["CARTÃO DE CONTATO", "Abre CLIENTES, a consulta da base e do histórico de cada cliente."]] },
+            ["CARTÃO DE CONTATO", "Abre CLIENTES, a consulta da base e do histórico de cada cliente."],
+            ["BOLINHAS (À DIREITA)", "Reúnem as NOTAS DE ATUALIZAÇÃO e a CENTRAL DE REPORTES" + (sup ? ", além do TRÁFEGO." : ".")],
+            ["+ (À DIREITA)", "Abre uma nova solicitação."]] },
           { nota: "O menu principal usa só ícones. Passe o mouse sobre cada um para ver o nome." },
-          { t: "BUSCA", p: "O campo de pesquisa, à direita do menu, encontra tickets pelo protocolo ou pelo nome do cliente. Pressione Enter para ver o resultado no WORKFLOW." },
+          { t: "BUSCA", p: "O campo de pesquisa, no centro do menu, encontra tickets pelo protocolo ou pelo nome do cliente. Pressione Enter para ver o resultado no WORKFLOW." },
           { nota: "Um ponto vermelho nas bolinhas indica novidade: uma versão nova do aplicativo ou um reporte que precisa da sua atenção." }
         ] },
         { id: "inicio", tit: "PÁGINA INICIAL E INDICADORES", min: 2, resumo: "Como ler o resumo por etapa e os indicadores do INÍCIO.", secoes: [
@@ -1252,6 +1258,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V40.1", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.10", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.9", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.8", "31/12/2026", "MELHORIA VISUAL", []],

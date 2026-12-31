@@ -1026,3 +1026,11 @@ body.nv-on .nv-appnav .nv-mi.nv-mi-ico.nv-mi-alerta::before{content:"";position:
 /* cabeçalho das páginas do menu: mesmo ícone e mesma cor do botão do menu */
 body.nv-on .nv-obj-menu{background:var(--accent)!important;color:#fff}
 body.nv-on .nv-obj-menu svg{fill:#fff;color:#fff}
+/* barra do menu: páginas | busca centralizada | bolinhas e + */
+body.nv-on .nv-menu.nv-appnav{display:grid!important;grid-template-columns:1fr minmax(280px,520px) 1fr;align-items:center;column-gap:16px}
+body.nv-on .nv-nav-esq,body.nv-on .nv-nav-dir{display:flex;align-items:center;min-width:0}
+body.nv-on .nv-nav-dir{justify-content:flex-end;gap:6px}
+body.nv-on .nv-appnav .nv-gbusca{grid-column:2;width:100%;margin:0!important;flex:none!important}
+body.nv-on .nv-nav-dir .nv-mi.nv-mi-novo[data-v="tipos"]{margin:0!important}
+body.nv-on .nv-nav-dir .nv-lmenu{left:auto!important;right:0}
+body.nv-on .nv-nav-dir [data-tip]:hover::after{left:auto!important;right:0!important}
