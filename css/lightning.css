@@ -1034,3 +1034,12 @@ body.nv-on .nv-appnav .nv-gbusca{grid-column:2;width:100%;margin:0!important;fle
 body.nv-on .nv-nav-dir .nv-mi.nv-mi-novo[data-v="tipos"]{margin:0!important}
 body.nv-on .nv-nav-dir .nv-lmenu{left:auto!important;right:0}
 body.nv-on .nv-nav-dir [data-tip]:hover::after{left:auto!important;right:0!important}
+/* botões do menu com a cor da página (a mesma do ícone do cabeçalho) */
+body.nv-on .nv-appnav .nv-mi[data-v="inicio"]{--c:#0D9DDA}
+body.nv-on .nv-appnav .nv-mi[data-v="workflow"]{--c:#7F8DE1}
+body.nv-on .nv-appnav .nv-mi[data-v="seriais"]{--c:#3BA755}
+body.nv-on .nv-appnav .nv-mi[data-v="clientes"]{--c:#0D9DDA}
+body.nv-on .nv-appnav .nv-mi[data-v="tipos"]{--c:#0176D3}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v]{background:color-mix(in srgb,var(--c) 14%,transparent)!important;color:var(--c)!important;border:0!important}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v] svg{fill:currentColor;color:currentColor}
+body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v]:hover,body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v].on{background:var(--c)!important;color:#fff!important}

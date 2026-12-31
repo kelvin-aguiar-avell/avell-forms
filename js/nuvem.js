@@ -398,7 +398,7 @@
           ${p.papel === "supervisao" || p.coringa ? `<button type="button" role="menuitem" data-a="trafego">${sol("grafico")}<span>TRÁFEGO</span></button><button type="button" role="menuitem" data-a="movidesk">${sol("externo")}<span>INTEGRAÇÃO MOVIDESK</span></button>` : ""}
         </div></div>`
       + `<button type="button" class="nv-mi nv-mi-novo" data-v="tipos" aria-label="Nova solicitação" data-tip="Nova solicitação">${SF + SOLIDO.mais}</svg></button>`
-      + MENU.filter(([v]) => v !== "tipos" && v !== "inicio").map(([v, t]) => `<button type="button" class="nv-mi nv-mi-novo nv-mi-ico" data-v="${v}" aria-label="${t}" data-tip="${t}">${SF + SOLIDO[{ workflow: "quadro", seriais: "serial", clientes: "cliente" }[v] || "lista"]}</svg>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
+      + MENU.filter(([v]) => v !== "tipos" && v !== "inicio").map(([v, t]) => `<button type="button" class="nv-mi nv-mi-novo nv-mi-ico" data-v="${v}" aria-label="${t}" data-tip="${t}">${SF + SOLIDO[{ workflow: "ticket", seriais: "serial", clientes: "cliente" }[v] || "lista"]}</svg>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
     const topo = document.querySelector(".topbar"); topo.parentNode.insertBefore(menu, topo.nextSibling);
     /* menu das bolinhas: notas de atualização e reporte de erro (saem do topo) */
     const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
@@ -426,7 +426,7 @@
     const inicio = document.createElement("section");
     inicio.id = "nvInicio"; inicio.className = "nv-pagina nv-inicio";
     inicio.innerHTML = `
-      ${cabPg(SF + SOLIDO.casa + "</svg>", "menu", "AVELL FORMS", "INÍCIO")}
+      ${cabPg(SF + SOLIDO.casa + "</svg>", "inicio", "AVELL FORMS", "INÍCIO")}
       <div class="nv-kpis" id="nvKpis"></div>
       <h2 class="nv-sec">INDICADORES</h2>
       <div class="nv-bloco nv-lmes"><div class="nv-lmes-cab"><div><h3 class="nv-h3" id="nvMesTit">ABERTOS NO MÊS</h3><small class="nv-sub2" id="nvMesRot"></small></div>
@@ -438,7 +438,7 @@
     const wf = document.createElement("section");
     wf.id = "nvWorkflow"; wf.className = "nv-pagina nv-wf";
     wf.innerHTML = `
-      ${cabPg(SF + SOLIDO.quadro + "</svg>", "menu", "TICKETS", "WORKFLOW")}
+      ${cabPg(SF + SOLIDO.ticket + "</svg>", "wf", "TICKETS", "WORKFLOW")}
       <p class="nv-lv-meta" id="nvLvMeta"></p>
       <div class="nv-filtros-wf">
         <label class="nv-busca">${ICO.busca}<input type="search" id="nvWfBusca" placeholder="Buscar protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}"></label>
@@ -453,7 +453,7 @@
     const ser = document.createElement("section");
     ser.id = "nvSeriais"; ser.className = "nv-pagina nv-ser";
     ser.innerHTML = `
-      ${cabPg(sol("serial"), "menu", "AVELL FORMS", "SERIAIS UTILIZADOS")}
+      ${cabPg(sol("serial"), "ser", "AVELL FORMS", "SERIAIS UTILIZADOS")}
       <p class="nv-lv-meta" id="nvSerMeta"></p>
       <div class="nv-filtros-wf nv-filtros-ser">
         <label class="nv-busca">${ICO.busca}<input type="search" id="nvSerBusca" placeholder="Buscar serial, ticket ou solicitante"></label>
@@ -510,7 +510,7 @@
     const cab = document.createElement("div");
     cab.className = "nv-pg-cab nv-tipos-topo";
     cab.classList.add("nv-phead");
-    cab.innerHTML = `${objIco(SF + SOLIDO.mais + "</svg>", "menu")}<div><small class="nv-trilha">SOLICITAÇÕES</small><h1>NOVA SOLICITAÇÃO</h1></div>`;
+    cab.innerHTML = `${objIco(SF + SOLIDO.mais + "</svg>", "nova")}<div><small class="nv-trilha">SOLICITAÇÕES</small><h1>NOVA SOLICITAÇÃO</h1></div>`;
     const picker = $$("picker"); if(picker) picker.insertBefore(cab, picker.firstChild);
     const pg0 = picker && picker.querySelector(".picker-grid");
     if(pg0){
@@ -754,7 +754,7 @@
             ["PORTA", "Encerra a sua sessão."]] },
           { t: "MENU PRINCIPAL", cab: ["ITEM", "PARA QUE SERVE"], tabela: [
             ["CASA", "Volta ao INÍCIO, com o resumo por etapa e os indicadores."],
-            ["QUADRO", "Abre o WORKFLOW, com todos os tickets organizados por etapa."],
+            ["TÍQUETE", "Abre o WORKFLOW, com todos os tickets organizados por etapa."],
             ["CÓDIGO DE BARRAS", "Abre SERIAIS UTILIZADOS, o controle dos seriais das máquinas de depósito."],
             ["CARTÃO DE CONTATO", "Abre CLIENTES, a consulta da base e do histórico de cada cliente."],
             ["BOLINHAS (À DIREITA)", "Reúnem as NOTAS DE ATUALIZAÇÃO e a CENTRAL DE REPORTES" + (sup ? ", além do TRÁFEGO." : ".")],
@@ -1258,6 +1258,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V40.2", "31/12/2026", "MELHORIA VISUAL", []],
     ["V40.1", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.10", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.9", "31/12/2026", "MELHORIA VISUAL", []],
@@ -1580,7 +1581,7 @@
   async function listarClientes(){
     NUVEM.clienteAberto = null;
     const pg = $$("nvClientes");
-    pg.innerHTML = `${cabPg(sol("cliente"), "menu", "AVELL FORMS", "CLIENTES", podeImportar() ? `<button type="button" class="nv-btn sec nv-btn-ico" id="nvCliImp">${sol("upload")}ATUALIZAR BASE</button><input type="file" id="nvCliArq" accept=".xlsx,.xls,.csv" hidden>` : "")}
+    pg.innerHTML = `${cabPg(sol("cliente"), "cli", "AVELL FORMS", "CLIENTES", podeImportar() ? `<button type="button" class="nv-btn sec nv-btn-ico" id="nvCliImp">${sol("upload")}ATUALIZAR BASE</button><input type="file" id="nvCliArq" accept=".xlsx,.xls,.csv" hidden>` : "")}
       <p class="nv-lv-meta" id="nvCliMeta"></p>
       <div class="nv-filtros-wf"><label class="nv-busca">${ICO.busca}<input type="search" id="nvCliBusca" placeholder="Buscar por código ou nome do cliente" value="${escH(NUVEM.cliBusca || "")}"></label></div>
       <div class="nv-tabela-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">COD CLIENTE</span></th><th><span class="nv-th-btn">NOME DO CLIENTE</span></th><th><span class="nv-th-btn">ATUALIZADO EM</span></th></tr></thead><tbody id="nvCliTab"><tr><td colspan="3" class="nv-vazio">Carregando…</td></tr></tbody></table></div>`;
