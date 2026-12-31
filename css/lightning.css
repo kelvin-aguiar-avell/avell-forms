@@ -765,7 +765,25 @@ body.nv-on .sino-lista li > div b{font-size:13px;font-weight:700;color:var(--ink
 body.nv-on .sino-lista li > div span{font-size:13px;color:var(--ink);line-height:1.4;text-transform:none}
 body.nv-on .sino-lista li > div time{margin-top:6px;font-size:11.5px;color:var(--sub)}
 body.nv-on .sino-lista li.sino-vazio{justify-content:center;cursor:default;background:transparent!important}
-body.nv-on .topbar-in .nv-ajuda-bt{margin-left:auto!important}
-body.nv-on .topbar-in #sinoWrap{margin-left:2px!important}
 body.nv-on .nv-appnav .nv-mi.nv-mi-casa{margin:0 6px 0 0!important}
 body.nv-on .nv-appnav .nv-mi.nv-mi-casa.on{background:var(--accent)!important;color:#fff!important}
+
+/* artigo da central de orientação */
+.nv-guia-artcab{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.nv-guia-artcab .nv-guia-ico{flex:none}
+.nv-guia-artcab .nv-guia-tit{margin:2px 0 0}
+.nv-guia-art{display:flex;flex-direction:column;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.nv-guia-art section{border:1px solid var(--line);border-radius:4px;background:var(--card);overflow:hidden}
+.nv-guia-art h4{margin:0;padding:9px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);background:var(--bg);border-bottom:1px solid var(--line)}
+.nv-guia-tab{width:100%;border-collapse:collapse;font-size:13px}
+.nv-guia-tab thead th{display:none}
+.nv-guia-tab tbody th{width:46%;text-align:left;padding:9px 12px;font-size:12px;font-weight:700;color:var(--ink);vertical-align:top}
+.nv-guia-tab td{padding:9px 12px;color:var(--ink);text-transform:none}
+.nv-guia-tab tr+tr th,.nv-guia-tab tr+tr td{border-top:1px solid var(--line)}
+.nv-guia-ul,.nv-guia-ol{margin:0;padding:10px 12px 10px 30px;font-size:13px;line-height:1.5;color:var(--ink);text-transform:none}
+.nv-guia-ul li+li,.nv-guia-ol li+li{margin-top:6px}
+.nv-guia-ol li::marker{font-weight:700;color:var(--accent)}
+.nv-guia-ul li::marker{color:var(--accent)}
+.nv-guia-nota{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:4px;background:var(--accent-soft);border-left:3px solid var(--accent)}
+.nv-guia-nota svg{flex:none;width:16px;height:16px;margin-top:2px;fill:var(--accent);color:var(--accent)}
+.nv-guia-nota p{margin:0!important;font-size:13px;line-height:1.5;color:var(--ink)}
