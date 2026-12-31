@@ -11,9 +11,24 @@ const MAX_TENTATIVAS = 6;
 
 const resp = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
-// formato fixo das ações: texto em caixa alta, sem ponto final (e negrito no HTML)
-const textoAcao = (t: string) => t.trim().replace(/\.+$/, "").toLocaleUpperCase("pt-BR");
+// formato das ações (igual ao HISTÓRICO do app):
+//   TÍTULO DA AÇÃO            → caixa alta e negrito
+//   NOME · DATA               → caixa alta e negrito
+//   Comentário (motivo)       → texto normal, com inicial maiúscula
+const caixaAlta = (t: string) => t.trim().replace(/\.+$/, "").toLocaleUpperCase("pt-BR");
+const frase = (t: string) => {
+  let x = t.trim().replace(/\s+/g, " ");
+  if (x === x.toLocaleUpperCase("pt-BR") && /[A-ZÀ-Ý]/.test(x)) x = x.toLocaleLowerCase("pt-BR");   // digitado todo em maiúsculas
+  x = x.charAt(0).toLocaleUpperCase("pt-BR") + x.slice(1);
+  return /[.!?…]$/.test(x) ? x : x + ".";
+};
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const htmlAcao = (i: { texto: string; titulo?: string | null; autor?: string | null; quando_txt?: string | null; comentario?: string | null }) => {
+  const cab = [caixaAlta(i.titulo || i.texto)];
+  const quem = [i.autor, i.quando_txt].filter(Boolean).join(" · ");
+  if (quem) cab.push(caixaAlta(quem));
+  return `<p>${cab.map(l => `<strong>${esc(l)}</strong>`).join("<br>")}</p>` + (i.comentario ? `<p>${esc(frase(i.comentario))}</p>` : "");
+};
 
 Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -79,7 +94,7 @@ Deno.serve(async (req) => {
       await sb.from("movidesk_fila").update({ movidesk_ticket_id: ticketId }).eq("id", item.id);
     }
 
-    const acao: Record<string, unknown> = { type: 1, description: `<p><strong>${esc(textoAcao(item.texto))}</strong></p>` };   // 1 = ação interna
+    const acao: Record<string, unknown> = { type: 1, description: htmlAcao(item) };   // 1 = ação interna
     if (agenteId) acao.createdBy = { id: agenteId };
     const r = await chamar(`${API}/tickets?token=${token}&id=${encodeURIComponent(ticketId)}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ actions: [acao] }),

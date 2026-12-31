@@ -229,6 +229,7 @@
     if(e.acao === "reenviado") return "Reenviou com as correções";
     if(e.acao === "ajustes") return "Pediu ajustes";
     const ok = e.acao === "aprovado";
+    if(e.de === "analise" && e.para === "recusado") return "Reprovou";
     if(e.de === "analise") return ok ? "Analisou e encaminhou para aprovação" : "Enviou para correção";
     if(e.de === "aprovacao") return ok ? "Informou o retorno: aprovado" : "Informou o retorno: reprovado";
     if(e.de === "segunda") return ok ? "Deu a 1ª aprovação e enviou à diretoria" : "Pediu correção na 1ª aprovação";
@@ -1141,7 +1142,7 @@
         <dl class="nv-hl-campos nv-mvd-kpis"><div class="nv-hl-f"><dt>AGENTE</dt><dd>${escH(d.agente_nome || "—")} ${d.agente_id ? "· ENCONTRADO" : "· AINDA NÃO LOCALIZADO"}</dd></div><div class="nv-hl-f"><dt>ENVIADAS</dt><dd>${n("ok")}</dd></div><div class="nv-hl-f"><dt>NA FILA</dt><dd>${n("pendente")}</dd></div><div class="nv-hl-f"><dt>COM ERRO</dt><dd>${n("erro")}</dd></div>${d.ultima ? `<div class="nv-hl-f nv-mvd-ult"><dt>ÚLTIMA EXECUÇÃO DA FUNÇÃO</dt><dd>${quando(d.ultima.quando)} · ${d.ultima.status || "SEM RESPOSTA"} · ${escH(d.ultima.resposta || "")}</dd></div>` : ""}</dl></div>
       <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(sol("externo"), "mvd")}<h3 class="nv-h3">ÚLTIMAS AÇÕES (${F.length})</h3></div>
         <div class="nv-tabela-box nv-mvd-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">DATA</span></th><th><span class="nv-th-btn">PROTOCOLO</span></th><th><span class="nv-th-btn">AÇÃO</span></th><th><span class="nv-th-btn">STATUS</span></th><th><span class="nv-th-btn">DETALHE</span></th><th></th></tr></thead>
-        <tbody>${F.map(f => `<tr><td>${quando(f.criado_em)}</td><td><a class="nv-ser-tk" href="${link(f.protocolo)}" target="_blank" rel="noopener">${escH(f.protocolo)}</a></td><td class="nv-mvd-txt"><b>${escH(f.texto.trim().replace(/\.+$/, "").toLocaleUpperCase("pt-BR"))}</b></td>
+        <tbody>${F.map(f => `<tr><td>${quando(f.criado_em)}</td><td><a class="nv-ser-tk" href="${link(f.protocolo)}" target="_blank" rel="noopener">${escH(f.protocolo)}</a></td><td class="nv-mvd-txt"><b>${escH((f.titulo || f.texto).trim().replace(/\.+$/, "").toLocaleUpperCase("pt-BR"))}</b>${f.autor ? `<br><b>${escH(`${f.autor} · ${f.quando_txt || ""}`.toLocaleUpperCase("pt-BR"))}</b>` : ""}${f.comentario ? `<br><span>${escH(f.comentario)}</span>` : ""}</td>
           <td><span class="nv-st ${(MVD_ST[f.status] || MVD_ST.pendente)[1]}">${(MVD_ST[f.status] || MVD_ST.pendente)[0]}</span></td>
           <td class="nv-mvd-det">${f.status === "ok" ? `Enviada em ${quando(f.enviado_em)}` : f.ultimo_erro ? escH(f.ultimo_erro) + (f.tentativas ? ` · ${f.tentativas} ${f.tentativas === 1 ? "tentativa" : "tentativas"}` : "") : "Aguardando envio"}</td>
           <td>${f.status === "erro" ? `<button type="button" class="nv-btn sec nv-mvd-re" data-id="${f.id}">REENVIAR</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="nv-vazio">Nenhuma ação enviada ainda.</td></tr>'}</tbody></table></div></div>`;
