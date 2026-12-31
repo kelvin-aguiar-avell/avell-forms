@@ -410,14 +410,15 @@
     sincNotasDot();
     /* busca global no cabeçalho: leva para a lista do workflow já filtrada */
     const gb = document.createElement("label");
-    gb.className = "nv-gbusca"; gb.innerHTML = `${ICO.busca}<input type="search" id="nvGBusca" placeholder="Pesquisar protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}" aria-label="Pesquisar tickets">`;
+    gb.className = "nv-gbusca"; gb.innerHTML = `${ICO.busca}<input type="search" id="nvGBusca" placeholder="Pesquisar protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}" aria-label="Pesquisar tickets"><kbd class="nv-gb-kbd" title="Atalho: tecla /">/</kbd>`;
     menu.appendChild(gb);
+    document.addEventListener("keydown", e => { if(e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable){ e.preventDefault(); $$("nvGBusca").focus(); } });
     $$("nvGBusca").addEventListener("keydown", e => { if(e.key !== "Enter") return; NUVEM.busca = e.target.value.trim(); $$("nvWfBusca").value = NUVEM.busca; irPara("workflow"); });
     /* três grupos: páginas à esquerda, busca no centro, bolinhas e + à direita */
     const gEsq = document.createElement("div"), gDir = document.createElement("div");
     gEsq.className = "nv-nav-esq"; gDir.className = "nv-nav-dir";
     ["inicio", "workflow", "seriais", "clientes"].forEach(v => { const b = menu.querySelector(`.nv-mi[data-v="${v}"]`); if(b) gEsq.appendChild(b); });
-    gDir.appendChild(menu.querySelector(".nv-launch")); gDir.appendChild(menu.querySelector('.nv-mi[data-v="tipos"]'));
+    gDir.appendChild(menu.querySelector('.nv-mi[data-v="tipos"]')); gDir.appendChild(menu.querySelector(".nv-launch"));
     menu.prepend(gEsq); menu.appendChild(gDir);
     menu.querySelectorAll(".nv-mi").forEach(b => b.addEventListener("click", () => irPara(b.dataset.v)));
 
@@ -757,8 +758,9 @@
             ["TÍQUETE", "Abre o WORKFLOW, com todos os tickets organizados por etapa."],
             ["CÓDIGO DE BARRAS", "Abre SERIAIS UTILIZADOS, o controle dos seriais das máquinas de depósito."],
             ["CARTÃO DE CONTATO", "Abre CLIENTES, a consulta da base e do histórico de cada cliente."],
-            ["BOLINHAS (À DIREITA)", "Reúnem as NOTAS DE ATUALIZAÇÃO e a CENTRAL DE REPORTES" + (sup ? ", além do TRÁFEGO." : ".")],
-            ["+ (À DIREITA)", "Abre uma nova solicitação."]] },
+            ["+ (À DIREITA)", "Abre uma nova solicitação."],
+            ["BOLINHAS (À DIREITA)", "Reúnem as NOTAS DE ATUALIZAÇÃO e a CENTRAL DE REPORTES" + (sup ? ", além do TRÁFEGO." : ".")]] },
+          { t: "ATALHO", p: "Pressione a tecla / em qualquer tela para ir direto para a pesquisa." },
           { nota: "O menu principal usa só ícones. Passe o mouse sobre cada um para ver o nome." },
           { t: "BUSCA", p: "O campo de pesquisa, no centro do menu, encontra tickets pelo protocolo ou pelo nome do cliente. Pressione Enter para ver o resultado no WORKFLOW." },
           { nota: "Um ponto vermelho nas bolinhas indica novidade: uma versão nova do aplicativo ou um reporte que precisa da sua atenção." }
@@ -1258,6 +1260,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V40.5", "31/12/2026", "MELHORIA VISUAL", []],
     ["V40.3", "31/12/2026", "MELHORIA VISUAL", []],
     ["V40.2", "31/12/2026", "MELHORIA VISUAL", []],
     ["V40.1", "31/12/2026", "MELHORIA VISUAL", []],

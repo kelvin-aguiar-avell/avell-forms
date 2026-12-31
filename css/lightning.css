@@ -1087,3 +1087,14 @@ body.nv-on .nv-tl li > div b{display:block}
 body.nv-on .nv-kpi,body.nv-on .nv-col{border-top:4px solid var(--c,#0176D3)!important}
 .nv-med b{bottom:22px}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body.nv-on .nv-kpi,:root:not([data-theme="light"]) body.nv-on .nv-col{border-top:4px solid var(--c,#1B96FF)!important}}
+/* pesquisa global no estilo do Lightning: pílula clara, foco com anel azul */
+body.nv-on .nv-appnav .nv-gbusca{height:34px!important;padding:0 6px 0 14px!important;gap:10px;border:1px solid transparent!important;border-radius:999px!important;background:#EEF1F6!important;color:#5C5C5C;box-shadow:inset 0 0 0 1px rgba(24,24,24,.06);transition:background .15s,box-shadow .15s}
+body.nv-on .nv-appnav .nv-gbusca:hover{background:#E6EAF1!important}
+body.nv-on .nv-appnav .nv-gbusca:focus-within{background:var(--surface)!important;border-color:var(--accent-line)!important;box-shadow:0 0 0 3px rgba(1,118,211,.18)!important}
+body.nv-on .nv-appnav .nv-gbusca svg{width:15px!important;height:15px!important;color:#747474}
+body.nv-on .nv-appnav .nv-gbusca:focus-within svg{color:var(--accent)}
+body.nv-on .nv-appnav .nv-gbusca input{font-size:13.5px!important;text-transform:none!important}
+body.nv-on .nv-appnav .nv-gbusca input::placeholder{text-transform:none!important;color:#7A7A7A;opacity:1}
+body.nv-on .nv-gb-kbd{flex:none;display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;border:1px solid var(--line-2);background:var(--surface);color:var(--muted);font:600 11px/1 ui-monospace,Consolas,monospace;box-shadow:0 1px 0 var(--line-2)}
+body.nv-on .nv-gbusca:focus-within .nv-gb-kbd{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body.nv-on .nv-appnav .nv-gbusca{background:#2A2D32!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}:root:not([data-theme="light"]) body.nv-on .nv-appnav .nv-gbusca:hover{background:#30343A!important}:root:not([data-theme="light"]) body.nv-on .nv-appnav .nv-gbusca input::placeholder{color:#9A9DA3}}
