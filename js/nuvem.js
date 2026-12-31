@@ -180,12 +180,21 @@
   const diaUtil = d => { const w = d.getDay(); return w !== 0 && w !== 6 && !feriados(d.getFullYear()).has(chaveDia(d)); };
   /* SLA por etapa, em dias úteis contados a partir da entrada na etapa (entrada em dia não útil conta do início do próximo dia útil) */
   const SLA = { analise: 1, enviado: 1, aprovacao: 2, segunda: 2, diretoria: 2, correcao: 1, ajustes: 1 };
+  /* jornada: 8:00–12:00 e 13:00–17:24 (8h24 por dia útil) */
+  const JORNADA = [[8 * 60, 12 * 60], [13 * 60, 17 * 60 + 24]], MIN_DIA = 504;
   function prazoSla(s){
     const n = SLA[s.status]; if(!n) return null;
-    const d = new Date(s.etapa_desde || s.atualizado_em);
-    if(!diaUtil(d)){ d.setHours(0, 0, 0, 0); while(!diaUtil(d)) d.setDate(d.getDate() + 1); }
-    let uteis = 0;
-    while(uteis < n){ d.setDate(d.getDate() + 1); if(diaUtil(d)) uteis++; }
+    const d = new Date(s.etapa_desde || s.atualizado_em); d.setSeconds(0, 0);
+    let resta = n * MIN_DIA, guarda = 0;
+    while(resta > 0 && guarda++ < 400){
+      if(!diaUtil(d)){ d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); continue; }
+      const m = d.getHours() * 60 + d.getMinutes();
+      const jan = JORNADA.find(([a, b]) => m < b);
+      if(!jan){ d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); continue; }
+      const ini = Math.max(m, jan[0]), livre = jan[1] - ini;
+      if(resta <= livre){ d.setHours(0, ini + resta, 0, 0); resta = 0; }
+      else { resta -= livre; d.setHours(0, jan[1], 0, 0); }
+    }
     return d;
   }
   const foraSla = s => { const p = prazoSla(s); return !!p && Date.now() > p.getTime(); };
@@ -241,9 +250,10 @@
     sino: '<path d="M12 2a1.5 1.5 0 0 1 1.5 1.5v.8a6.5 6.5 0 0 1 5 6.3v4.6l2 2.5V19h-17v-1.3l2-2.5v-4.6a6.5 6.5 0 0 1 5-6.3v-.8A1.5 1.5 0 0 1 12 2zM9.5 20.2h5a2.5 2.5 0 0 1-5 0z"/>',
     notas: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 11v2h10v-2zm0 4v2h10v-2z"/>',
     bug: '<path d="M8.8 2.6 10.5 5a4 4 0 0 1 3 0l1.7-2.4 1.6 1.2-1.6 2.2A4 4 0 0 1 16 8H8a4 4 0 0 1 .8-2L7.2 3.8zM6.5 9.5h11v4h3v2h-3a5.5 5.5 0 0 1-11 0h-3v-2h3zm4.5 2v8.4h2v-8.4zM2.8 7.5l3.5 1.6v2.1L2.8 9.6zm18.4 0v2.1l-3.5 1.6V9.1z"/>',
-    alerta: '<path d="M12 2.5 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6v2.3h2.4v-2.3z"/>'
+    alerta: '<path d="M12 2.5 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6v2.3h2.4v-2.3z"/>',
+    lixo: '<path d="M9 2h6l1 2h4.5v2.4h-17V4H8zM5 8h14l-1 13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm4 2.5v8.5h2v-8.5zm4 0v8.5h2v-8.5z"/>'
   };
-  const sol = k => SF + SOLIDO[k] + "</svg>";
+  const sol = k => SF + SOLIDO[k] + "</svg>", sol_ = sol;
   function iconesSolidos(){
     ["casa","quadro","mais","busca","sair","fechar","voltar","pdf","relogio","grade","ticket","seta","ok","troca","dinheiro","hist","decisao","caixa"].forEach(k => { if(k in ICO || SOLIDO[k]) ICO[k] = sol(k); });
     ["lista","exemplo","borracha","enviar"].forEach(k => ICO2[k] = sol(k));
@@ -382,6 +392,7 @@
     new MutationObserver(nomeRegistro).observe($$("formTitle"), { childList: true, characterData: true, subtree: true });
     nomeRegistro();
     montarAbas(rec, form);
+    document.querySelectorAll("#form .f textarea:not([hidden])").forEach(limite300);
 
     $$("nvWfBusca").addEventListener("input", e => { NUVEM.busca = e.target.value; desenharWorkflow(); });
     ["nvFiltroEtapa", "nvFiltroTipo", "nvFiltroVez"].forEach(id => $$(id).addEventListener("change", desenharWorkflow));
@@ -456,6 +467,13 @@
     }, 60), true);
     sincronizarAbas();
   }
+  /* campos de escrita livre: no máximo 300 caracteres, com contador */
+  function limite300(t){
+    if(!t || t.dataset.nvLim || t.hidden) return; t.dataset.nvLim = "1"; t.maxLength = 300;
+    const c = document.createElement("small"); c.className = "nv-cont"; t.insertAdjacentElement("afterend", c);
+    const upd = () => { c.textContent = `${t.value.length}/300`; c.classList.toggle("cheio", t.value.length >= 300); };   /* só limita a digitação: dados já salvos não são cortados */
+    t.addEventListener("input", upd); t.addEventListener("focus", upd); upd(); (NUVEM.contadores = NUVEM.contadores || []).push(upd);
+  }
   function marcarFaltantes(fs){
     const vazio = [...fs.querySelectorAll(".grid input:not([type=hidden]), .grid select, .grid textarea")].find(el => !el.disabled && el.getClientRects().length && !el.value);
     if(vazio) vazio.focus();
@@ -470,6 +488,7 @@
   function sincronizarAbas(){
     if(!$$("nvAbas") || document.body.classList.contains("home")) return;
     document.body.classList.add("nv-abas-on");
+    (NUVEM.contadores || []).forEach(f => f());
     const L = secoesVisiveis(); if(!L.length) return;
     let i = L.findIndex(x => x.fs === NUVEM.aba);
     if(i < 0 || L[i].st === "locked"){ i = L.findIndex(x => x.st === "current"); if(i < 0) i = 0; NUVEM.aba = L[i].fs; }
@@ -487,6 +506,7 @@
   }
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V36.5", "30/12/2026", "SLA, REPROVAÇÃO E EXCLUSÃO", ["O SLA conta apenas o horário de trabalho: das 8:00 às 17:24, com uma hora de almoço.", "Na análise, o ticket pode ser reprovado direto, com motivo obrigatório.", "A supervisão pode excluir um ticket pelo botão ao lado do PDF.", "Campos de escrita livre aceitam no máximo 300 caracteres, com contador."]],
     ["V36.4", "30/12/2026", "PDF NO FORMATO DE REGISTRO", ["O PDF segue o layout do registro: cabeçalho com campos-chave, etapas, seções em duas colunas e histórico.", "Produto adquirido e produto para troca aparecem lado a lado, com as diferenças destacadas.", "A aba registro (PDF) do ticket mostra a mesma prévia."]],
     ["V36.3", "30/12/2026", "MELHORIA VISUAL", []],
     ["V36.2", "30/12/2026", "NOVO FLUXO DE APROVAÇÃO", ["Etapas: aguardando análise, aguardando aprovação, aguardando correção, finalizado - aprovado e finalizado - reprovado.", "Ao encaminhar para aprovação, o PDF da solicitação é baixado para envio por e-mail.", "O retorno do e-mail é informado no ticket como aprovado ou reprovado.", "Somente a supervisão avança as etapas; o solicitante edita apenas quando o ticket está em correção."]],
@@ -799,7 +819,7 @@
     const etapaDecisao = vez && ["analise", "aprovacao"].includes(etapaDe(sol)) ? etapaDe(sol) : null;
     const corrigir = vez && etapaDe(sol) === "correcao";
     const rotulos = {
-      analise:   { tit: "ANÁLISE", sim: "ENCAMINHAR PARA APROVAÇÃO", nao: "ENVIAR PARA CORREÇÃO", ph: "Motivo da decisão (obrigatório)", dica: "Ao encaminhar, o PDF da solicitação é baixado para você enviar por e-mail." },
+      analise:   { tit: "ANÁLISE", sim: "ENCAMINHAR PARA APROVAÇÃO", nao: "ENVIAR PARA CORREÇÃO", rep: "REPROVAR", ph: "Motivo da decisão (obrigatório)", dica: "Ao encaminhar, o PDF da solicitação é baixado para você enviar por e-mail." },
       aprovacao: { tit: "RETORNO DA APROVAÇÃO", sim: "APROVADO", nao: "REPROVADO", ph: "Motivo (obrigatório se reprovado)", dica: "Informe o retorno recebido por e-mail." }
     }[etapaDecisao] || null;
     /* path (barra de etapas em seta) */
@@ -823,6 +843,7 @@
           <div class="nv-bgrupo">
             <button type="button" class="nv-ico nv-ico-box" id="nvTkVoltar" aria-label="Voltar ao workflow" data-tip="Workflow">${ICO.voltar}</button>
             <button type="button" class="nv-ico nv-ico-box" id="nvPdf" aria-label="Baixar PDF" data-tip="Baixar PDF">${ICO.pdf}</button>
+            ${papel() === "supervisao" || coringa() ? `<button type="button" class="nv-ico nv-ico-box nv-perigo" id="nvExcluir" aria-label="Excluir ticket" data-tip="Excluir ticket">${sol_("lixo")}</button>` : ""}
           </div>
         </div>
         <dl class="nv-hl-campos">
@@ -852,9 +873,9 @@
         <aside class="nv-tk-dir">
           ${rotulos ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.decisao, "dec")}<h3 class="nv-h3">${rotulos.tit}</h3></div>
             <p class="nv-dica">${rotulos.dica}</p>
-            <textarea id="nvComent" placeholder="${rotulos.ph}"></textarea>
+            <textarea id="nvComent" placeholder="${rotulos.ph}" maxlength="300"></textarea>
             <p class="nv-msg err" id="nvAcaoMsg" hidden></p>
-            <div class="nv-bts"><button type="button" class="nv-btn sec" id="nvRecusar">${rotulos.nao}</button><button type="button" class="nv-btn" id="nvAprovar">${rotulos.sim}</button></div></div>` : ""}
+            <div class="nv-bts">${rotulos.rep ? `<button type="button" class="nv-btn sec nv-btn-perigo" id="nvReprovar">${rotulos.rep}</button>` : ""}<button type="button" class="nv-btn sec" id="nvRecusar">${rotulos.nao}</button><button type="button" class="nv-btn" id="nvAprovar">${rotulos.sim}</button></div></div>` : ""}
           ${corrigir ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.decisao, "aviso")}<h3 class="nv-h3">CORREÇÃO PEDIDA</h3></div>${ultRecusa && ultRecusa.comentario ? `<p class="nv-pedido">${escH(ultRecusa.comentario)}</p>` : ""}
             <div class="nv-bts"><button type="button" class="nv-btn" id="nvCorrigir">CORRIGIR E REENVIAR</button></div></div>` : ""}
           ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.fechar, "perd")}<h3 class="nv-h3">MOTIVO DA REPROVAÇÃO</h3></div><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
@@ -862,6 +883,7 @@
             <ol class="nv-linha">${[...evs].reverse().map(e => `<li class="ac-${e.acao}${e.de === "aprovacao" || e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
         </aside>
       </div>`;
+    limite300($$("nvComent"));
     pg.querySelectorAll(".nv-tab").forEach(b => b.addEventListener("click", () => {
       pg.querySelectorAll(".nv-tab").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", String(on)); });
       pg.querySelectorAll(".nv-tabp").forEach(x => x.hidden = x.dataset.t !== b.dataset.t);
@@ -897,8 +919,22 @@
         await carregarLista(); abrirDetalhe(sol.id);
       };
       $$("nvAprovar").addEventListener("click", () => decidir(true));
+      if($$("nvReprovar")) $$("nvReprovar").addEventListener("click", async () => {
+        const c = $$("nvComent").value.trim(), m = $$("nvAcaoMsg");
+        if(!c){ m.textContent = "Informe o motivo da reprovação."; m.hidden = false; $$("nvComent").focus(); return; }
+        const bts = ["nvReprovar", "nvRecusar", "nvAprovar"].map($$); bts.forEach(b => b.disabled = true);
+        const { error } = await sb.rpc("reprovar_solicitacao", { p_id: sol.id, p_motivo: c });
+        if(error){ m.textContent = "Não foi possível reprovar: " + error.message; m.hidden = false; bts.forEach(b => b.disabled = false); return; }
+        A.notifica(`Ticket ${numero(sol)} reprovado: finalizado - reprovado.`, "warn");
+        await carregarLista(); abrirDetalhe(sol.id);
+      });
       $$("nvRecusar").addEventListener("click", () => decidir(false));
     }
+    if($$("nvExcluir")) $$("nvExcluir").addEventListener("click", () => A.abrirConfirmacao({ tit: "EXCLUIR TICKET?", txt: `O ticket ${numero(sol)} e todo o histórico dele serão excluídos. Essa ação não pode ser desfeita.`, onSim: async () => {
+      const { error } = await sb.rpc("excluir_solicitacao", { p_id: sol.id });
+      if(error){ A.notifica("Não foi possível excluir: " + error.message, "err"); return; }
+      A.notifica(`Ticket ${numero(sol)} excluído.`, "warn"); await carregarLista(); irPara("workflow");
+    } }));
     if(corrigir) $$("nvCorrigir").addEventListener("click", () => corrigirTicket(sol, ultRecusa ? ultRecusa.comentario : ""));
   }
 

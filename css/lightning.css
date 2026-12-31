@@ -419,3 +419,89 @@ body.nv-on .nv-appnav .nv-gbusca{flex:0 1 440px}
 /* prévia dentro do ticket */
 body.nv-on .nv-previa .sfp{box-shadow:0 2px 2px rgba(0,0,0,.1);border:1px solid #DDDBDA}
 .sfp-f dt,.sfp-cmp tbody th{text-transform:uppercase}
+/* =====================================================================
+   REVISÃO GERAL: fonte do Salesforce, espaçamentos e componentes no padrão SLDS
+   ===================================================================== */
+/* fonte padrão do Salesforce (Salesforce Sans, com Arial como alternativa) em todo o app */
+body.nv-on,body.nv-on *,.nv-login,.nv-login *,.nv-modal-fundo,.nv-modal-fundo *,.sfp,.sfp *{font-family:"Salesforce Sans",Arial,sans-serif!important}
+body.nv-on{--display:"Salesforce Sans",Arial,sans-serif;--body:"Salesforce Sans",Arial,sans-serif;--mono:"Salesforce Sans",Arial,sans-serif}
+/* cabeçalho global mais alto: título do app afastado do menu */
+body.nv-on{--tb:60px;--an:45px}
+body.nv-on .topbar-in{padding:0 20px!important}
+body.nv-on .nv-menu.nv-appnav{padding:0 20px 0 14px!important}
+body.nv-on .brand{display:flex;align-items:center;gap:8px}
+/* notificações: painel alinhado à direita, sempre dentro da tela */
+body.nv-on .sino-wrap{position:relative}
+body.nv-on .sino-painel{left:auto!important;right:0!important;top:calc(100% + 8px)!important;width:380px!important;max-width:calc(100vw - 24px)!important;border-radius:4px!important;border:1px solid var(--line-2)!important;box-shadow:0 2px 3px rgba(0,0,0,.16)!important;background:var(--surface)!important}
+body.nv-on .sino-top{padding:10px 14px!important;border-bottom:1px solid var(--line-2)!important;background:var(--surface-2)!important;border-radius:4px 4px 0 0}
+body.nv-on .sino-top b{font-size:14px!important;font-weight:700!important;letter-spacing:.02em!important;text-transform:uppercase}
+body.nv-on .sino-limpar{border-radius:4px!important;border:1px solid var(--input)!important;background:var(--surface)!important;color:var(--accent)!important;font-size:11px!important;height:26px;padding:0 10px!important}
+body.nv-on .sino-lista li{border-radius:0!important;border-bottom:1px solid var(--line)!important;padding:10px 14px!important;font-size:13px!important;margin:0!important;background:transparent!important}
+body.nv-on .sino-lista li.nova{box-shadow:inset 3px 0 0 var(--accent)}
+body.nv-on .sino-lista li i{border-radius:4px!important}
+body.nv-on .sino-n{border-radius:9px!important;background:var(--alert)!important;font-size:10px!important}
+/* tooltips no padrão SLDS */
+body.nv-on .nv-ico-box[data-tip],body.nv-on .nv-waffle[data-tip],body.nv-on #nvSair[data-tip]{position:relative}
+body.nv-on .nv-ico-box[data-tip]:hover::after,body.nv-on .nv-waffle[data-tip]:hover::after,body.nv-on #nvSair[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:150;padding:6px 10px;border-radius:4px;background:#032D60;color:#fff;font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none;box-shadow:0 2px 3px rgba(0,0,0,.16)}
+body.nv-on .nv-waffle[data-tip]:hover::after{left:0;transform:none}
+body.nv-on #nvSair[data-tip]:hover::after{left:auto;right:0;transform:none}
+body.nv-on .nv-bgrupo .nv-ico-box:last-child[data-tip]:hover::after,body.nv-on .nv-rec-acoes .nv-ico-box:last-child[data-tip]:hover::after{left:auto;right:0;transform:none}
+/* avisos rápidos (toast) no padrão SLDS: faixa no topo */
+body.nv-on .toast{top:calc(var(--tb) + var(--an) + 12px)!important;bottom:auto!important;border-radius:4px!important;background:#444!important;color:#fff!important;box-shadow:0 2px 3px rgba(0,0,0,.16)!important;padding:12px 16px!important;font-size:13px!important;font-weight:400!important;letter-spacing:0!important;min-width:min(480px,calc(100% - 32px))!important;z-index:250!important}
+body.nv-on .toast::before{display:none!important}
+body.nv-on .toast button{border-radius:4px!important;border:1px solid #fff!important;color:#fff!important;background:transparent!important}
+/* confirmação e demais pop-ups do app: modal SLDS */
+body.nv-on .modal{background:rgba(8,7,7,.6)!important;z-index:300!important;align-items:flex-start!important;padding-top:80px!important}
+body.nv-on .modal-box{border-radius:4px!important;border-top:0!important;box-shadow:0 2px 8px rgba(0,0,0,.25)!important;padding:0!important;max-width:480px!important;gap:0!important;text-align:center;overflow:hidden;display:flex;flex-direction:column;align-items:stretch!important}
+body.nv-on .modal-box .modal-ico{display:none!important}
+body.nv-on .modal-box > h2{margin:0!important;padding:16px 24px!important;border-bottom:2px solid var(--line-2);font-size:18px!important;font-weight:700!important;letter-spacing:.02em!important}
+body.nv-on .modal-box > p,body.nv-on .modal-box > form{margin:0!important;padding:18px 24px!important;max-width:none!important;font-size:13px!important;color:var(--ink)!important}
+body.nv-on .modal-box .modal-actions{display:flex;justify-content:flex-end!important;gap:8px!important;margin:0!important;padding:12px 16px!important;border-top:2px solid var(--line-2);background:var(--surface-2)}
+body.nv-on .modal-box .btn{height:32px!important;min-height:0!important;padding:0 16px!important;border-radius:4px!important;border:1px solid var(--input)!important;background:var(--surface)!important;color:var(--accent)!important;font-size:12px!important;font-weight:600!important;letter-spacing:.03em!important;box-shadow:none!important}
+body.nv-on .modal-box .btn.primary,body.nv-on .modal-box button[type=submit].btn{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+body.nv-on .modal-box .btn.danger{background:#BA0517!important;border-color:#BA0517!important;color:#fff!important}
+body.nv-on .modal-box .senha-input{height:32px!important;border-radius:4px!important;border:1px solid var(--input)!important}
+/* comemoração ao enviar: aviso de sucesso SLDS, sem confete */
+body.nv-on .celebra canvas{display:none!important}
+body.nv-on .celebra-card{top:calc(var(--tb) + var(--an) + 12px)!important;border-radius:4px!important;background:#2E844A!important;color:#fff!important;box-shadow:0 2px 3px rgba(0,0,0,.16)!important;padding:12px 16px!important;border:0!important}
+body.nv-on .celebra-card *{color:#fff!important;letter-spacing:.02em!important}
+body.nv-on .celebra-ico{width:28px!important;height:28px!important;border-radius:4px!important;background:rgba(255,255,255,.2)!important}
+/* calendário (data) no padrão SLDS */
+body.nv-on .dp-pop{border-radius:4px!important;border:1px solid var(--line-2)!important;box-shadow:0 2px 3px rgba(0,0,0,.16)!important;padding:12px!important;background:var(--surface)!important}
+body.nv-on .dp-pop button{border-radius:4px!important}
+body.nv-on .dp-dias button[aria-selected="true"],body.nv-on .dp-dias .sel,body.nv-on .dp-dias .on{background:var(--accent)!important;color:#fff!important;border-radius:50%!important}
+body.nv-on .dp-pe button,body.nv-on .dp-hoje,body.nv-on .dp-limpa{color:var(--accent)!important;font-size:12px!important}
+/* alertas e faixas */
+body.nv-on .nv-banner{border:1px solid #DD7A01!important;border-left:4px solid #DD7A01!important;background:var(--surface)!important;box-shadow:var(--shadow)!important}
+body.nv-on .nv-alerta{border:1px solid #BA0517!important;border-left:4px solid #BA0517!important;background:var(--surface)!important;color:var(--ink)!important;padding:8px 12px!important}
+body.nv-on .rule-alert{border-radius:4px!important}
+body.nv-on .nv-pedido{border:1px solid var(--line-2)!important;border-left:4px solid #DD7A01!important;background:var(--surface-2)!important;color:var(--ink)!important}
+body.nv-on .nv-msg{border-radius:4px!important}
+/* botão de reprovar (destrutivo) */
+body.nv-on .nv-btn.nv-btn-perigo{color:#BA0517!important}
+body.nv-on .nv-btn.nv-btn-perigo:hover:not(:disabled){background:#BA0517!important;border-color:#BA0517!important;color:#fff!important}
+/* contador de caracteres */
+.nv-cont{display:block;margin-top:2px;text-align:right;font-size:11px;color:var(--muted)}
+.nv-cont.cheio{color:var(--alert);font-weight:700}
+/* escolha do tipo de solicitação */
+body.nv-on #picker .pick-txt b{font-size:16px!important;font-weight:700!important;letter-spacing:.02em!important}
+body.nv-on #picker .pick-txt small{font-size:11px!important;letter-spacing:.04em!important;color:var(--sub)!important}
+body.nv-on #picker .pick-txt em{font-size:13px!important;color:var(--sub)!important}
+/* login no padrão SLDS */
+.nv-login{background:#F3F3F3!important}
+.nv-login .nv-card{border-radius:4px!important;border:1px solid #DDDBDA!important;box-shadow:0 2px 2px rgba(0,0,0,.1)!important;background:#fff!important;color:#181818}
+.nv-login input{height:40px!important;border-radius:4px!important;border:1px solid #C9C9C9!important;background:#fff!important;font-size:14px!important;color:#181818!important;box-shadow:none!important}
+.nv-login input:focus{border-color:#1B96FF!important;box-shadow:0 0 3px #0176D3!important;outline:0}
+.nv-login .nv-btn{height:40px!important;border-radius:4px!important;background:#0176D3!important;border:1px solid #0176D3!important;color:#fff!important;font-size:14px!important;font-weight:600!important;letter-spacing:.02em!important;box-shadow:none!important}
+.nv-login .nv-btn:hover{background:#014486!important}
+.nv-login .nv-link{color:#0176D3!important;font-size:13px!important}
+.nv-login h1{font-size:20px!important;font-weight:700!important;letter-spacing:.02em!important}
+.nv-login .nv-msg{border-radius:4px!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nv-login{background:#16181C!important}:root:not([data-theme="light"]) .nv-login .nv-card{background:#222428!important;border-color:#3A3D43!important;color:#ECECEC}:root:not([data-theme="light"]) .nv-login input{background:#1B1D21!important;border-color:#4A4E55!important;color:#ECECEC!important}}
+/* outros detalhes */
+body.nv-on .nv-kpi em{font-size:10px!important;color:var(--accent)!important;font-weight:700!important;letter-spacing:.03em!important}
+body.nv-on .nv-col-vazio{font-size:12px!important;color:var(--muted)!important}
+body.nv-on .nv-tk-vez{border-radius:15px!important;font-size:10px!important}
+body.nv-on .nv-tk-tipo{font-size:10.5px!important;letter-spacing:.03em!important}
+body.nv-on .nv-col-cab span{font-size:11px!important;font-weight:700!important}
+body.nv-on .nv-vazio{font-size:13px!important;color:var(--muted)!important}
