@@ -487,6 +487,7 @@
   }
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V36.4", "30/12/2026", "PDF NO FORMATO DE REGISTRO", ["O PDF segue o layout do registro: cabeçalho com campos-chave, etapas, seções em duas colunas e histórico.", "Produto adquirido e produto para troca aparecem lado a lado, com as diferenças destacadas.", "A aba registro (PDF) do ticket mostra a mesma prévia."]],
     ["V36.3", "30/12/2026", "MELHORIA VISUAL", []],
     ["V36.2", "30/12/2026", "NOVO FLUXO DE APROVAÇÃO", ["Etapas: aguardando análise, aguardando aprovação, aguardando correção, finalizado - aprovado e finalizado - reprovado.", "Ao encaminhar para aprovação, o PDF da solicitação é baixado para envio por e-mail.", "O retorno do e-mail é informado no ticket como aprovado ou reprovado.", "Somente a supervisão avança as etapas; o solicitante edita apenas quando o ticket está em correção."]],
     ["V36.1", "30/12/2026", "MELHORIA VISUAL", []],
@@ -845,7 +846,7 @@
             <div class="nv-tabp" data-t="det">${secs.map((x, k) => `
               <section class="nv-dsec"><button type="button" class="nv-dsec-h" aria-expanded="true">${ICO.seta}<span>${escH(x.nome)}</span></button>
                 <dl class="nv-dgrid">${x.campos.map(([a, b]) => `<div class="nv-df${b.length > 70 ? " lg" : ""}"><dt>${escH(a)}</dt><dd>${escH(b)}</dd></div>`).join("")}</dl></section>`).join("") || `<p class="nv-vazio">Sem dados para exibir.</p>`}</div>
-            <div class="nv-tabp" data-t="reg" hidden><div class="nv-previa"><div class="nv-previa-in"><div class="sheet nv-sheet">${previa}</div></div></div></div>
+            <div class="nv-tabp" data-t="reg" hidden><div class="nv-previa"><div class="nv-previa-in">${htmlRegistro(sol, secs, evs)}</div></div></div>
           </div>
         </div>
         <aside class="nv-tk-dir">
@@ -872,7 +873,7 @@
     $$("nvPdf").addEventListener("click", async () => {
       const b = $$("nvPdf"); b.disabled = true;
       document.body.classList.add("nv-gerando");
-      try{ const blob = await comDados(sol, () => A.makePDF({ ...sol.dados, tipo: sol.tipo })); A.directSave(blob, nomeArquivo({ ...sol.dados, tipo: sol.tipo })); }
+      try{ await baixarPdf(sol.id); }
       catch(e){ A.notifica("Não foi possível gerar o PDF" + (e && e.message ? ": " + e.message : "."), "err"); }
       finally{ b.disabled = false; document.body.classList.remove("nv-gerando"); }
     });
@@ -889,7 +890,7 @@
         /* encaminhado para aprovação: baixa o PDF para enviar por e-mail */
         if(etapaDecisao === "analise" && aprovar){
           document.body.classList.add("nv-gerando");
-          try{ const blob = await comDados(sol, () => A.makePDF({ ...sol.dados, tipo: sol.tipo })); A.directSave(blob, nomeArquivo({ ...sol.dados, tipo: sol.tipo })); A.notifica(`PDF do ticket ${numero(sol)} baixado: envie por e-mail para aprovação.`, "info"); }
+          try{ await baixarPdf(sol.id); A.notifica(`PDF do ticket ${numero(sol)} baixado: envie por e-mail para aprovação.`, "info"); }
           catch(e){ A.notifica("O ticket foi encaminhado, mas não foi possível gerar o PDF" + (e && e.message ? ": " + e.message : ".") + " Use o botão de PDF no ticket.", "err"); }
           finally{ document.body.classList.remove("nv-gerando"); }
         }
@@ -899,6 +900,108 @@
       $$("nvRecusar").addEventListener("click", () => decidir(false));
     }
     if(corrigir) $$("nvCorrigir").addEventListener("click", () => corrigirTicket(sol, ultRecusa ? ultRecusa.comentario : ""));
+  }
+
+  /* ---------- PDF no formato de registro do Salesforce ---------- */
+  const ALIAS_CMP = { "VALOR DE VENDA": "VALOR DO PRODUTO" };
+  const ehAdq = n => /PRODUTO ADQUIRIDO/.test(n), ehTroca = n => /PRODUTO PARA TROCA/.test(n);
+  function htmlRegistro(sol, secs, evs){
+    const st = STATUS[sol.status] || STATUS.analise, ehEst = sol.tipo === "ESTORNO";
+    const logo = (document.querySelector(".brand img") || {}).src || "";
+    const fim = ["aprovado", "recusado"].includes(sol.status), corr = etapaDe(sol) === "correcao";
+    const pos = { analise: 0, correcao: 0, aprovacao: 1, aprovado: 2, recusado: 2 }[etapaDe(sol)] || 0;
+    const etapas = [["AGUARDANDO ANÁLISE"], ["AGUARDANDO APROVAÇÃO"], [sol.status === "recusado" ? "FINALIZADO - REPROVADO" : sol.status === "aprovado" ? "FINALIZADO - APROVADO" : "FINALIZADO"]].map(([t], i) => {
+      let c = i < pos || (fim && i < 2) ? "comp" : i === pos ? "atual" : "inc";
+      if(i === 2 && fim) c = sol.status === "recusado" ? "perd" : "ganho";
+      if(i === 0 && corr){ c = "aviso"; t = "AGUARDANDO CORREÇÃO"; }
+      return `<li class="${c}">${c === "comp" || c === "ganho" ? "✓ " : ""}${escH(t)}</li>`; }).join("");
+    const linhas = campos => { const out = []; let par = [];
+      campos.forEach(([a, b]) => { const f = `<div class="sfp-f"><dt>${escH(a)}</dt><dd>${escH(b)}</dd></div>`;
+        if(b.length > 70){ if(par.length) out.push(par); par = []; out.push([f, "lg"]); } else { par.push(f); if(par.length === 2){ out.push(par); par = []; } } });
+      if(par.length) out.push(par);
+      return out.map(r => r[1] === "lg" ? `<div class="sfp-row sfp-blk lg">${r[0]}</div>` : `<div class="sfp-row sfp-blk">${r.join("")}</div>`).join(""); };
+    const sec = (t, corpo) => `<section class="sfp-sec"><h2 class="sfp-sec-h sfp-blk">${escH(t)}</h2>${corpo}</section>`;
+    const adq = secs.find(x => ehAdq(x.nome)), tro = secs.find(x => ehTroca(x.nome));
+    let corpo = "";
+    secs.forEach(x => {
+      if(adq && tro && (x === adq || x === tro)){
+        if(x !== adq) return;
+        const norm = l => { const u = l.toUpperCase().trim(); return ALIAS_CMP[u] || u; }, ma = new Map(), mb = new Map();
+        adq.campos.forEach(([a, b]) => ma.set(norm(a), b)); tro.campos.forEach(([a, b]) => mb.set(norm(a), b));
+        const rot = [...new Set([...ma.keys(), ...mb.keys()])];
+        corpo += sec("COMPARATIVO DE PRODUTOS", `<table class="sfp-cmp"><thead><tr class="sfp-blk"><th></th><th>PRODUTO ADQUIRIDO</th><th>PRODUTO PARA TROCA</th></tr></thead><tbody>${rot.map(r => {
+          const a = ma.get(r), b = mb.get(r), dif = a && b && a !== b;
+          return `<tr class="sfp-blk${dif ? " dif" : ""}"><th>${escH(r)}</th><td>${escH(a || "—")}</td><td>${escH(b || "—")}</td></tr>`; }).join("")}</tbody></table>`);
+        return;
+      }
+      corpo += sec(x.nome, linhas(x.campos));
+    });
+    const hist = (evs || []).map(e => `<tr class="sfp-blk"><td>${quando(e.criado_em)}</td><td><b>${escH(textoEvento(e))}</b>${e.comentario ? `<br><span>${escH(e.comentario)}</span>` : ""}</td><td>${escH(e.autor_nome || "")}</td></tr>`).join("");
+    const agora = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    return `<div class="sfp nv-sheet">
+      <header class="sfp-top sfp-blk">${logo ? `<img src="${logo}" alt="Avell">` : "<b>AVELL</b>"}<span>AVELL FORMS · REGISTRO DA SOLICITAÇÃO</span><small>Gerado em ${agora}</small></header>
+      <section class="sfp-hl sfp-blk">
+        <div class="sfp-hl-top"><span class="sfp-obj ${ehEst ? "est" : "tro"}">${ehEst ? ICO.dinheiro : ICO.troca}</span>
+          <div><small>SOLICITAÇÃO · ${escH(tipoNome(sol.tipo).toUpperCase())}</small><h1>${escH(numero(sol))}</h1></div><em class="sfp-badge">${escH(st.txt.toUpperCase())}</em></div>
+        <dl class="sfp-campos">
+          <div><dt>CLIENTE</dt><dd>${escH(sol.cliente || "—")}</dd></div><div><dt>SOLICITANTE</dt><dd>${escH(sol.solicitante_nome || "—")}</dd></div>
+          <div><dt>ABERTO EM</dt><dd>${quando(sol.criado_em)}</dd></div><div><dt>NA ETAPA DESDE</dt><dd>${quando(sol.etapa_desde || sol.atualizado_em)}</dd></div><div><dt>VERSÃO</dt><dd>${sol.versao || 1}</dd></div>
+        </dl>
+      </section>
+      <ol class="sfp-path sfp-blk">${etapas}</ol>
+      ${corpo}
+      ${hist ? sec("HISTÓRICO", `<table class="sfp-hist"><thead><tr class="sfp-blk"><th>DATA</th><th>AÇÃO</th><th>RESPONSÁVEL</th></tr></thead><tbody>${hist}</tbody></table>`) : ""}
+    </div>`;
+  }
+  async function pdfRegistro(sol, secs, evs){
+    const { jsPDF } = window.jspdf || {};
+    if(!window.html2canvas || !jsPDF) throw new Error("bibliotecas de PDF indisponíveis");
+    const box = document.createElement("div");
+    box.className = "sfp-box"; box.style.cssText = "position:fixed;left:-12000px;top:0;width:794px;z-index:-1";
+    box.innerHTML = htmlRegistro(sol, secs, evs); document.body.appendChild(box);
+    try{
+      if(document.fonts && document.fonts.ready) await document.fonts.ready;
+      const raiz = box.firstElementChild, escala = 2;
+      const canvas = await window.html2canvas(raiz, { scale: escala, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      const topo0 = raiz.getBoundingClientRect().top;
+      const blocos = [...raiz.querySelectorAll(".sfp-blk")].map(el => { const r = el.getBoundingClientRect(); return { t: r.top - topo0, b: r.bottom - topo0, cab: el.classList.contains("sfp-sec-h") || el.tagName === "TR" && el.parentElement.tagName === "THEAD" }; });
+      const total = raiz.offsetHeight, PAG = 1123, MT = 36, MB = 48;
+      const paginas = []; let ini = 0;
+      while(ini < total - 1){
+        const util = PAG - MB - (paginas.length ? MT : 0), lim = ini + util;
+        if(lim >= total){ paginas.push([ini, total]); break; }
+        let corte = ini, k = -1;
+        blocos.forEach((x, i) => { if(x.t >= ini - 0.5 && x.b <= lim){ if(x.b > corte){ corte = x.b; k = i; } } });
+        while(k > 0 && blocos[k].cab && blocos[k].t > ini + 1){ corte = blocos[k].t; k--; }   /* título não fica sozinho no fim da página */
+        if(corte <= ini + 40) corte = lim;
+        paginas.push([ini, corte]); ini = corte;
+      }
+      const pdf = new jsPDF({ unit: "px", format: [794, 1123], hotfixes: ["px_scaling"] });
+      paginas.forEach(([a, b], i) => {
+        if(i) pdf.addPage([794, 1123]);
+        const c = document.createElement("canvas"); c.width = canvas.width; c.height = Math.ceil((b - a) * escala);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(canvas, 0, Math.floor(a * escala), canvas.width, c.height, 0, 0, canvas.width, c.height);
+        pdf.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, i ? MT : 0, 794, b - a);
+        pdf.setFontSize(9); pdf.setTextColor(112, 110, 107);
+        pdf.text(`${numero(sol)} · ${tipoNome(sol.tipo)}`, 32, PAG - 20);
+        pdf.text(`Página ${i + 1} de ${paginas.length}`, 794 - 32, PAG - 20, { align: "right" });
+      });
+      return pdf.output("blob");
+    } finally { box.remove(); }
+  }
+  /* baixa o PDF com os dados atuais do ticket (etapa e histórico em dia) */
+  async function baixarPdf(id){
+    const [r1, r2] = await Promise.all([
+      sb.from("solicitacoes").select("*").eq("id", id).maybeSingle(),
+      sb.from("eventos").select("*").eq("solicitacao_id", id).order("criado_em", { ascending: true })
+    ]);
+    if(r1.error || !r1.data) throw new Error(r1.error ? r1.error.message : "ticket não encontrado");
+    const sol = r1.data;
+    const secs = await comDados(sol, () => { try{ A.render(); }catch(e){} return secoesVisiveis().map(x => ({ nome: x.nome, campos: valoresSec(x.fs, true) })).filter(x => x.campos.length); });
+    const blob = await pdfRegistro(sol, secs, r2.data || []);
+    A.directSave(blob, nomeArquivo({ ...sol.dados, tipo: sol.tipo }));
+    return sol;
   }
   function ajustaPrevia(){
     const box = document.querySelector(".nv-previa-in"), sh = document.querySelector(".nv-sheet"); if(!box || !sh) return;
