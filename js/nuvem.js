@@ -362,16 +362,12 @@
     nav.id = "nvSecNav"; nav.className = "nv-secnav";
     nav.innerHTML = `<button type="button" class="nv-btn sec" id="nvSecAnt">${ICO3.ant}ANTERIOR</button><span id="nvSecPos"></span><button type="button" class="nv-btn" id="nvSecProx">PRÓXIMA${ICO3.prox}</button>`;
     const acoes = form.querySelector(".actions"); form.insertBefore(nav, $$("unlockHint") || acoes);
-    const res = document.createElement("aside");
-    res.id = "nvResumo"; res.className = "nv-resumo"; res.setAttribute("aria-label", "Resumo do registro");
-    document.querySelector("main.wrap").appendChild(res);
     let pend = 0;
     const agenda = () => { cancelAnimationFrame(pend); pend = requestAnimationFrame(sincronizarAbas); };
     new MutationObserver(agenda).observe($$("railList"), { childList: true, subtree: true, attributes: true });
     ["input", "change"].forEach(ev => form.addEventListener(ev, () => { clearTimeout(agenda.t); agenda.t = setTimeout(agenda, 120); }));
     new MutationObserver(() => { const home = document.body.classList.contains("home"); if(home !== agenda.home){ agenda.home = home; if(!home){ NUVEM.aba = null; agenda(); } } }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     abas.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if(b && !b.disabled) irAba(+b.dataset.i); });
-    res.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if(b && !b.disabled) irAba(+b.dataset.i); });
     $$("nvSecAnt").addEventListener("click", () => irAba(NUVEM.abaIdx - 1));
     $$("nvSecProx").addEventListener("click", () => {
       const L = secoesVisiveis(), i = NUVEM.abaIdx;
@@ -415,15 +411,6 @@
     $$("nvSecPos").textContent = `SEÇÃO ${i + 1} DE ${L.length}`;
     prox.innerHTML = ult ? `${ICO2.enviar}ENVIAR PARA ANÁLISE` : `PRÓXIMA${ICO3.prox}`;
     prox.classList.toggle("pronto", L[i].st === "done");
-    /* resumo do registro */
-    const pct = Math.round(feitas / L.length * 100);
-    $$("nvResumo").innerHTML = `<div class="nv-bloco"><div class="nv-res-cab"><h3 class="nv-h3">RESUMO DO REGISTRO</h3><b>${pct}%</b></div>
-      <div class="nv-res-bar"><i style="width:${pct}%"></i></div><small class="nv-sub2">${feitas} DE ${L.length} SEÇÕES CONCLUÍDAS</small>
-      <div class="nv-res-lista">${L.map((x, k) => { const v = valoresSec(x.fs);
-        return `<button type="button" class="nv-res-sec ${x.st}${k === i ? " on" : ""}" data-i="${k}"${x.st === "locked" ? " disabled" : ""}>
-          <span class="nv-res-tit"><i class="nv-sab-ico">${x.st === "done" ? ICO3.ok : x.st === "locked" ? ICO3.cad : k + 1}</i>${escH(x.nome)}</span>
-          ${v.length ? `<dl>${v.slice(0, 6).map(([a, b]) => `<div><dt>${escH(a)}</dt><dd>${escH(b)}</dd></div>`).join("")}${v.length > 6 ? `<div class="mais"><dd>+${v.length - 6} campos</dd></div>` : ""}</dl>` : `<em>${x.st === "locked" ? "Bloqueada até concluir a anterior" : "Nada preenchido ainda"}</em>`}
-        </button>`; }).join("")}</div></div>`;
   }
   function nomeRegistro(){
     const t = ($$("formTitle") || {}).textContent || "";
