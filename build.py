@@ -18,6 +18,8 @@ trocas = {
 trocas.update({
     'aria-label="Voltar para a seleção de formulários" data-tip="Voltar aos formulários"': 'aria-label="Voltar para a escolha da solicitação" data-tip="Voltar"',
 })
+import re
+app = re.sub(r"<title>[^<]*</title>", "<title>AVELL FORMS</title>", app, count=1)
 for a, b in trocas.items():
     assert app.count(a) == 1, a
     app = app.replace(a, b)
@@ -33,7 +35,7 @@ for a, b in {
     app = app.replace(a, b)
 html = ('<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-        f'<link rel="stylesheet" href="css/nuvem.css?v={V}">\n</head>\n<body style="margin:0">\n'
+        f'<link rel="stylesheet" href="css/nuvem.css?v={V}">\n<link rel="icon" type="image/svg+xml" href="favicon.svg?v={V}">\n<meta name="theme-color" content="#0176D3">\n</head>\n<body style="margin:0">\n'
         + app +
         f'\n<script>window.AVELL_VERSAO = "{VERSAO}";</script>\n<script src="vendor/supabase.js"></script>\n<script src="config.js?v={V}"></script>\n<script src="js/nuvem.js?v={V}"></script>\n<link rel="stylesheet" href="css/lightning.css?v={V}">\n'
         '</body>\n</html>\n')

@@ -598,6 +598,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V37.1", "30/12/2026", "MELHORIA VISUAL", []],
     ["V36.10", "30/12/2026", "SLA E NOTIFICAÇÕES", ["O SLA de aguardando análise passa a ser de 2 dias úteis.", "A cada vez que o ticket volta para uma etapa, o prazo recomeça do zero.", "Novo indicador de SLA total, somando o tempo de todas as idas e voltas, com a média por etapa e o percentual no prazo.", "Quando um ticket chega para o responsável, há notificação com som e, com o app em segundo plano, aviso do sistema."]],
     ["V36.9", "30/12/2026", "ANEXOS", ["É possível anexar arquivos PDF ou PNG (até 10 MB cada) ao criar a solicitação e depois, dentro do ticket.", "Os anexos ficam listados no ticket para baixar, e o PDF do registro traz a lista de anexos.", "Os títulos das ações do histórico aparecem em letras maiúsculas."]],
     ["V36.8", "30/12/2026", "TOTAL DE DIAS DE OS", ["Com mais de uma ordem de serviço, a tabela mostra o total de dias somando todas elas, no PDF e nos detalhes do ticket."]],

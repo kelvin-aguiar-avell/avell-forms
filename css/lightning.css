@@ -568,3 +568,12 @@ body.nv-on .nv-dica,body.nv-on .nv-anx-lista small,body.nv-on .nv-anx-vazio{text
 body.nv-on #nvInd .nv-tile-ciclo{grid-column:1/-1}
 body.nv-on .nv-tile-ciclo ul{grid-template-columns:repeat(3,1fr)!important}
 body.nv-on .nv-tile-ciclo li small{text-transform:none!important}
+/* ---------- balões de descrição (tooltips): todos no padrão SLDS e em caixa alta ---------- */
+body.nv-on .hist-del::after,body.nv-on .alert-ico::after,body.nv-on .float-bar .mail-btn[data-tip]::after,body.nv-on .erase-btn::after,body.nv-on .btn.icon-act::after,
+body.nv-on .app-ver[data-tip]::after,body.nv-on .loja-link::after,body.nv-on .sec-alterar::after,body.nv-on .sino-btn::after,
+body.nv-on .nv-ico-box[data-tip]:hover::after,body.nv-on .nv-waffle[data-tip]:hover::after,body.nv-on #nvSair[data-tip]:hover::after{
+  background:#032D60!important;color:#fff!important;border-radius:4px!important;padding:6px 10px!important;font-size:11px!important;font-weight:600!important;letter-spacing:.03em!important;
+  text-transform:uppercase!important;line-height:1.3!important;box-shadow:0 2px 3px rgba(0,0,0,.16)!important;border:0!important;white-space:nowrap!important;z-index:160!important}
+body.nv-on .erase-btn::before,body.nv-on .btn.icon-act::before,body.nv-on .app-ver[data-tip]::before,body.nv-on .loja-link::before{display:none!important}
+/* o balão do sininho abre para a esquerda, sem sair da tela */
+body.nv-on .sino-btn::after{left:auto!important;right:0!important;transform:none!important}
