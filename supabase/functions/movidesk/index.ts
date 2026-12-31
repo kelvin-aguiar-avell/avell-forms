@@ -11,10 +11,11 @@ const MAX_TENTATIVAS = 6;
 
 const resp = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
-// formato das ações (igual ao HISTÓRICO do app):
-//   TÍTULO DA AÇÃO            → caixa alta e negrito
-//   NOME · DATA               → caixa alta e negrito
-//   Comentário (motivo)       → texto normal, com inicial maiúscula
+// formato das ações (caixa alta e negrito; comentário em texto normal):
+//   ANÁLISE DE SUBSTITUIÇÃO VIA AVELL FORMS
+//   AÇÃO: ENVIOU PARA ANÁLISE
+//   RESPONSÁVEL AÇÃO: KELVIN AGUIAR · 31/12/2026 02:07
+//   COMENTÁRIO: Texto do motivo.
 const caixaAlta = (t: string) => t.trim().replace(/\.+$/, "").toLocaleUpperCase("pt-BR");
 const frase = (t: string) => {
   let x = t.trim().replace(/\s+/g, " ");
@@ -23,11 +24,14 @@ const frase = (t: string) => {
   return /[.!?…]$/.test(x) ? x : x + ".";
 };
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const htmlAcao = (i: { texto: string; titulo?: string | null; autor?: string | null; quando_txt?: string | null; comentario?: string | null }) => {
-  const cab = [caixaAlta(i.titulo || i.texto)];
+const htmlAcao = (i: { texto: string; origem?: string | null; titulo?: string | null; autor?: string | null; quando_txt?: string | null; comentario?: string | null }) => {
+  const linhas: string[] = [];
+  if (i.origem) linhas.push(caixaAlta(i.origem));
+  linhas.push("AÇÃO: " + caixaAlta(i.titulo || i.texto));
   const quem = [i.autor, i.quando_txt].filter(Boolean).join(" · ");
-  if (quem) cab.push(caixaAlta(quem));
-  return `<p>${cab.map(l => `<strong>${esc(l)}</strong>`).join("<br>")}</p>` + (i.comentario ? `<p>${esc(frase(i.comentario))}</p>` : "");
+  if (quem) linhas.push("RESPONSÁVEL AÇÃO: " + caixaAlta(quem));
+  return `<p>${linhas.map(l => `<strong>${esc(l)}</strong>`).join("<br>")}</p>`
+    + (i.comentario ? `<p><strong>COMENTÁRIO:</strong> ${esc(frase(i.comentario))}</p>` : "");
 };
 
 Deno.serve(async (req) => {
