@@ -787,3 +787,7 @@ body.nv-on .nv-appnav .nv-mi.nv-mi-casa.on{background:var(--accent)!important;co
 .nv-guia-nota{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:4px;background:var(--accent-soft);border-left:3px solid var(--accent)}
 .nv-guia-nota svg{flex:none;width:16px;height:16px;margin-top:2px;fill:var(--accent);color:var(--accent)}
 .nv-guia-nota p{margin:0!important;font-size:13px;line-height:1.5;color:var(--ink)}
+/* crédito discreto no centro do topo */
+body.nv-on .topbar-in{position:relative}
+body.nv-on .nv-credito{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);opacity:.7;white-space:nowrap;pointer-events:none;user-select:none}
+@media (max-width:1100px){body.nv-on .nv-credito{display:none}}

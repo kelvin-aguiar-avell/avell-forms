@@ -326,6 +326,8 @@
         <div class="nv-on-pop" id="nvOnlinePop" role="dialog" aria-label="Quem está online" hidden></div></span>
       <button type="button" class="nv-ico" id="nvSair" aria-label="Sair" data-tip="Sair">${ICO.sair}</button>`;
     (document.querySelector(".topbar-in") || document.querySelector(".topbar")).appendChild(conta);
+    const cred = document.createElement("span"); cred.className = "nv-credito"; cred.textContent = "DESENVOLVIDO E CRIADO POR KELVIN AGUIAR VIA CLAUDE.IA";
+    conta.parentNode.appendChild(cred);
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
     $$("nvMeuPerfil").addEventListener("click", () => irPara("perfil"));
     /* central de orientação: ícone de ajuda antes do botão de sair */
@@ -836,6 +838,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V38.2", "31/12/2026", "MELHORIA VISUAL", []],
     ["V38.1", "31/12/2026", "MELHORIA VISUAL", []],
     ["V37.10", "31/12/2026", "MELHORIA VISUAL", []],
     ["V37.9", "31/12/2026", "PERFIL, NOTIFICAÇÕES E CENTRAL DE ORIENTAÇÃO", ["Clique no seu nome para abrir o seu perfil: foto, nome, e-mail corporativo e a lista das suas solicitações.", "As notificações mostram título, mensagem e data, ficam destacadas até serem lidas e têm a opção marcar tudo como lido.", "Nova central de orientação no ícone de ajuda, com o passo a passo de como usar o aplicativo e artigos sobre SLA, seriais e clientes."]],
