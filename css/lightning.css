@@ -673,3 +673,15 @@ body.nv-on .nv-appnav .nv-mi.nv-mi-novo{width:32px!important;height:32px!importa
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo svg{width:18px!important;height:18px!important}
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo:hover{background:var(--accent)!important;color:#fff!important}
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo.on{background:var(--accent)!important;color:#fff!important;box-shadow:none!important}
+/* ---------- marca do cabeçalho: selo + nome do app, alinhada ao menu ---------- */
+body.nv-on .topbar-in{padding-left:14px!important}
+body.nv-on .topbar .brand > :not(.nv-brand){display:none!important}
+.nv-brand{display:flex;align-items:center;gap:10px}
+.nv-brand img{width:32px;height:32px;display:block}
+.nv-brand b{font-size:17px;font-weight:700;letter-spacing:.04em;color:var(--ink);white-space:nowrap}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body.nv-on .nv-brand img{filter:invert(1)}}
+:root[data-theme="dark"] body.nv-on .nv-brand img{filter:invert(1)}
+body.nv-on .topbar .brand{margin:0!important;padding:0!important;gap:0!important}
+body.nv-on .topbar .brand .nv-brand img{width:30px!important;height:30px!important;max-height:none!important;object-fit:contain}
+body.nv-on .topbar-in{padding-left:15px!important}
+body.nv-on .topbar{padding-left:0!important;padding-right:0!important}

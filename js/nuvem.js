@@ -298,6 +298,9 @@
   function montarApp(p){
     if(document.querySelector(".nv-conta")) return;   /* já montado */
     iconesSolidos();
+    /* marca no padrão de CRM: selo da Avell + nome do app em texto */
+    const br = document.querySelector(".topbar .brand");
+    if(br && !br.querySelector(".nv-brand")) br.insertAdjacentHTML("afterbegin", `<span class="nv-brand"><img src="favicon.png" alt="" aria-hidden="true"><b>AVELL FORMS</b></span>`);
     document.body.classList.add("nv-on", ehGestao() ? "nv-gestao" : "nv-solic", "nv-p-" + p.papel);
     if(p.coringa) document.body.classList.add("nv-coringa");
     window.__semEtapas = true;
@@ -685,6 +688,8 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V37.8", "31/12/2026", "MELHORIA VISUAL", []],
+    ["V37.7", "31/12/2026", "MELHORIA VISUAL", []],
     ["V37.6", "30/12/2026", "MELHORIA VISUAL", []],
     ["V37.5", "30/12/2026", "MELHORIA VISUAL", []],
     ["V37.4", "30/12/2026", "CLIENTES E MOVIDESK", ["Nova aba clientes: consulta da base por código ou nome e perfil do cliente com as solicitações feitas para ele.", "No perfil do cliente é possível abrir uma nova solicitação já com o cliente preenchido.", "Na solicitação, ao informar o código do cliente, o nome é preenchido automaticamente.", "No ticket, o número do protocolo abre o atendimento no Movidesk."]],
