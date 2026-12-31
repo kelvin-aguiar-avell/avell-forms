@@ -325,3 +325,7 @@ body.nv-on .nv-como{margin:0 8px 0 0!important;display:flex!important;align-item
 body.nv-on .nv-como .nv-csel{min-width:250px!important}
 body.nv-on #form .nv-como .nv-csel .csel-btn{display:flex;align-items:center;gap:8px}
 body.nv-on #form .nv-como .nv-csel .csel-btn::before{content:"TESTAR COMO";font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--muted);padding-right:8px;border-right:1px solid var(--line-2)}
+/* fluxo simplificado: 5 etapas para todos */
+.nv-col-aprovacao,.k-aprovacao{--c:#E0892B}
+body.nv-on .nv-quadro,body.nv-on.nv-gestao .nv-quadro,body.nv-on.nv-gestao.nv-coringa .nv-quadro{--ncol:5!important}
+.nv-dica{margin:0 0 8px;font-size:12px;color:var(--sub)}

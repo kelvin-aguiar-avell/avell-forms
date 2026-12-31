@@ -137,32 +137,34 @@
   /* etapas na ordem do solicitante; a gestão não vê a coluna de correção */
   const ETAPAS_TODAS = [
     ["analise",   "AGUARDANDO ANÁLISE",       "Kelvin · SLA 1 dia útil"],
-    ["segunda",   "AGUARDANDO 1ª APROVAÇÃO",  "Henry · SLA 2 dias úteis"],
-    ["correcao",  "PENDENTES DE CORREÇÃO",    "Solicitante · SLA 1 dia útil"],
-    ["diretoria", "AGUARDANDO 2ª APROVAÇÃO",  "Diretoria · SLA 2 dias úteis"],
+    ["aprovacao", "AGUARDANDO APROVAÇÃO",     "Por e-mail · SLA 2 dias úteis"],
+    ["correcao",  "AGUARDANDO CORREÇÃO",      "Solicitante · SLA 1 dia útil"],
     ["aprovado",  "FINALIZADO - APROVADO",    "Encerrado"],
     ["recusado",  "FINALIZADO - REPROVADO",   "Encerrado"]
   ];
   let ETAPAS = ETAPAS_TODAS;
   const STATUS = {
     analise:   { txt: "Aguardando análise",      cls: "st-env" },
-    segunda:   { txt: "Aguardando 1ª aprovação", cls: "st-seg" },
-    diretoria: { txt: "Aguardando 2ª aprovação", cls: "st-dir" },
-    correcao:  { txt: "Pendente de correção",    cls: "st-aju" },
+    aprovacao: { txt: "Aguardando aprovação",    cls: "st-dir" },
+    segunda:   { txt: "Aguardando aprovação",    cls: "st-dir" },
+    diretoria: { txt: "Aguardando aprovação",    cls: "st-dir" },
+    correcao:  { txt: "Aguardando correção",     cls: "st-aju" },
     aprovado:  { txt: "Finalizado - aprovado",   cls: "st-apr" },
     recusado:  { txt: "Finalizado - reprovado",  cls: "st-rec" },
     enviado:   { txt: "Aguardando análise",      cls: "st-env" },
-    ajustes:   { txt: "Pendente de correção",    cls: "st-aju" }
+    ajustes:   { txt: "Aguardando correção",     cls: "st-aju" }
   };
   const PAPEL = { solicitante: "SOLICITANTE", supervisao: "SUPERVISÃO", gerencia: "1ª APROVAÇÃO", gestao: "GESTÃO" };
   const papel = () => NUVEM.perfil ? NUVEM.perfil.papel : "";
   const ehGestao = () => ["supervisao", "gerencia"].includes(papel());
-  const minhaVez = s => (s.status === "analise" && papel() === "supervisao")
-    || (["segunda", "diretoria"].includes(s.status) && papel() === "gerencia")
+  /* só a supervisão (Kelvin) avança etapas; o solicitante só age quando o ticket está em correção */
+  const minhaVez = s => (["analise", "enviado", "aprovacao", "segunda", "diretoria"].includes(s.status) && papel() === "supervisao")
     || (s.status === "correcao" && NUVEM.perfil && s.solicitante_id === NUVEM.perfil.id);
   /* usuário coringa (testes): tem as permissões de todos — decide em qualquer etapa e corrige qualquer ticket */
   const coringa = () => !!(NUVEM.perfil && NUVEM.perfil.coringa);
-  const podeAgir = s => minhaVez(s) || (coringa() && ["analise", "segunda", "diretoria", "correcao"].includes(s.status));
+  const podeAgir = s => minhaVez(s) || (coringa() && ["analise", "enviado", "aprovacao", "segunda", "diretoria", "correcao"].includes(s.status));
+  /* status antigos (1ª e 2ª aprovação) contam como AGUARDANDO APROVAÇÃO */
+  const etapaDe = s => ({ enviado: "analise", ajustes: "correcao", segunda: "aprovacao", diretoria: "aprovacao" })[s.status] || s.status;
   /* dias úteis: sem sábados, domingos e feriados nacionais (fixos e móveis: Carnaval, Sexta-feira Santa, Corpus Christi) */
   const FERIADOS = {};
   function feriados(ano){
@@ -177,7 +179,7 @@
   const chaveDia = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const diaUtil = d => { const w = d.getDay(); return w !== 0 && w !== 6 && !feriados(d.getFullYear()).has(chaveDia(d)); };
   /* SLA por etapa, em dias úteis contados a partir da entrada na etapa (entrada em dia não útil conta do início do próximo dia útil) */
-  const SLA = { analise: 1, enviado: 1, segunda: 2, diretoria: 2, correcao: 1, ajustes: 1 };
+  const SLA = { analise: 1, enviado: 1, aprovacao: 2, segunda: 2, diretoria: 2, correcao: 1, ajustes: 1 };
   function prazoSla(s){
     const n = SLA[s.status]; if(!n) return null;
     const d = new Date(s.etapa_desde || s.atualizado_em);
@@ -194,13 +196,14 @@
   }
   const numero = s => s.protocolo || ("Nº " + s.id);
   const diasNaEtapa = s => Math.max(0, Math.floor((Date.now() - new Date(s.etapa_desde || s.atualizado_em).getTime()) / 864e5));
-  const atrasoDiretoria = s => s.status === "diretoria" && foraSla(s);
+  const atrasoDiretoria = s => etapaDe(s) === "aprovacao" && foraSla(s);
   function textoEvento(e){
     if(e.acao === "enviado") return "Enviou para análise";
     if(e.acao === "reenviado") return "Reenviou com as correções";
     if(e.acao === "ajustes") return "Pediu ajustes";
     const ok = e.acao === "aprovado";
-    if(e.de === "analise") return ok ? "Aprovou na análise" : "Pediu correção na análise";
+    if(e.de === "analise") return ok ? "Analisou e encaminhou para aprovação" : "Enviou para correção";
+    if(e.de === "aprovacao") return ok ? "Informou o retorno: aprovado" : "Informou o retorno: reprovado";
     if(e.de === "segunda") return ok ? "Deu a 1ª aprovação e enviou à diretoria" : "Pediu correção na 1ª aprovação";
     if(e.de === "diretoria") return ok ? "Informou: a diretoria aprovou (2ª aprovação)" : "Informou: a diretoria reprovou (2ª aprovação)";
     return ok ? "Aprovou" : "Reprovou";
@@ -222,7 +225,7 @@
     document.body.classList.add("nv-on", ehGestao() ? "nv-gestao" : "nv-solic", "nv-p-" + p.papel);
     if(p.coringa) document.body.classList.add("nv-coringa");
     window.__semEtapas = true;
-    ETAPAS = ehGestao() && !coringa() ? ETAPAS_TODAS.filter(([k]) => k !== "correcao") : ETAPAS_TODAS;   /* cadastro de CRM: todas as seções abertas, sem fechar uma ao abrir a outra */
+    ETAPAS = ETAPAS_TODAS;   /* cadastro de CRM: todas as seções abertas, sem fechar uma ao abrir a outra */
     /* solicitante = usuário logado, sem seletor nem senha */
     const nomeForm = p.nome_form || p.nome.toUpperCase();
     NUVEM.nomeForm = nomeForm;
@@ -480,7 +483,7 @@
   }
   function desenharKpis(){
     /* um indicador por etapa do workflow (a gestão não tem a etapa de correção) */
-    const norm = s => s.status === "enviado" ? "analise" : s.status === "ajustes" ? "correcao" : s.status;
+    const norm = etapaDe;
     $$("nvKpis").innerHTML = ETAPAS.map(([k, t]) => {
       const n = NUVEM.lista.filter(s => norm(s) === k).length, vez = NUVEM.lista.filter(s => norm(s) === k && minhaVez(s)).length;
       return `<button type="button" class="nv-kpi k-${k}" data-etapa="${k}"><b>${n}</b><span>${t}</span>${vez ? `<em>${vez} com você</em>` : ""}</button>`;
@@ -552,8 +555,8 @@
     /* 2) aprovação, 3) correção, 4) SLA vencido por etapa */
     const fin = L.filter(s => ["aprovado", "recusado"].includes(s.status)), apr = fin.filter(s => s.status === "aprovado").length;
     const corr = L.filter(s => s.versao > 1).length;
-    const etapas = [["analise", "AGUARDANDO ANÁLISE"], ["segunda", "AGUARDANDO 1ª APROVAÇÃO"], ["correcao", "PENDENTES DE CORREÇÃO"], ["diretoria", "AGUARDANDO 2ª APROVAÇÃO"]];
-    const norm = s => s.status === "enviado" ? "analise" : s.status === "ajustes" ? "correcao" : s.status;
+    const etapas = [["analise", "AGUARDANDO ANÁLISE"], ["aprovacao", "AGUARDANDO APROVAÇÃO"], ["correcao", "AGUARDANDO CORREÇÃO"]];
+    const norm = etapaDe;
     const venc = etapas.map(([k, t]) => [t, L.filter(s => norm(s) === k && foraSla(s)).length, L.filter(s => norm(s) === k).length]);
     const vt = venc.reduce((a, v) => a + v[1], 0);
     $$("nvInd").innerHTML = `
@@ -565,7 +568,7 @@
 
   function filtrados(){
     const q = (NUVEM.busca || "").toLowerCase(), et = $$("nvFiltroEtapa").value, tp = $$("nvFiltroTipo").value, vez = $$("nvFiltroVez").checked;
-    const norm = s => s.status === "enviado" ? "analise" : s.status === "ajustes" ? "correcao" : s.status;
+    const norm = etapaDe;
     return NUVEM.lista.filter(s => (!q || [s.protocolo, s.cliente, s.solicitante_nome, s.id].join(" ").toLowerCase().includes(q))
       && (!et || norm(s) === et) && (!tp || s.tipo === tp) && (!vez || minhaVez(s)));
   }
@@ -614,13 +617,13 @@
     const ord = NUVEM.ord || (NUVEM.ord = { k: "atualizado_em", d: -1 });
     const COLS = [["numero", "PROTOCOLO", s => numero(s)], ["tipo", "SOLICITAÇÃO", s => tipoNome(s.tipo)], ["cliente", "CLIENTE", s => s.cliente || ""]]
       .concat(ehGestao() ? [["solicitante_nome", "SOLICITANTE", s => s.solicitante_nome || ""]] : [])
-      .concat([["status", "ETAPA", s => ["analise", "enviado", "correcao", "ajustes", "segunda", "diretoria", "aprovado", "recusado"].indexOf(s.status)], ["etapa_desde", "NA ETAPA", s => -new Date(s.etapa_desde || s.atualizado_em)],
+      .concat([["status", "ETAPA", s => ["analise", "correcao", "aprovacao", "aprovado", "recusado"].indexOf(etapaDe(s))], ["etapa_desde", "NA ETAPA", s => -new Date(s.etapa_desde || s.atualizado_em)],
         ["sla", "SLA", s => { const p = prazoSla(s); return p ? p.getTime() : Infinity; }], ["atualizado_em", "ATUALIZADO", s => new Date(s.atualizado_em).getTime()]]);
     const col = COLS.find(c => c[0] === ord.k) || COLS[COLS.length - 1];
     itens.sort((a, b) => { const x = col[2](a), y = col[2](b); return (typeof x === "string" ? x.localeCompare(y, "pt-BR") : x - y) * ord.d; });
     $$("nvLvMeta").textContent = `${itens.length} ${itens.length === 1 ? "ITEM" : "ITENS"} · ATUALIZADO ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
     $$("nvQuadro").innerHTML = ETAPAS.map(([st, tit, sub]) => {
-      const col = itens.filter(s => s.status === st || (st === "analise" && s.status === "enviado") || (st === "correcao" && s.status === "ajustes"));
+      const col = itens.filter(s => etapaDe(s) === st);
       return `<div class="nv-col nv-col-${st}">
         <div class="nv-col-cab"><b>${tit}</b><span>${col.length}</span><small>${sub}</small></div>
         <div class="nv-col-lista">${col.length ? col.map(s => {
@@ -631,7 +634,7 @@
             <span class="nv-tk-cli">${escH(s.cliente || "Cliente não informado")}</span>
             <span class="nv-tk-rod"><span>${escH(s.solicitante_nome)}</span><span class="nv-tk-dias">${ICO.relogio}${d === 0 ? "hoje" : d === 1 ? "1 dia" : d + " dias"}</span></span>
             ${selo(s)}
-            ${vez ? `<span class="nv-tk-vez">${s.status === "correcao" ? "CORRIGIR" : s.status === "diretoria" ? "INFORMAR RESULTADO" : "SUA ANÁLISE"}</span>` : ""}
+            ${vez ? `<span class="nv-tk-vez">${etapaDe(s) === "correcao" ? "CORRIGIR" : etapaDe(s) === "aprovacao" ? "INFORMAR RETORNO" : "SUA ANÁLISE"}</span>` : ""}
           </button>`; }).join("") : `<p class="nv-col-vazio">Nenhum ticket</p>`}</div></div>`;
     }).join("");
     $$("nvQuadro").querySelectorAll(".nv-tk").forEach(b => b.addEventListener("click", () => abrirDetalhe(+b.dataset.id)));
@@ -641,12 +644,12 @@
   function avisarDiretoria(){
     if(!NUVEM.perfil) return;
     const hoje = new Date().toISOString().slice(0, 10);
-    NUVEM.lista.filter(s => foraSla(s) && (minhaVez(s) || (coringa() && s.status === "diretoria"))).forEach(s => {
+    NUVEM.lista.filter(s => foraSla(s) && minhaVez(s)).forEach(s => {
       const k = "nv-sla-" + s.id + "-" + s.status + "-" + hoje;
       if(sessionStorage.getItem(k)) return;
       sessionStorage.setItem(k, "1");
       const tk = `O ticket ${numero(s)} (${s.cliente || "cliente não informado"})`;
-      A.notifica(s.status === "diretoria" ? `${tk} passou do SLA de 2 dias úteis aguardando a 2ª aprovação (diretoria): informe se foi aprovado ou reprovado.`
+      A.notifica(etapaDe(s) === "aprovacao" ? `${tk} passou do SLA de 2 dias úteis aguardando aprovação: informe o retorno do e-mail (aprovado ou reprovado).`
         : s.status === "correcao" ? `${tk} passou do SLA de 1 dia útil para correção.`
         : `${tk} passou do SLA de ${SLA[s.status]} ${SLA[s.status] === 1 ? "dia útil" : "dias úteis"} em ${(STATUS[s.status] || STATUS.analise).txt.toLowerCase()}.`, "warn");
     });
@@ -696,22 +699,21 @@
     const st = STATUS[sol.status] || STATUS.analise;
     const ultRecusa = [...evs].reverse().find(e => e.acao === "recusado" || e.acao === "ajustes");
     const vez = podeAgir(sol);
-    const etapaDecisao = vez && ["analise", "segunda", "diretoria"].includes(sol.status) ? sol.status : null;
-    const corrigir = vez && sol.status === "correcao";
+    const etapaDecisao = vez && ["analise", "aprovacao"].includes(etapaDe(sol)) ? etapaDe(sol) : null;
+    const corrigir = vez && etapaDe(sol) === "correcao";
     const rotulos = {
-      analise:   { tit: "ANÁLISE", sim: "APROVAR", nao: "PEDIR CORREÇÃO", ph: "Motivo da decisão (obrigatório)" },
-      segunda:   { tit: "1ª APROVAÇÃO", sim: "APROVAR E ENVIAR À DIRETORIA", nao: "PEDIR CORREÇÃO", ph: "Motivo da decisão (obrigatório)" },
-      diretoria: { tit: "2ª APROVAÇÃO (DIRETORIA)", sim: "DIRETORIA APROVOU", nao: "DIRETORIA REPROVOU", ph: "Motivo (obrigatório se a diretoria reprovou)" }
+      analise:   { tit: "ANÁLISE", sim: "ENCAMINHAR PARA APROVAÇÃO", nao: "ENVIAR PARA CORREÇÃO", ph: "Motivo da decisão (obrigatório)", dica: "Ao encaminhar, o PDF da solicitação é baixado para você enviar por e-mail." },
+      aprovacao: { tit: "RETORNO DA APROVAÇÃO", sim: "APROVADO", nao: "REPROVADO", ph: "Motivo (obrigatório se reprovado)", dica: "Informe o retorno recebido por e-mail." }
     }[etapaDecisao] || null;
     /* path (barra de etapas em seta) */
     const fim = ["aprovado", "recusado"].includes(sol.status);
-    const pos = { analise: 0, enviado: 0, correcao: 0, ajustes: 0, segunda: 1, diretoria: 2, aprovado: 3, recusado: 3 }[sol.status] || 0;
+    const pos = { analise: 0, correcao: 0, aprovacao: 1, aprovado: 2, recusado: 2 }[etapaDe(sol)] || 0;
     const corr = ["correcao", "ajustes"].includes(sol.status);
-    const path = [["AGUARDANDO ANÁLISE", "SLA 1 dia útil"], ["AGUARDANDO 1ª APROVAÇÃO", "SLA 2 dias úteis"], ["AGUARDANDO 2ª APROVAÇÃO", "Diretoria · SLA 2 dias úteis"],
+    const path = [["AGUARDANDO ANÁLISE", "SLA 1 dia útil"], ["AGUARDANDO APROVAÇÃO", "Por e-mail · SLA 2 dias úteis"],
       [sol.status === "recusado" ? "FINALIZADO - REPROVADO" : sol.status === "aprovado" ? "FINALIZADO - APROVADO" : "FINALIZADO", "Aprovado ou reprovado"]].map(([t, d], i) => {
-      let cls = i < pos || (fim && i < 3) ? "comp" : i === pos ? "atual" : "inc";
-      if(i === 3 && fim) cls = sol.status === "recusado" ? "perd" : "ganho";
-      if(i === 0 && corr){ cls = "aviso"; t = "PENDENTE DE CORREÇÃO"; d = "Com o solicitante · SLA 1 dia útil"; }
+      let cls = i < pos || (fim && i < 2) ? "comp" : i === pos ? "atual" : "inc";
+      if(i === 2 && fim) cls = sol.status === "recusado" ? "perd" : "ganho";
+      if(i === 0 && corr){ cls = "aviso"; t = "AGUARDANDO CORREÇÃO"; d = "Com o solicitante · SLA 1 dia útil"; }
       return `<li class="nv-path-i ${cls}" title="${t} · ${d}"><span class="nv-path-ico">${cls === "comp" || cls === "ganho" ? ICO.ok : ""}</span><span class="nv-path-t">${t}</span></li>`; }).join("");
     const ehEst = sol.tipo === "ESTORNO";
     const campo = (rot, val) => `<div class="nv-hl-f"><dt>${rot}</dt><dd>${val}</dd></div>`;
@@ -752,6 +754,7 @@
         </div>
         <aside class="nv-tk-dir">
           ${rotulos ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.decisao, "dec")}<h3 class="nv-h3">${rotulos.tit}</h3></div>
+            <p class="nv-dica">${rotulos.dica}</p>
             <textarea id="nvComent" placeholder="${rotulos.ph}"></textarea>
             <p class="nv-msg err" id="nvAcaoMsg" hidden></p>
             <div class="nv-bts"><button type="button" class="nv-btn sec" id="nvRecusar">${rotulos.nao}</button><button type="button" class="nv-btn" id="nvAprovar">${rotulos.sim}</button></div></div>` : ""}
@@ -759,7 +762,7 @@
             <div class="nv-bts"><button type="button" class="nv-btn" id="nvCorrigir">CORRIGIR E REENVIAR</button></div></div>` : ""}
           ${sol.status === "recusado" && ultRecusa && ultRecusa.comentario ? `<div class="nv-bloco nv-acoes nv-cartao"><div class="nv-card-h">${objIco(ICO.fechar, "perd")}<h3 class="nv-h3">MOTIVO DA REPROVAÇÃO</h3></div><p class="nv-pedido">${escH(ultRecusa.comentario)}</p></div>` : ""}
           <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.hist, "hist")}<h3 class="nv-h3">HISTÓRICO (${evs.length})</h3></div>
-            <ol class="nv-linha">${[...evs].reverse().map(e => `<li class="ac-${e.acao}${e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
+            <ol class="nv-linha">${[...evs].reverse().map(e => `<li class="ac-${e.acao}${e.de === "aprovacao" || e.de === "diretoria" ? " ac-dir" : ""}"><i></i><div><b>${escH(textoEvento(e))}</b><small>${escH(e.autor_nome || "")} · ${quando(e.criado_em)}</small>${e.comentario ? `<p>${escH(e.comentario)}</p>` : ""}</div></li>`).join("")}</ol></div>
         </aside>
       </div>`;
     pg.querySelectorAll(".nv-tab").forEach(b => b.addEventListener("click", () => {
@@ -780,13 +783,20 @@
     if(rotulos){
       const decidir = async aprovar => {
         const c = $$("nvComent").value.trim(), m = $$("nvAcaoMsg");
-        const exige = etapaDecisao !== "diretoria" || !aprovar;
+        const exige = etapaDecisao !== "aprovacao" || !aprovar;
         if(exige && !c){ m.textContent = "Informe o motivo da decisão."; m.hidden = false; $$("nvComent").focus(); return; }
         $$("nvRecusar").disabled = $$("nvAprovar").disabled = true;
         const { error } = await sb.rpc("decidir_solicitacao", { p_id: sol.id, p_aprovar: aprovar, p_motivo: c || null });
         if(error){ m.textContent = "Não foi possível concluir: " + error.message; m.hidden = false; $$("nvRecusar").disabled = $$("nvAprovar").disabled = false; return; }
-        const destino = { analise: aprovar ? "aguardando 1ª aprovação" : "pendentes de correção", segunda: aprovar ? "aguardando 2ª aprovação (diretoria)" : "pendentes de correção", diretoria: aprovar ? "finalizado - aprovado" : "finalizado - reprovado" }[etapaDecisao];
+        const destino = { analise: aprovar ? "aguardando aprovação" : "aguardando correção", aprovacao: aprovar ? "finalizado - aprovado" : "finalizado - reprovado" }[etapaDecisao];
         A.notifica(`Ticket ${numero(sol)} movido para ${destino}.`, aprovar ? "ok" : "warn");
+        /* encaminhado para aprovação: baixa o PDF para enviar por e-mail */
+        if(etapaDecisao === "analise" && aprovar){
+          document.body.classList.add("nv-gerando");
+          try{ const blob = await comDados(sol, () => A.makePDF({ ...sol.dados, tipo: sol.tipo })); A.directSave(blob, nomeArquivo({ ...sol.dados, tipo: sol.tipo })); A.notifica(`PDF do ticket ${numero(sol)} baixado: envie por e-mail para aprovação.`, "info"); }
+          catch(e){ A.notifica("O ticket foi encaminhado, mas não foi possível gerar o PDF" + (e && e.message ? ": " + e.message : ".") + " Use o botão de PDF no ticket.", "err"); }
+          finally{ document.body.classList.remove("nv-gerando"); }
+        }
         await carregarLista(); abrirDetalhe(sol.id);
       };
       $$("nvAprovar").addEventListener("click", () => decidir(true));
@@ -854,10 +864,9 @@
         if(ev.acao === "enviado") msg = `Novo ${tk} de ${ev.autor_nome}, aguardando análise.`;
         else if(ev.acao === "reenviado") msg = `${ev.autor_nome} reenviou o ${tk} com as correções.`;
         else if(ev.acao === "recusado" && ev.para === "correcao"){ msg = meu ? `O seu ${tk} precisa de correção.` : `${ev.autor_nome} devolveu o ${tk} para correção.`; tipo = "warn"; }
-        else if(ev.acao === "aprovado" && ev.para === "segunda") msg = papel() === "gerencia" ? `O ${tk} foi aprovado na análise e aguarda a sua 1ª aprovação.` : `O ${tk} passou para aguardando 1ª aprovação.`;
-        else if(ev.acao === "aprovado" && ev.para === "diretoria") msg = `O ${tk} recebeu a 1ª aprovação e aguarda a 2ª aprovação (diretoria).`;
-        else if(ev.para === "aprovado"){ msg = `O ${tk} foi aprovado pela diretoria: finalizado - aprovado.`; tipo = "ok"; }
-        else if(ev.para === "recusado"){ msg = `O ${tk} foi reprovado pela diretoria: finalizado - reprovado.`; tipo = "err"; }
+        else if(ev.acao === "aprovado" && ev.para === "aprovacao") msg = meu ? `O seu ${tk} foi analisado e está aguardando aprovação.` : `O ${tk} passou para aguardando aprovação.`;
+        else if(ev.para === "aprovado"){ msg = `O ${tk} foi aprovado: finalizado - aprovado.`; tipo = "ok"; }
+        else if(ev.para === "recusado"){ msg = `O ${tk} foi reprovado: finalizado - reprovado.`; tipo = "err"; }
         if(msg) A.notifica(msg, tipo);
       })
       .subscribe();
