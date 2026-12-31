@@ -125,7 +125,7 @@
     montarApp(p);
     login.hidden = true; document.body.classList.remove("nv-fora");
     await carregarLista();
-    tempoReal();
+    tempoReal(); carregarReportes();
     presenca();
     medirUso();
     checarBaseClientes();
@@ -142,8 +142,8 @@
     ["analise",   "AGUARDANDO ANÁLISE",       "Kelvin · SLA 2 dias úteis"],
     ["aprovacao", "AGUARDANDO APROVAÇÃO",     "Por e-mail · SLA 2 dias úteis"],
     ["correcao",  "AGUARDANDO CORREÇÃO",      "Solicitante · SLA 1 dia útil"],
-    ["aprovado",  "FINALIZADO - APROVADO",    "Encerrado"],
-    ["recusado",  "FINALIZADO - REPROVADO",   "Encerrado"]
+    ["aprovado",  "APROVADO",    "Encerrado"],
+    ["recusado",  "REPROVADO",   "Encerrado"]
   ];
   let ETAPAS = ETAPAS_TODAS;
   const STATUS = {
@@ -152,8 +152,8 @@
     segunda:   { txt: "Aguardando aprovação",    cls: "st-dir" },
     diretoria: { txt: "Aguardando aprovação",    cls: "st-dir" },
     correcao:  { txt: "Aguardando correção",     cls: "st-aju" },
-    aprovado:  { txt: "Finalizado - aprovado",   cls: "st-apr" },
-    recusado:  { txt: "Finalizado - reprovado",  cls: "st-rec" },
+    aprovado:  { txt: "Aprovado",   cls: "st-apr" },
+    recusado:  { txt: "Reprovado",  cls: "st-rec" },
     enviado:   { txt: "Aguardando análise",      cls: "st-env" },
     ajustes:   { txt: "Aguardando correção",     cls: "st-aju" }
   };
@@ -165,6 +165,7 @@
     || (s.status === "correcao" && NUVEM.perfil && s.solicitante_id === NUVEM.perfil.id);
   /* usuário coringa (testes): tem as permissões de todos — decide em qualquer etapa e corrige qualquer ticket */
   const coringa = () => !!(NUVEM.perfil && NUVEM.perfil.coringa);
+  const ehSup = () => papel() === "supervisao" || coringa();
   const podeAgir = s => minhaVez(s) || (coringa() && ["analise", "enviado", "aprovacao", "segunda", "diretoria", "correcao"].includes(s.status));
   /* status antigos (1ª e 2ª aprovação) contam como AGUARDANDO APROVAÇÃO */
   const etapaDe = s => ({ enviado: "analise", ajustes: "correcao", segunda: "aprovacao", diretoria: "aprovacao" })[s.status] || s.status;
@@ -356,7 +357,7 @@
     menu.innerHTML = `<button type="button" class="nv-mi nv-mi-novo nv-mi-casa" data-v="inicio" aria-label="Início" data-tip="Início">${SF + SOLIDO.casa}</svg></button><div class="nv-launch"><button type="button" class="nv-waffle" id="nvWaffle" aria-haspopup="menu" aria-expanded="false" aria-label="Mais opções" data-tip="Mais opções">${ICO.grade}<span class="v-dot nv-wdot" id="nvWDot" hidden></span></button>
         <div class="nv-lmenu" id="nvLMenu" role="menu" hidden>
           <button type="button" role="menuitem" data-a="notas">${sol("notas")}<span>NOTAS DE ATUALIZAÇÃO</span><i class="nv-ldot" id="nvLDot" hidden></i><small class="nv-lver">${escH(window.AVELL_VERSAO || "")}</small></button>
-          <button type="button" role="menuitem" data-a="bugBtn">${sol("bug")}<span>REPORTAR ERRO</span></button>
+          <button type="button" role="menuitem" data-a="reportes">${sol("bug")}<span>CENTRAL DE REPORTES</span><i class="nv-lcont" id="nvRepN" hidden></i></button>
           ${p.papel === "supervisao" || p.coringa ? `<button type="button" role="menuitem" data-a="trafego">${sol("grafico")}<span>TRÁFEGO</span></button>` : ""}
         </div></div>`
       + `<button type="button" class="nv-mi nv-mi-novo" data-v="tipos" aria-label="Nova solicitação" data-tip="Nova solicitação">${SF + SOLIDO.mais}</svg></button>`
@@ -366,7 +367,7 @@
     const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
     const lmAbre = ab => { lm.hidden = !ab; wf2.setAttribute("aria-expanded", String(ab)); if(ab) lm.querySelector("button").focus(); };
     wf2.addEventListener("click", e => { e.stopPropagation(); lmAbre(lm.hidden); });
-    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); if(b.dataset.a === "notas") return abrirNotas(); if(b.dataset.a === "trafego") return abrirTrafego(); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
+    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); if(b.dataset.a === "notas") return abrirNotas(); if(b.dataset.a === "trafego") return irPara("trafego"); if(b.dataset.a === "reportes") return irPara("reportes"); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
     document.addEventListener("click", () => { if(!lm.hidden) lmAbre(false); });
     document.addEventListener("keydown", e => { if(e.key === "Escape" && !lm.hidden){ lmAbre(false); wf2.focus(); } });
     sincNotasDot();
@@ -426,10 +427,34 @@
     const pf = document.createElement("section");
     pf.id = "nvPerfil"; pf.className = "nv-pagina nv-perfil";
     main.insertBefore(pf, cli.nextSibling);
+    /* central de reportes e tráfego (páginas próprias) */
+    const rp = document.createElement("section");
+    rp.id = "nvReportes"; rp.className = "nv-pagina nv-rep";
+    rp.innerHTML = `${cabPg(sol("bug"), "rep", "AVELL FORMS", "CENTRAL DE REPORTES", `<button type="button" class="nv-btn nv-btn-ico" id="nvRepNovo">${SF + SOLIDO.mais}</svg>NOVO REPORTE</button>`)}
+      <p class="nv-lv-meta" id="nvRepMeta"></p>
+      <div class="nv-filtros-wf nv-filtros-ser">
+        <label class="nv-busca">${ICO.busca}<input type="search" id="nvRepBusca" placeholder="Buscar descrição${ehSup() ? " ou usuário" : ""}"></label>
+        <select id="nvRepSt" aria-label="Status"><option value="">TODOS OS STATUS</option><option value="analise">AGUARDANDO ANÁLISE</option><option value="respondido">RESPONDIDO</option></select>
+        <select id="nvRepTipo" aria-label="Tipo"><option value="">TODOS OS TIPOS</option><option value="melhoria">SUGESTÃO DE MELHORIA</option><option value="incidente">INCIDENTE</option></select>
+      </div>
+      <div class="nv-tabela-box nv-rep-box"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">Nº</span></th><th><span class="nv-th-btn">USUÁRIO QUE REPORTOU</span></th><th><span class="nv-th-btn">DATA DO REPORTE</span></th><th><span class="nv-th-btn">TIPO DE REPORTE</span></th><th><span class="nv-th-btn">DESCRIÇÃO</span></th><th><span class="nv-th-btn">ANEXO</span></th><th><span class="nv-th-btn">STATUS</span></th></tr></thead><tbody id="nvRepTab"></tbody></table></div>`;
+    main.insertBefore(rp, pf.nextSibling);
+    let antesTk = rp;
+    if(ehSup()){
+      const tf = document.createElement("section");
+      tf.id = "nvTrafegoPg"; tf.className = "nv-pagina nv-traf";
+      tf.innerHTML = `${cabPg(sol("grafico"), "traf", "AVELL FORMS", "TRÁFEGO", `<div class="nv-seg" id="nvTrafPer">${[[7, "7 DIAS"], [30, "30 DIAS"], [90, "90 DIAS"]].map(([d, t]) => `<button type="button" data-d="${d}"${d === 30 ? ' class="on"' : ""}>${t}</button>`).join("")}</div>`)}
+        <div class="nv-bloco nv-cartao nv-traf-cartao"><div id="nvTrafCorpo"><p class="nv-vazio">Carregando…</p></div></div>`;
+      main.insertBefore(tf, rp.nextSibling); antesTk = tf;
+      tf.querySelectorAll("#nvTrafPer button").forEach(b => b.addEventListener("click", () => { NUVEM.trafDias = +b.dataset.d; tf.querySelectorAll("#nvTrafPer button").forEach(x => x.classList.toggle("on", x === b)); desenharTrafego(); }));
+    }
+    $$("nvRepNovo").addEventListener("click", novoReporte);
+    ["nvRepBusca", "nvRepSt", "nvRepTipo"].forEach(id => $$(id).addEventListener(id === "nvRepBusca" ? "input" : "change", desenharReportes));
+    menuBonito($$("nvRepSt"), true); menuBonito($$("nvRepTipo"), true);
     /* página do ticket */
     const tk = document.createElement("section");
     tk.id = "nvTicket"; tk.className = "nv-pagina nv-ticket";
-    main.insertBefore(tk, pf.nextSibling);
+    main.insertBefore(tk, antesTk.nextSibling);
     /* nova solicitação: mesmo cabeçalho de página */
     const cab = document.createElement("div");
     cab.className = "nv-pg-cab nv-tipos-topo";
@@ -642,7 +667,7 @@
         <div class="nv-hl-top"><div class="nv-perfil-foto">${avatarHtml(p.nome, p.avatar_url, "nv-av-xl")}<button type="button" class="nv-perfil-cam" id="nvFotoBt" aria-label="Alterar foto" data-tip="Alterar foto">${SF + SOLIDO.camera}</svg></button><input type="file" id="nvFotoArq" accept="image/png,image/jpeg,image/webp" hidden></div>
           <div class="nv-hl-tit"><small class="nv-trilha">PERFIL DO USUÁRIO</small><h1>${escH(p.nome.toUpperCase())}</h1></div><span class="nv-esp"></span>
           <div class="nv-cli-acoes">${p.avatar_url ? `<button type="button" class="nv-btn sec nv-btn-perigo" id="nvFotoRem">REMOVER FOTO</button>` : ""}</div></div>
-        <dl class="nv-hl-campos"><div class="nv-hl-f"><dt>NOME</dt><dd>${escH(p.nome)}</dd></div><div class="nv-hl-f"><dt>E-MAIL CORPORATIVO</dt><dd>${escH(p.email || "—")}</dd></div><div class="nv-hl-f"><dt>SOLICITAÇÕES</dt><dd>${L.length}</dd></div><div class="nv-hl-f"><dt>EM ANDAMENTO</dt><dd>${n("and")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - APROVADO</dt><dd>${n("aprovado")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - REPROVADO</dt><dd>${n("recusado")}</dd></div></dl></div>
+        <dl class="nv-hl-campos"><div class="nv-hl-f"><dt>NOME</dt><dd>${escH(p.nome)}</dd></div><div class="nv-hl-f"><dt>E-MAIL CORPORATIVO</dt><dd>${escH(p.email || "—")}</dd></div><div class="nv-hl-f"><dt>SOLICITAÇÕES</dt><dd>${L.length}</dd></div><div class="nv-hl-f"><dt>EM ANDAMENTO</dt><dd>${n("and")}</dd></div><div class="nv-hl-f"><dt>APROVADO</dt><dd>${n("aprovado")}</dd></div><div class="nv-hl-f"><dt>REPROVADO</dt><dd>${n("recusado")}</dd></div></dl></div>
       <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.ticket, "wf")}<h3 class="nv-h3">MINHAS SOLICITAÇÕES (${L.length})</h3></div>
         <div class="nv-tabela-box nv-cli-sol"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">PROTOCOLO</span></th><th><span class="nv-th-btn">CLIENTE</span></th><th><span class="nv-th-btn">SOLICITAÇÃO</span></th><th><span class="nv-th-btn">ETAPA</span></th><th><span class="nv-th-btn">SLA</span></th><th><span class="nv-th-btn">ABERTO EM</span></th><th><span class="nv-th-btn">ATUALIZADO</span></th></tr></thead>
         <tbody>${L.map(s => { const st = STATUS[s.status] || STATUS.analise; return `<tr data-id="${s.id}" tabindex="0"><td class="nv-td-num"><a href="#" tabindex="-1">${escH(numero(s))}</a></td><td>${escH(s.cliente || "—")}</td><td>${escH(tipoNome(s.tipo))}</td><td><span class="nv-st ${st.cls}">${st.txt}</span></td><td>${selo(s) || "—"}</td><td>${quando(s.criado_em)}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("") || '<tr><td colspan="7" class="nv-vazio">Você ainda não abriu nenhuma solicitação.</td></tr>'}</tbody></table></div></div>`;
@@ -656,9 +681,9 @@
   function guiaArtigos(){
     const sup = papel() === "supervisao" || coringa();
     const passos = [
-      ["CONHEÇA A NAVEGAÇÃO", ["No menu de cima ficam: o ícone de casa, que leva ao INÍCIO (resumo e indicadores), e as abas WORKFLOW (quadro com os tickets), SERIAIS UTILIZADOS e CLIENTES.", "O botão + ao lado das bolinhas abre uma nova solicitação. Nas bolinhas ficam as notas de atualização e o reporte de erro.", "No canto direito: o sininho de notificações, o seu perfil, quem está online, esta central de orientação e o botão de sair.", "A busca na barra do menu encontra tickets por protocolo, cliente ou solicitante."]],
+      ["CONHEÇA A NAVEGAÇÃO", ["No menu de cima ficam: o ícone de casa, que leva ao INÍCIO (resumo e indicadores), e as abas WORKFLOW (quadro com os tickets), SERIAIS UTILIZADOS e CLIENTES.", "O botão + ao lado das bolinhas abre uma nova solicitação. Nas bolinhas ficam as notas de atualização e a central de reportes.", "No canto direito: o sininho de notificações, o seu perfil, quem está online, esta central de orientação e o botão de sair.", "A busca na barra do menu encontra tickets por protocolo, cliente ou solicitante."]],
       ["CRIE UMA SOLICITAÇÃO", ["Clique no + e escolha ANÁLISE DE SUBSTITUIÇÃO ou ANÁLISE DE RESTITUIÇÃO.", "Preencha as seções na ordem da barra de etapas: a seção fica verde quando está completa e a próxima é liberada.", "Ao informar o código do cliente, o nome é preenchido pela base de clientes.", "Se precisar, inclua anexos em PDF ou PNG no cartão ANEXOS, abaixo das seções.", "Para enviar, use o botão azul com o avião no topo do registro. Se faltar algo, o app abre a seção pendente."]],
-      ["ACOMPANHE NO WORKFLOW", ["Cada coluna é uma etapa: aguardando análise, aguardando aprovação, aguardando correção e finalizados.", "O selo de SLA mostra até quando a etapa precisa ser concluída; em vermelho, o prazo já venceu.", "Use os filtros por etapa e tipo, ou a chave SÓ OS QUE AGUARDAM A MINHA AÇÃO.", "Clique no ticket para ver detalhes, o PDF, o histórico e os anexos. O número do protocolo abre o atendimento no Movidesk."]],
+      ["ACOMPANHE NO WORKFLOW", ["Cada coluna é uma etapa: aguardando análise, aguardando aprovação, aguardando correção, aprovado e reprovado.", "O selo de SLA mostra até quando a etapa precisa ser concluída; em vermelho, o prazo já venceu.", "Use os filtros por etapa e tipo, ou a chave SÓ OS QUE AGUARDAM A MINHA AÇÃO.", "Clique no ticket para ver detalhes, o PDF, o histórico e os anexos. O número do protocolo abre o atendimento no Movidesk."]],
       ["CORRIJA QUANDO FOR PEDIDO", ["Quando um ticket seu vai para AGUARDANDO CORREÇÃO, você recebe uma notificação com som.", "Abra o ticket, leia o motivo no cartão CORREÇÃO PEDIDA e clique em CORRIGIR E REENVIAR.", "Faça os ajustes e envie de novo: o ticket volta para aguardando análise com o prazo contando do zero."]],
       ["USE AS NOTIFICAÇÕES", ["O sininho mostra tudo o que aconteceu com os seus tickets; os avisos não lidos ficam destacados.", "Use MARCAR TUDO COMO LIDO quando terminar de conferir.", "Permita as notificações do navegador para ser avisado mesmo com o app em outra aba."]]
     ];
@@ -674,6 +699,11 @@
         { t: "ESTOQUES CONTROLADOS", itens: ["MAI-PRE e MAI-OUT", "JOI-PRE, JOI-OUT e JOI-AGT"] },
         { t: "COMO FUNCIONA", passos: ["Ao enviar uma substituição com máquina desses estoques, o serial fica registrado com o ticket e quem usou.", "Um serial em uso não pode ir para outro ticket: o envio é barrado com o aviso de onde ele está.", "Se o caso não seguir (por exemplo, o cliente desistiu), a supervisão marca o serial como DISPONÍVEL e ele pode ser usado de novo."] },
         { nota: "Consulte todos os seriais registrados na aba SERIAIS UTILIZADOS." }
+      ] },
+      { id: "reportes", tipo: "ARTIGO", tit: "CENTRAL DE REPORTES", desc: "Como enviar uma sugestão de melhoria ou um incidente.", secoes: [
+        { t: "COMO REPORTAR", passos: ["Nas bolinhas, abra CENTRAL DE REPORTES e clique em NOVO REPORTE.", "Escolha SUGESTÃO DE MELHORIA ou INCIDENTE e descreva em até 200 caracteres.", "Em incidentes, inclua um anexo em PDF ou PNG como evidência."] },
+        { t: "ACOMPANHAMENTO", itens: ["O reporte fica como AGUARDANDO ANÁLISE até a supervisão responder.", "Quando for respondido, você recebe uma notificação e o status muda para RESPONDIDO.", "Reportes respondidos não podem ser reabertos: se precisar, abra um novo."] },
+        { nota: "Os reportes não fazem parte do workflow de solicitações." }
       ] },
       { id: "clientes", tipo: "ARTIGO", tit: "CLIENTES", desc: "Consulta da base e perfil do cliente.", secoes: [
         { t: "CONSULTAR UM CLIENTE", itens: ["Na aba CLIENTES, busque pelo código ou pelo nome.", "Na solicitação, ao informar o código do cliente, o nome é preenchido sozinho."] },
@@ -751,23 +781,6 @@
     setInterval(() => { if(document.visibilityState === "visible" && Date.now() - ultimo < 5 * 60000) acum++; if(acum >= 5) enviar(); }, 60000);
     document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") enviar(); });
   }
-  async function abrirTrafego(){
-    let m = $$("nvTrafego");
-    if(!m){
-      m = document.createElement("div"); m.id = "nvTrafego"; m.className = "nv-modal-fundo"; document.body.appendChild(m);
-      m.addEventListener("click", e => { if(e.target === m || e.target.closest("[data-fechar]")){ m.hidden = true; document.body.classList.remove("nv-modal-on"); } });
-      document.addEventListener("keydown", e => { if(e.key === "Escape" && !m.hidden){ m.hidden = true; document.body.classList.remove("nv-modal-on"); } });
-    }
-    m.innerHTML = `<section class="nv-modal nv-modal-lg" role="dialog" aria-modal="true" aria-labelledby="nvTrafTit">
-      <header class="nv-modal-h"><button type="button" class="nv-ico nv-ico-box nv-modal-x" data-fechar aria-label="Fechar">${SF + SOLIDO.fechar}</svg></button>
-        <h2 id="nvTrafTit">TRÁFEGO</h2><p>Quem mais usa o app: visitas, tempo de uso ativo e tickets enviados.</p></header>
-      <div class="nv-modal-c"><div class="nv-traf-top"><div class="nv-seg" id="nvTrafPer">${[[7, "7 DIAS"], [30, "30 DIAS"], [90, "90 DIAS"]].map(([d, t]) => `<button type="button" data-d="${d}"${d === (NUVEM.trafDias || 30) ? ' class="on"' : ""}>${t}</button>`).join("")}</div></div>
-        <div id="nvTrafCorpo"><p class="nv-vazio">Carregando…</p></div></div>
-      <footer class="nv-modal-f"><button type="button" class="nv-btn sec" data-fechar>FECHAR</button></footer></section>`;
-    m.hidden = false; document.body.classList.add("nv-modal-on");
-    m.querySelectorAll("#nvTrafPer button").forEach(b => b.addEventListener("click", () => { NUVEM.trafDias = +b.dataset.d; m.querySelectorAll("#nvTrafPer button").forEach(x => x.classList.toggle("on", x === b)); desenharTrafego(); }));
-    desenharTrafego();
-  }
   async function desenharTrafego(){
     const dias = NUVEM.trafDias || 30, corpo = $$("nvTrafCorpo"); if(!corpo) return;
     const desde = new Date(); desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - (dias - 1));
@@ -784,8 +797,145 @@
     corpo.innerHTML = `<div class="nv-traf-kpis"><div><b>${L.filter(u => u.visitas).length}</b><span>USUÁRIOS ATIVOS</span></div><div><b>${vis}</b><span>VISITAS</span></div><div><b>${hm(tot)}</b><span>TEMPO DE USO ATIVO</span></div></div>
       <div class="nv-tabela-box"><table class="nv-tabela nv-traf-tab"><thead><tr><th><span class="nv-th-btn">#</span></th><th><span class="nv-th-btn">USUÁRIO</span></th><th><span class="nv-th-btn">TEMPO ATIVO</span></th><th><span class="nv-th-btn">VISITAS</span></th><th><span class="nv-th-btn">DIAS ATIVOS</span></th><th><span class="nv-th-btn">TICKETS ENVIADOS</span></th><th><span class="nv-th-btn">ÚLTIMO ACESSO</span></th></tr></thead>
       <tbody>${L.map((u, i) => `<tr><td class="nv-td-n">${i + 1}</td><td><b>${escH((u.nome || "—").toUpperCase())}</b></td><td><div class="nv-traf-bar"><i style="width:${Math.round(u.min / max * 100)}%"></i><span>${hm(u.min)}</span></div></td><td>${u.visitas}</td><td>${u.dias}</td><td>${u.env}</td><td>${u.ult ? quando(u.ult) : "—"}</td></tr>`).join("") || '<tr><td colspan="7" class="nv-vazio">Sem registros no período.</td></tr>'}</tbody></table></div>
-      <p class="nv-dica">Tempo ativo: minutos com o app aberto na tela e com uso (mouse ou teclado) nos últimos 5 minutos.</p>`;
+      <p class="nv-dica">Quem mais usa o app: visitas, tempo de uso ativo e tickets enviados. Tempo ativo: minutos com o app aberto na tela e com uso (mouse ou teclado) nos últimos 5 minutos.</p>`;
   }
+  /* ---------- central de reportes (fora do workflow) ---------- */
+  const REP_TIPO = { melhoria: "SUGESTÃO DE MELHORIA", incidente: "INCIDENTE" };
+  const REP_ST = { analise: ["AGUARDANDO ANÁLISE", "st-env"], respondido: ["RESPONDIDO", "st-apr"] };
+  const repNum = r => "REP-" + String(r.id).padStart(4, "0");
+  async function carregarReportes(avisar){
+    const { data, error } = await sb.from("reportes").select("*").order("criado_em", { ascending: false }).limit(1000);
+    if(error){ if($$("nvRepTab")) $$("nvRepTab").innerHTML = `<tr><td colspan="7" class="nv-vazio">Não foi possível carregar os reportes: ${escH(error.message)}</td></tr>`; return; }
+    const L = data || [], eu = NUVEM.perfil.id, antes = NUVEM.repMapa;
+    NUVEM.reportes = L; NUVEM.repMapa = Object.fromEntries(L.map(r => [r.id, r.status]));
+    if(antes && avisar){
+      L.forEach(r => {
+        if(!(r.id in antes) && ehSup() && r.autor_id !== eu){ const m = `Novo reporte ${repNum(r)} de ${r.autor_nome}: ${REP_TIPO[r.tipo].toLowerCase()}.`; A.notifica(m, r.tipo === "incidente" ? "warn" : "info"); alertarChegada(m); }
+        if(antes[r.id] === "analise" && r.status === "respondido" && r.autor_id === eu && r.respondido_por !== NUVEM.perfil.nome){ const m = `O seu reporte ${repNum(r)} foi respondido.`; A.notifica(m, "ok"); alertarChegada(m); }
+      });
+    } else if(!antes){   /* ao entrar no app */
+      const pend = L.filter(r => r.status === "analise").length, novas = L.filter(r => r.autor_id === eu && r.status === "respondido" && !r.visto_autor).length;
+      if(ehSup() && pend) A.notifica(`${pend} ${pend === 1 ? "reporte aguarda" : "reportes aguardam"} análise na central de reportes.`, "info");
+      if(novas) A.notifica(`${novas === 1 ? "Um reporte seu foi respondido" : novas + " reportes seus foram respondidos"}. Veja na central de reportes.`, "ok");
+    }
+    sincRepDot();
+    if(NUVEM.tela === "reportes"){
+      desenharReportes();
+      if(L.some(r => r.autor_id === eu && !r.visto_autor)){ await sb.rpc("marcar_reportes_vistos"); L.forEach(r => { if(r.autor_id === eu) r.visto_autor = true; }); sincRepDot(); }
+    }
+    const ab = $$("nvRepDet"); if(ab && !ab.hidden && ab.dataset.id && !document.querySelector("#nvRepResp:focus") && !($$("nvRepResp") && $$("nvRepResp").value)) abrirReporte(+ab.dataset.id);
+  }
+  function sincRepDot(){
+    const L = NUVEM.reportes || [], eu = NUVEM.perfil && NUVEM.perfil.id;
+    const n = ehSup() ? L.filter(r => r.status === "analise").length : L.filter(r => r.autor_id === eu && !r.visto_autor).length;
+    const c = $$("nvRepN"); if(c){ c.hidden = !n; c.textContent = n > 9 ? "9+" : n; }
+    NUVEM.repPend = n; sincNotasDot();
+  }
+  function desenharReportes(){
+    const tb = $$("nvRepTab"); if(!tb) return; sincMenus();
+    const q = ($$("nvRepBusca").value || "").toLowerCase(), st = $$("nvRepSt").value, tp = $$("nvRepTipo").value, T = NUVEM.reportes || [];
+    const L = T.filter(r => (!q || [r.descricao, r.autor_nome, repNum(r)].join(" ").toLowerCase().includes(q)) && (!st || r.status === st) && (!tp || r.tipo === tp));
+    const pend = T.filter(r => r.status === "analise").length;
+    $$("nvRepMeta").textContent = `${L.length} ${L.length === 1 ? "REPORTE" : "REPORTES"} · ${pend} AGUARDANDO ANÁLISE · ${T.length - pend} ${T.length - pend === 1 ? "RESPONDIDO" : "RESPONDIDOS"}`;
+    tb.innerHTML = L.length ? L.map(r => `<tr data-id="${r.id}" tabindex="0" class="${r.autor_id === NUVEM.perfil.id && !r.visto_autor ? "nv-rep-novo" : ""}">
+        <td class="nv-td-num"><a href="#" tabindex="-1">${repNum(r)}</a></td><td>${escH((r.autor_nome || "—").toUpperCase())}</td><td>${quando(r.criado_em)}</td>
+        <td><span class="nv-rep-tipo ${r.tipo}">${REP_TIPO[r.tipo]}</span></td><td class="nv-rep-desc">${escH(r.descricao)}</td>
+        <td>${r.anexo_caminho ? `<span class="nv-rep-clipe" data-tip="${escH(r.anexo_nome || "Anexo")}">${SF + SOLIDO.clipe}</svg></span>` : "—"}</td>
+        <td><span class="nv-st ${REP_ST[r.status][1]}">${REP_ST[r.status][0]}</span></td></tr>`).join("")
+      : `<tr><td colspan="7" class="nv-vazio">${T.length ? "Nenhum reporte encontrado." : "Nenhum reporte ainda. Use NOVO REPORTE para enviar uma sugestão de melhoria ou um incidente."}</td></tr>`;
+    tb.querySelectorAll("tr[data-id]").forEach(tr => { const ab = e => { if(e) e.preventDefault(); abrirReporte(+tr.dataset.id); }; tr.addEventListener("click", ab); tr.addEventListener("keydown", e => { if(e.key === "Enter") ab(e); }); });
+  }
+  function modalRep(id){
+    let m = $$(id);
+    if(!m){
+      m = document.createElement("div"); m.id = id; m.className = "nv-modal-fundo"; m.hidden = true; document.body.appendChild(m);
+      const fecha = () => { m.hidden = true; m.dataset.id = ""; document.body.classList.remove("nv-modal-on"); };
+      m.addEventListener("click", e => { if(e.target === m || e.target.closest("[data-fechar]")) fecha(); });
+      document.addEventListener("keydown", e => { if(e.key === "Escape" && !m.hidden) fecha(); });
+      m.fecha = fecha;
+    }
+    return m;
+  }
+  function novoReporte(){
+    const m = modalRep("nvRepForm"); let tipo = "", arq = null;
+    m.innerHTML = `<section class="nv-modal" role="dialog" aria-modal="true" aria-labelledby="nvRepFTit">
+      <header class="nv-modal-h"><button type="button" class="nv-ico nv-ico-box nv-modal-x" data-fechar aria-label="Fechar">${SF + SOLIDO.fechar}</svg></button><h2 id="nvRepFTit">NOVO REPORTE</h2></header>
+      <div class="nv-modal-c nv-rep-form">
+        <div class="nv-rep-campo"><span class="nv-rep-rot"><abbr title="obrigatório">*</abbr>TIPO DE REPORTE</span>
+          <div class="nv-rep-tipos" role="radiogroup">${Object.entries(REP_TIPO).map(([k, t]) => `<button type="button" role="radio" aria-checked="false" data-t="${k}">${SF + SOLIDO[k === "incidente" ? "alerta" : "guia"]}</svg><span>${t}</span></button>`).join("")}</div></div>
+        <label class="nv-rep-campo"><span class="nv-rep-rot"><abbr title="obrigatório">*</abbr>DESCRIÇÃO</span><textarea id="nvRepDesc" maxlength="200" rows="4"></textarea><small class="nv-cont" id="nvRepCont">0/200</small></label>
+        <div class="nv-rep-campo" id="nvRepAnxCampo" hidden><span class="nv-rep-rot">ANEXO</span>
+          <div class="nv-rep-anx"><button type="button" class="nv-btn sec nv-btn-ico" id="nvRepAnxBt">${SF + SOLIDO.clipe}</svg>INCLUIR EVIDÊNCIA</button><span id="nvRepAnxNome" class="nv-rep-anx-nome">PDF ou PNG, até 10 MB</span><input type="file" id="nvRepAnxArq" accept="application/pdf,image/png,.pdf,.png" hidden></div></div>
+        <p class="nv-rep-erro" id="nvRepErro" hidden></p>
+      </div>
+      <footer class="nv-modal-f"><button type="button" class="nv-btn sec" data-fechar>CANCELAR</button><button type="button" class="nv-btn" id="nvRepEnviar">ENVIAR REPORTE</button></footer></section>`;
+    m.hidden = false; document.body.classList.add("nv-modal-on");
+    const desc = $$("nvRepDesc"), cont = $$("nvRepCont"), erro = $$("nvRepErro");
+    desc.addEventListener("input", () => { erro.hidden = true; cont.textContent = `${desc.value.length}/200`; cont.classList.toggle("cheio", desc.value.length >= 200); });
+    m.querySelectorAll(".nv-rep-tipos button").forEach(b => b.addEventListener("click", () => {
+      tipo = b.dataset.t; erro.hidden = true; m.querySelectorAll(".nv-rep-tipos button").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); });
+      $$("nvRepAnxCampo").hidden = tipo !== "incidente"; if(tipo !== "incidente"){ arq = null; $$("nvRepAnxNome").textContent = "PDF ou PNG, até 10 MB"; }
+    }));
+    $$("nvRepAnxBt").addEventListener("click", () => $$("nvRepAnxArq").click());
+    $$("nvRepAnxArq").addEventListener("change", e => { const ok = validarArquivos(e.target.files); e.target.value = ""; if(ok.length){ arq = ok[0]; $$("nvRepAnxNome").textContent = `${arq.name} · ${tamTxt(arq.size)}`; } });
+    $$("nvRepEnviar").addEventListener("click", async () => {
+      const t = desc.value.trim();
+      if(!tipo || !t){ erro.textContent = !tipo ? "Escolha o tipo de reporte." : "Descreva o reporte."; erro.hidden = false; return; }
+      erro.hidden = true; const bt = $$("nvRepEnviar"); bt.disabled = true; bt.textContent = "ENVIANDO…";
+      const { data: id, error } = await sb.rpc("criar_reporte", { p_tipo: tipo, p_descricao: t });
+      if(error){ erro.textContent = "Não foi possível enviar: " + error.message; erro.hidden = false; bt.disabled = false; bt.textContent = "ENVIAR REPORTE"; return; }
+      if(arq){
+        const tp = tipoArq(arq), caminho = `${id}/${Date.now()}-${nomeSeguro(arq.name)}`;
+        const up = await sb.storage.from("reportes").upload(caminho, arq, { contentType: tp });
+        const rg = up.error ? up : await sb.rpc("anexar_reporte", { p_id: id, p_nome: arq.name, p_caminho: caminho, p_tipo: tp, p_tamanho: arq.size });
+        if(rg.error) A.notifica("Reporte enviado, mas o anexo não foi incluído: " + rg.error.message, "warn");
+      }
+      m.fecha(); A.notifica(`Reporte ${repNum({ id })} enviado. Você será avisado quando for respondido.`, "ok");
+      carregarReportes(true);
+    });
+    setTimeout(() => m.querySelector(".nv-rep-tipos button").focus(), 30);
+  }
+  function abrirReporte(id){
+    const r = (NUVEM.reportes || []).find(x => x.id === id); if(!r) return;
+    const m = modalRep("nvRepDet"); m.dataset.id = id;
+    const campo = (rot, val, largo) => `<div class="nv-rep-f${largo ? " largo" : ""}"><dt>${rot}</dt><dd>${val}</dd></div>`;
+    const podeResp = ehSup() && r.status === "analise";
+    m.innerHTML = `<section class="nv-modal" role="dialog" aria-modal="true" aria-labelledby="nvRepDTit">
+      <header class="nv-modal-h"><button type="button" class="nv-ico nv-ico-box nv-modal-x" data-fechar aria-label="Fechar">${SF + SOLIDO.fechar}</svg></button><h2 id="nvRepDTit">REPORTE ${repNum(r)}</h2></header>
+      <div class="nv-modal-c">
+        <dl class="nv-rep-dl">
+          ${campo("USUÁRIO QUE REPORTOU", escH(r.autor_nome))}${campo("DATA DO REPORTE", quando(r.criado_em))}
+          ${campo("TIPO DE REPORTE", `<span class="nv-rep-tipo ${r.tipo}">${REP_TIPO[r.tipo]}</span>`)}${campo("STATUS", `<span class="nv-st ${REP_ST[r.status][1]}">${REP_ST[r.status][0]}</span>`)}
+          ${campo("DESCRIÇÃO", `<span class="nv-rep-texto">${escH(r.descricao)}</span>`, true)}
+          ${campo("ANEXO", r.anexo_caminho ? `<button type="button" class="nv-rep-baixar" id="nvRepBaixar">${SF + SOLIDO[r.anexo_tipo === "image/png" ? "arqimg" : "arqpdf"]}</svg><span>${escH(r.anexo_nome || "anexo")}</span><small>${tamTxt(r.anexo_tamanho)}</small></button>` : "—", true)}
+        </dl>
+        ${r.status === "respondido" ? `<div class="nv-rep-resposta"><h3>RESPOSTA</h3><p>${escH(r.resposta)}</p><small>${escH((r.respondido_por || "").toUpperCase())} · ${quando(r.respondido_em)}</small></div>` : ""}
+        ${podeResp ? `<label class="nv-rep-campo nv-rep-resp"><span class="nv-rep-rot"><abbr title="obrigatório">*</abbr>RESPOSTA</span><textarea id="nvRepResp" maxlength="300" rows="4"></textarea><small class="nv-cont" id="nvRepRCont">0/300</small></label><p class="nv-rep-erro" id="nvRepRErro" hidden></p>` : ""}
+        ${!podeResp && r.status === "analise" ? `<p class="nv-dica">Aguardando análise da supervisão. Você será notificado quando houver resposta.</p>` : ""}
+      </div>
+      <footer class="nv-modal-f"><button type="button" class="nv-btn sec" data-fechar>FECHAR</button>${podeResp ? `<button type="button" class="nv-btn" id="nvRepResponder">RESPONDER</button>` : ""}</footer></section>`;
+    m.hidden = false; document.body.classList.add("nv-modal-on");
+    if($$("nvRepBaixar")) $$("nvRepBaixar").addEventListener("click", async () => {
+      const { data, error } = await sb.storage.from("reportes").download(r.anexo_caminho);
+      if(error || !data){ A.notifica("Não foi possível baixar o anexo" + (error ? ": " + error.message : "."), "err"); return; }
+      A.directSave(data, r.anexo_nome || "anexo");
+    });
+    if(podeResp){
+      const ta = $$("nvRepResp"), c = $$("nvRepRCont"), er = $$("nvRepRErro");
+      ta.addEventListener("input", () => { c.textContent = `${ta.value.length}/300`; c.classList.toggle("cheio", ta.value.length >= 300); });
+      $$("nvRepResponder").addEventListener("click", () => {
+        const t = ta.value.trim(); if(!t){ er.textContent = "Escreva a resposta."; er.hidden = false; return; }
+        er.hidden = true;
+        A.abrirConfirmacao({ tit: "RESPONDER REPORTE?", txt: "Depois de respondido, o reporte não pode ser reaberto nem alterado. Quem reportou será notificado.", onSim: async () => {
+          const { error } = await sb.rpc("responder_reporte", { p_id: r.id, p_resposta: t });
+          if(error){ er.textContent = "Não foi possível responder: " + error.message; er.hidden = false; return; }
+          A.notifica(`Reporte ${repNum(r)} respondido.`, "ok"); ta.value = "";
+          await carregarReportes(true); abrirReporte(r.id);
+        } });
+      });
+    }
+  }
+
   /* ---------- anexos (PDF e PNG, até 10 MB) ---------- */
   const ANX_TIPOS = ["application/pdf", "image/png"], ANX_MAX = 10 * 1024 * 1024;
   const tipoArq = f => f.type && ANX_TIPOS.includes(f.type) ? f.type : /\.pdf$/i.test(f.name) ? "application/pdf" : /\.png$/i.test(f.name) ? "image/png" : "";
@@ -840,6 +990,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V38.4", "31/12/2026", "CENTRAL DE REPORTES", ["As etapas finais passam a se chamar APROVADO e REPROVADO.", "O reporte de erro agora é a central de reportes, nas bolinhas: envie sugestões de melhoria ou incidentes (com anexo de evidência) e acompanhe o status de cada um.", "Você é notificado quando o seu reporte for respondido."]],
     ["V38.3", "31/12/2026", "PRAZO DA CORREÇÃO", ["O prazo de AGUARDANDO CORREÇÃO passa a contar das 8:00 às 17:48."]],
     ["V38.2", "31/12/2026", "MELHORIA VISUAL", []],
     ["V38.1", "31/12/2026", "MELHORIA VISUAL", []],
@@ -888,7 +1039,7 @@
     ["V33.8", "29/12/2026", "APP NA NUVEM", ["Login individual para cada usuário.", "As solicitações são enviadas dentro do app para análise, em tempo real, sem baixar PDF."]]
   ];
   const NOTA_VISTA = "nv-notas-vista";
-  function sincNotasDot(){ const nova = (localStorage.getItem(NOTA_VISTA) || "") !== (window.AVELL_VERSAO || ""); if($$("nvWDot")) $$("nvWDot").hidden = !nova; if($$("nvLDot")) $$("nvLDot").hidden = !nova; }
+  function sincNotasDot(){ const nova = (localStorage.getItem(NOTA_VISTA) || "") !== (window.AVELL_VERSAO || ""); if($$("nvWDot")) $$("nvWDot").hidden = !nova && !NUVEM.repPend; if($$("nvLDot")) $$("nvLDot").hidden = !nova; }
   function abrirNotas(){
     let m = $$("nvNotas");
     if(!m){
@@ -925,13 +1076,15 @@
     }
     NUVEM.tela = v;
     if(v !== "ticket") NUVEM.aberto = null;
-    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-perfil", "nv-v-tipos", "nv-v-ticket");
+    document.body.classList.remove("nv-v-inicio", "nv-v-workflow", "nv-v-seriais", "nv-v-clientes", "nv-v-perfil", "nv-v-tipos", "nv-v-ticket", "nv-v-reportes", "nv-v-trafego");
     document.body.classList.add("nv-v-" + v);
     document.querySelectorAll(".nv-mi").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "ticket" ? "workflow" : v)));
     if(v === "workflow") desenharWorkflow();
     if(v === "inicio") desenharKpis();
     if(v === "seriais") carregarSeriais();
     if(v === "perfil") desenharPerfil();
+    if(v === "reportes") carregarReportes();
+    if(v === "trafego") desenharTrafego();
     if(v === "clientes" && !NUVEM.abrindoCliente) listarClientes();
     window.scrollTo(0, 0);
   }
@@ -1033,8 +1186,8 @@
     const vt = venc.reduce((a, v) => a + v[1], 0);
     $$("nvInd").innerHTML = `
       <div class="nv-tile"><span>TAXA DE APROVAÇÃO</span><b>${fin.length ? Math.round(apr / fin.length * 100) + "%" : "—"}</b><small>${fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
-      <div class="nv-tile"><span>TAXA DE CORREÇÃO</span><b>${L.length ? Math.round(corr / L.length * 100) + "%" : "—"}</b><small>${corr} DE ${L.length} ${L.length === 1 ? "TICKET PRECISOU" : "TICKETS PRECISARAM"} DE CORREÇÃO</small></div>
       <div class="nv-tile"><span>TAXA DE REPROVAÇÃO</span><b>${fin.length ? Math.round(rec / fin.length * 100) + "%" : "—"}</b><small>${fin.length ? `${rec} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
+      <div class="nv-tile"><span>TAXA DE CORREÇÃO</span><b>${L.length ? Math.round(corr / L.length * 100) + "%" : "—"}</b><small>${corr} DE ${L.length} ${L.length === 1 ? "TICKET PRECISOU" : "TICKETS PRECISARAM"} DE CORREÇÃO</small></div>
       <div class="nv-tile nv-tile-sla"><span>SLA VENCIDO</span><b>${vt}</b>
         <ul>${venc.map(([t, n, de]) => `<li class="${n ? "v" : ""}"><em>${t}</em><strong>${n}</strong><small>de ${de}</small></li>`).join("")}</ul></div>
       <div class="nv-tile nv-tile-sla nv-tile-ciclo" id="nvCiclo"><span>SLA TOTAL · IDAS E VOLTAS</span><b>…</b></div>`;
@@ -1231,7 +1384,7 @@
     pg.innerHTML = `<div class="nv-hl">
         <div class="nv-hl-top">${objIco(sol("cliente"), "cli")}<div class="nv-hl-tit"><small class="nv-trilha">CLIENTE</small><h1>${escH(c.nome)}</h1></div><span class="nv-esp"></span>
           <div class="nv-cli-acoes"><button type="button" class="nv-btn sec nv-btn-ico" data-novo="TROCA">${sol("troca")}NOVA SUBSTITUIÇÃO</button><button type="button" class="nv-btn sec nv-btn-ico" data-novo="ESTORNO">${sol("dinheiro")}NOVA RESTITUIÇÃO</button></div></div>
-        <dl class="nv-hl-campos"><div class="nv-hl-f"><dt>COD CLIENTE</dt><dd>${escH(c.cod)}</dd></div><div class="nv-hl-f"><dt>SOLICITAÇÕES</dt><dd>${L.length}</dd></div><div class="nv-hl-f"><dt>EM ANDAMENTO</dt><dd>${n("and")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - APROVADO</dt><dd>${n("aprovado")}</dd></div><div class="nv-hl-f"><dt>FINALIZADO - REPROVADO</dt><dd>${n("recusado")}</dd></div></dl></div>
+        <dl class="nv-hl-campos"><div class="nv-hl-f"><dt>COD CLIENTE</dt><dd>${escH(c.cod)}</dd></div><div class="nv-hl-f"><dt>SOLICITAÇÕES</dt><dd>${L.length}</dd></div><div class="nv-hl-f"><dt>EM ANDAMENTO</dt><dd>${n("and")}</dd></div><div class="nv-hl-f"><dt>APROVADO</dt><dd>${n("aprovado")}</dd></div><div class="nv-hl-f"><dt>REPROVADO</dt><dd>${n("recusado")}</dd></div></dl></div>
       <div class="nv-bloco nv-cartao"><div class="nv-card-h">${objIco(ICO.ticket, "wf")}<h3 class="nv-h3">SOLICITAÇÕES DO CLIENTE (${L.length})</h3></div>
         ${error ? `<p class="nv-vazio">Não foi possível carregar as solicitações: ${escH(error.message)}</p>` : `<div class="nv-tabela-box nv-cli-sol"><table class="nv-tabela"><thead><tr><th><span class="nv-th-btn">PROTOCOLO</span></th><th><span class="nv-th-btn">SOLICITAÇÃO</span></th><th><span class="nv-th-btn">ETAPA</span></th><th><span class="nv-th-btn">SOLICITANTE</span></th><th><span class="nv-th-btn">ABERTO EM</span></th><th><span class="nv-th-btn">ATUALIZADO</span></th></tr></thead>
           <tbody>${L.map(s => { const st = STATUS[s.status] || STATUS.analise, ok = NUVEM.lista.some(x => x.id === s.id);
@@ -1385,7 +1538,7 @@
     const pos = { analise: 0, correcao: 0, aprovacao: 1, aprovado: 2, recusado: 2 }[etapaDe(sol)] || 0;
     const corr = ["correcao", "ajustes"].includes(sol.status);
     const path = [["AGUARDANDO ANÁLISE", "SLA 2 dias úteis"], ["AGUARDANDO APROVAÇÃO", "Por e-mail · SLA 2 dias úteis"],
-      [sol.status === "recusado" ? "FINALIZADO - REPROVADO" : sol.status === "aprovado" ? "FINALIZADO - APROVADO" : "FINALIZADO", "Aprovado ou reprovado"]].map(([t, d], i) => {
+      [sol.status === "recusado" ? "REPROVADO" : sol.status === "aprovado" ? "APROVADO" : "FINALIZADO", "Aprovado ou reprovado"]].map(([t, d], i) => {
       let cls = i < pos || (fim && i < 2) ? "comp" : i === pos ? "atual" : "inc";
       if(i === 2 && fim) cls = sol.status === "recusado" ? "perd" : "ganho";
       if(i === 0 && corr){ cls = "aviso"; t = "AGUARDANDO CORREÇÃO"; d = "Com o solicitante · SLA 1 dia útil"; }
@@ -1476,7 +1629,7 @@
         $$("nvRecusar").disabled = $$("nvAprovar").disabled = true;
         const { error } = await sb.rpc("decidir_solicitacao", { p_id: sol.id, p_aprovar: aprovar, p_motivo: c || null });
         if(error){ m.textContent = "Não foi possível concluir: " + error.message; m.hidden = false; $$("nvRecusar").disabled = $$("nvAprovar").disabled = false; return; }
-        const destino = { analise: aprovar ? "aguardando aprovação" : "aguardando correção", aprovacao: aprovar ? "finalizado - aprovado" : "finalizado - reprovado" }[etapaDecisao];
+        const destino = { analise: aprovar ? "aguardando aprovação" : "aguardando correção", aprovacao: aprovar ? "aprovado" : "reprovado" }[etapaDecisao];
         A.notifica(`Ticket ${numero(sol)} movido para ${destino}.`, aprovar ? "ok" : "warn");
         /* encaminhado para aprovação: baixa o PDF para enviar por e-mail */
         if(etapaDecisao === "analise" && aprovar){
@@ -1494,7 +1647,7 @@
         const bts = ["nvReprovar", "nvRecusar", "nvAprovar"].map($$); bts.forEach(b => b.disabled = true);
         const { error } = await sb.rpc("reprovar_solicitacao", { p_id: sol.id, p_motivo: c });
         if(error){ m.textContent = "Não foi possível reprovar: " + error.message; m.hidden = false; bts.forEach(b => b.disabled = false); return; }
-        A.notifica(`Ticket ${numero(sol)} reprovado: finalizado - reprovado.`, "warn");
+        A.notifica(`Ticket ${numero(sol)} reprovado.`, "warn");
         await carregarLista(); abrirDetalhe(sol.id);
       });
       $$("nvRecusar").addEventListener("click", () => decidir(false));
@@ -1540,7 +1693,7 @@
     const logo = (document.querySelector(".brand img") || {}).src || "";
     const fim = ["aprovado", "recusado"].includes(sol.status), corr = etapaDe(sol) === "correcao";
     const pos = { analise: 0, correcao: 0, aprovacao: 1, aprovado: 2, recusado: 2 }[etapaDe(sol)] || 0;
-    const etapas = [["AGUARDANDO ANÁLISE"], ["AGUARDANDO APROVAÇÃO"], [sol.status === "recusado" ? "FINALIZADO - REPROVADO" : sol.status === "aprovado" ? "FINALIZADO - APROVADO" : "FINALIZADO"]].map(([t], i) => {
+    const etapas = [["AGUARDANDO ANÁLISE"], ["AGUARDANDO APROVAÇÃO"], [sol.status === "recusado" ? "REPROVADO" : sol.status === "aprovado" ? "APROVADO" : "FINALIZADO"]].map(([t], i) => {
       let c = i < pos || (fim && i < 2) ? "comp" : i === pos ? "atual" : "inc";
       if(i === 2 && fim) c = sol.status === "recusado" ? "perd" : "ganho";
       if(i === 0 && corr){ c = "aviso"; t = "AGUARDANDO CORREÇÃO"; }
@@ -1690,6 +1843,7 @@
     sb.channel("avell-forms")
       .on("postgres_changes", { event: "*", schema: "public", table: "solicitacoes" }, () => carregarLista().then(() => { if(NUVEM.aberto && NUVEM.tela === "ticket" && !document.querySelector("#nvComent:focus") && !($$("nvComent") && $$("nvComent").value)) abrirDetalhe(NUVEM.aberto); }))
       .on("postgres_changes", { event: "*", schema: "public", table: "anexos" }, () => { if(NUVEM.aberto && NUVEM.tela === "ticket" && !document.querySelector("#nvComent:focus") && !($$("nvComent") && $$("nvComent").value)) abrirDetalhe(NUVEM.aberto); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "reportes" }, () => carregarReportes(true))
       .on("postgres_changes", { event: "*", schema: "public", table: "seriais_usados" }, () => { if(NUVEM.tela === "seriais") carregarSeriais(); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "eventos" }, async ({ new: ev }) => {
         if(!ev || ev.autor_id === NUVEM.perfil.id) return;
@@ -1702,8 +1856,8 @@
         else if(ev.acao === "reenviado") msg = `${ev.autor_nome} reenviou o ${tk} com as correções.`;
         else if(ev.acao === "recusado" && ev.para === "correcao"){ msg = meu ? `O seu ${tk} precisa de correção.` : `${ev.autor_nome} devolveu o ${tk} para correção.`; tipo = "warn"; }
         else if(ev.acao === "aprovado" && ev.para === "aprovacao") msg = meu ? `O seu ${tk} foi analisado e está aguardando aprovação.` : `O ${tk} passou para aguardando aprovação.`;
-        else if(ev.para === "aprovado"){ msg = `O ${tk} foi aprovado: finalizado - aprovado.`; tipo = "ok"; }
-        else if(ev.para === "recusado"){ msg = `O ${tk} foi reprovado: finalizado - reprovado.`; tipo = "err"; }
+        else if(ev.para === "aprovado"){ msg = `O ${tk} foi aprovado.`; tipo = "ok"; }
+        else if(ev.para === "recusado"){ msg = `O ${tk} foi reprovado.`; tipo = "err"; }
         if(msg) A.notifica(msg, tipo);
         const chegou = (["analise", "aprovacao"].includes(ev.para) && (papel() === "supervisao" || coringa())) || (ev.para === "correcao" && meu);
         if(chegou && msg) alertarChegada(msg);
@@ -1734,6 +1888,7 @@
   document.addEventListener("click", e => {
     const li = e.target.closest && e.target.closest("#sinoLista li");
     if(!li || !NUVEM.perfil) return;
+    if(/reporte/i.test(li.textContent)) return irPara("reportes");
     const s = NUVEM.lista.find(x => (x.protocolo && li.textContent.includes(x.protocolo)) || li.textContent.includes("Nº " + x.id + " "));
     if(s) abrirDetalhe(s.id);
   });
