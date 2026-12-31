@@ -577,3 +577,56 @@ body.nv-on .nv-ico-box[data-tip]:hover::after,body.nv-on .nv-waffle[data-tip]:ho
 body.nv-on .erase-btn::before,body.nv-on .btn.icon-act::before,body.nv-on .app-ver[data-tip]::before,body.nv-on .loja-link::before{display:none!important}
 /* o balão do sininho abre para a esquerda, sem sair da tela */
 body.nv-on .sino-btn::after{left:auto!important;right:0!important;transform:none!important}
+/* ---------- quem está online ---------- */
+.nv-on-wrap{position:relative;display:inline-flex}
+body.nv-on #nvOnline{width:32px!important;height:32px!important;border-radius:4px!important;background:transparent!important;color:var(--muted)!important;position:relative;margin-left:4px}
+body.nv-on #nvOnline:hover,body.nv-on #nvOnline[aria-expanded="true"]{background:var(--bg)!important;color:var(--accent)!important}
+body.nv-on #nvOnline svg{width:20px!important;height:20px!important}
+.nv-on-n{position:absolute;top:1px;right:0;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#2E844A;color:#fff;font-size:9.5px;font-style:normal;font-weight:700;line-height:15px;text-align:center}
+.nv-on-pop{position:absolute;top:calc(100% + 8px);right:-40px;z-index:120;width:300px;background:var(--surface);border:1px solid var(--line-2);border-radius:4px;box-shadow:0 2px 3px rgba(0,0,0,.16)}
+.nv-on-cab{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line-2);background:var(--surface-2);border-radius:4px 4px 0 0}
+.nv-on-cab b{font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+.nv-on-cab span{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#2E844A;color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center}
+.nv-on-pop ul{list-style:none;margin:0;padding:4px 0;max-height:320px;overflow:auto}
+.nv-on-pop li{display:flex;align-items:center;gap:10px;padding:8px 14px}
+.nv-on-pop li .nv-av{width:28px!important;height:28px!important;font-size:11px!important;flex:none}
+.nv-on-pop li > span:nth-child(2){display:flex;flex-direction:column;min-width:0;flex:1}
+.nv-on-pop li b{font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-on-pop li small{font-size:11px;color:var(--muted)}
+.nv-on-dot{width:8px;height:8px;border-radius:50%;background:#2E844A;flex:none}
+body.nv-on #nvOnline[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);right:0;left:auto;transform:none;z-index:160;padding:6px 10px;border-radius:4px;background:#032D60;color:#fff;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:0 2px 3px rgba(0,0,0,.16)}
+body.nv-on #nvOnline[aria-expanded="true"]:hover::after{display:none}
+/* ---------- tipo de registro (nova solicitação) no padrão Salesforce ---------- */
+body.nv-on #picker .pick-arte{display:none!important}
+.nv-pick-tit{max-width:880px;margin:0 0 10px}
+.nv-pick-tit h2{margin:0;font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--ink)}
+.nv-pick-tit p{margin:2px 0 0;font-size:12px;color:var(--sub)}
+body.nv-on #picker .picker-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;max-width:880px!important;margin:0!important;padding:0!important}
+body.nv-on #picker .pick{display:flex!important;flex-direction:row!important;align-items:center!important;gap:14px!important;min-height:0!important;height:auto!important;aspect-ratio:auto!important;padding:16px!important;text-align:left!important;overflow:visible!important;transform:none!important}
+body.nv-on #picker .pick:hover{background:var(--surface-2)!important;border-color:var(--accent)!important;box-shadow:var(--shadow)!important}
+body.nv-on #picker .pick:focus-visible{outline:0;border-color:var(--accent-line)!important;box-shadow:0 0 3px var(--accent)!important}
+.nv-pick-ico{width:40px!important;height:40px!important;flex:none}
+.nv-pick-ico svg{width:24px!important;height:24px!important}
+body.nv-on #picker .pick-txt{position:static!important;display:flex!important;flex-direction:column!important;gap:2px!important;flex:1;min-width:0;padding:0!important;margin:0!important}
+body.nv-on #picker .pick-txt small{font-size:10.5px!important;font-weight:600!important;color:var(--sub)!important;letter-spacing:.03em!important}
+body.nv-on #picker .pick-txt b{font-size:15px!important;font-weight:700!important;color:var(--ink)!important;letter-spacing:.01em!important}
+body.nv-on #picker .pick-txt em{font-style:normal!important;font-size:12.5px!important;color:var(--sub)!important;text-transform:none!important}
+.nv-pick-seta{flex:none;width:28px;height:28px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);border:1px solid var(--input)}
+.nv-pick-seta svg{width:14px;height:14px}
+body.nv-on #picker .pick:hover .nv-pick-seta{color:var(--accent);border-color:var(--accent)}
+/* ---------- tráfego ---------- */
+.nv-modal.nv-modal-lg{width:min(980px,100%)}
+.nv-traf-top{display:flex;justify-content:flex-end;margin-bottom:12px}
+.nv-traf-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.nv-traf-kpis div{padding:10px 14px;border:1px solid var(--line-2);border-radius:4px;background:var(--surface-2)}
+.nv-traf-kpis b{display:block;font-size:24px;font-weight:300;color:var(--ink)}
+.nv-traf-kpis span{font-size:10.5px;font-weight:700;letter-spacing:.03em;color:var(--sub)}
+.nv-traf-tab td{cursor:default}
+.nv-traf-bar{display:flex;align-items:center;gap:8px;min-width:180px}
+.nv-traf-bar i{display:block;height:8px;min-width:2px;border-radius:4px;background:var(--accent)}
+.nv-traf-bar span{font-size:12px;white-space:nowrap}
+/* ---------- indicadores: 4 lado a lado ---------- */
+body.nv-on #nvInd{grid-template-columns:1fr 1fr 1fr 2fr!important}
+@media (max-width:1200px){body.nv-on #nvInd{grid-template-columns:1fr 1fr 1fr!important}body.nv-on #nvInd .nv-tile-sla:not(.nv-tile-ciclo){grid-column:1/-1}}
+body.nv-on #nvInd .nv-tile-sla:not(.nv-tile-ciclo) ul{grid-template-columns:repeat(3,1fr)!important}
+.nv-pick-tit p{text-transform:none!important}

@@ -126,6 +126,8 @@
     login.hidden = true; document.body.classList.remove("nv-fora");
     await carregarLista();
     tempoReal();
+    presenca();
+    medirUso();
   }
   sb.auth.onAuthStateChange((ev, sessao) => {
     if(ev === "PASSWORD_RECOVERY"){ modo("definir"); login.hidden = false; return; }
@@ -262,6 +264,9 @@
     notas: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 11v2h10v-2zm0 4v2h10v-2z"/>',
     bug: '<path d="M8.8 2.6 10.5 5a4 4 0 0 1 3 0l1.7-2.4 1.6 1.2-1.6 2.2A4 4 0 0 1 16 8H8a4 4 0 0 1 .8-2L7.2 3.8zM6.5 9.5h11v4h3v2h-3a5.5 5.5 0 0 1-11 0h-3v-2h3zm4.5 2v8.4h2v-8.4zM2.8 7.5l3.5 1.6v2.1L2.8 9.6zm18.4 0v2.1l-3.5 1.6V9.1z"/>',
     alerta: '<path d="M12 2.5 23 21.5H1zM10.8 9v6h2.4V9zm0 7.6v2.3h2.4v-2.3z"/>',
+    pessoas: '<path d="M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm7.5 1a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM9 12.5c3.6 0 6.5 1.9 6.5 4.3V20h-13v-3.2c0-2.4 2.9-4.3 6.5-4.3zm7.5.4c2.9.1 5 1.6 5 3.6V20H17v-3.2c0-1.5-.6-2.8-1.6-3.8z"/>',
+    grafico: '<path d="M3 3h2.2v15.8H21V21H3zm4 9h3v5H7zm4.5-5h3v10h-3zM16 10h3v7h-3z"/>',
+    seta_d: '<path d="M8.6 4.6 16 12l-7.4 7.4L7.2 18l6-6-6-6z"/>',
     clipe: '<path d="M16.5 6.5v10a4.5 4.5 0 0 1-9 0V5.8a3 3 0 0 1 6 0V16a1.5 1.5 0 0 1-3 0V6.5H9V16a3 3 0 0 0 6 0V5.8a4.5 4.5 0 0 0-9 0v10.7a6 6 0 0 0 12 0v-10z"/>',
     arqpdf: '<path d="M5 2h9.5L20 7.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8.5 1.8V8.5h4.7zM7 13v5h1.4v-1.6h.8a1.7 1.7 0 0 0 0-3.4zm1.4 1.1h.7a.6.6 0 0 1 0 1.2h-.7zm2.6-1.1v5h1.6a2.5 2.5 0 0 0 0-5zm1.4 1.1h.2a1.4 1.4 0 0 1 0 2.8h-.2zm3.1-1.1v5h1.4v-2h1.6v-1.1h-1.6v-.8h1.8V13z"/>',
     arqimg: '<path d="M3 4h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1.5 13.5h15l-4.8-6.3-3.4 4.4-2.2-2.7zM8 6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
@@ -305,9 +310,14 @@
     const conta = document.createElement("div");
     conta.className = "nv-conta";
     conta.innerHTML = `<span class="nv-av">${escH(iniciais(p.nome))}</span><span class="nv-quem"><b>${escH(p.nome)}</b></span>
+      <span class="nv-on-wrap"><button type="button" class="nv-ico" id="nvOnline" aria-haspopup="dialog" aria-expanded="false" aria-label="Quem está usando o app" data-tip="Quem está online">${SF + SOLIDO.pessoas}</svg><em class="nv-on-n" id="nvOnlineN" hidden></em></button>
+        <div class="nv-on-pop" id="nvOnlinePop" role="dialog" aria-label="Quem está online" hidden></div></span>
       <button type="button" class="nv-ico" id="nvSair" aria-label="Sair" data-tip="Sair">${ICO.sair}</button>`;
     (document.querySelector(".topbar-in") || document.querySelector(".topbar")).appendChild(conta);
     $$("nvSair").addEventListener("click", () => sb.auth.signOut());
+    $$("nvOnline").addEventListener("click", e => { e.stopPropagation(); const pop = $$("nvOnlinePop"); pop.hidden = !pop.hidden; $$("nvOnline").setAttribute("aria-expanded", String(!pop.hidden)); if(!pop.hidden) desenharOnline(); });
+    $$("nvOnlinePop").addEventListener("click", e => e.stopPropagation());
+    document.addEventListener("click", () => { const pop = $$("nvOnlinePop"); if(pop && !pop.hidden){ pop.hidden = true; $$("nvOnline").setAttribute("aria-expanded", "false"); } });
     const sw0 = $$("sinoWrap"); if(sw0) conta.parentNode.insertBefore(sw0, conta);
     const sb0 = $$("sinoBtn"); if(sb0){ const sv = sb0.querySelector("svg"); if(sv) sv.outerHTML = sol("sino"); }
     /* ícones sólidos também nos botões de cada seção */
@@ -323,6 +333,7 @@
         <div class="nv-lmenu" id="nvLMenu" role="menu" hidden>
           <button type="button" role="menuitem" data-a="notas">${sol("notas")}<span>NOTAS DE ATUALIZAÇÃO</span><i class="nv-ldot" id="nvLDot" hidden></i><small class="nv-lver">${escH(window.AVELL_VERSAO || "")}</small></button>
           <button type="button" role="menuitem" data-a="bugBtn">${sol("bug")}<span>REPORTAR ERRO</span></button>
+          ${p.papel === "supervisao" || p.coringa ? `<button type="button" role="menuitem" data-a="trafego">${sol("grafico")}<span>TRÁFEGO</span></button>` : ""}
         </div></div>`
       + MENU.map(([v, t, ic]) => `<button type="button" class="nv-mi" data-v="${v}" aria-label="${t}"><span>${t}</span>${v === "workflow" ? '<em class="nv-badge" id="nvBadge" hidden></em>' : ""}</button>`).join("");
     const topo = document.querySelector(".topbar"); topo.parentNode.insertBefore(menu, topo.nextSibling);
@@ -330,7 +341,7 @@
     const lm = $$("nvLMenu"), wf2 = $$("nvWaffle");
     const lmAbre = ab => { lm.hidden = !ab; wf2.setAttribute("aria-expanded", String(ab)); if(ab) lm.querySelector("button").focus(); };
     wf2.addEventListener("click", e => { e.stopPropagation(); lmAbre(lm.hidden); });
-    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); if(b.dataset.a === "notas") return abrirNotas(); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
+    lm.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-a]"); if(!b) return; lmAbre(false); if(b.dataset.a === "notas") return abrirNotas(); if(b.dataset.a === "trafego") return abrirTrafego(); const alvo = $$(b.dataset.a); if(alvo) alvo.click(); });
     document.addEventListener("click", () => { if(!lm.hidden) lmAbre(false); });
     document.addEventListener("keydown", e => { if(e.key === "Escape" && !lm.hidden){ lmAbre(false); wf2.focus(); } });
     sincNotasDot();
@@ -392,6 +403,15 @@
     cab.classList.add("nv-phead");
     cab.innerHTML = `${objIco(ICO.mais, "nova")}<div><small class="nv-trilha">SOLICITAÇÕES</small><h1>NOVA SOLICITAÇÃO</h1></div>`;
     const picker = $$("picker"); if(picker) picker.insertBefore(cab, picker.firstChild);
+    const pg0 = picker && picker.querySelector(".picker-grid");
+    if(pg0){
+      const t = document.createElement("div"); t.className = "nv-pick-tit";
+      t.innerHTML = `<h2>SELECIONE O TIPO DE REGISTRO</h2><p>Escolha o tipo de análise para abrir um novo registro.</p>`;
+      pg0.parentNode.insertBefore(t, pg0);
+      [["pickTroca", "troca", "tro"], ["pickEstorno", "dinheiro", "est"]].forEach(([id, ic, cor]) => { const b = $$(id); if(!b || b.querySelector(".nv-pick-ico")) return;
+        b.insertAdjacentHTML("afterbegin", `<span class="nv-pick-ico nv-obj nv-obj-${cor}">${SF + SOLIDO[ic]}</svg></span>`);
+        b.insertAdjacentHTML("beforeend", `<span class="nv-pick-seta">${SF + SOLIDO.seta_d}</svg></span>`); });
+    }
     /* cadastro da solicitação: cabeçalho de registro com status e ações */
     const rec = document.createElement("div");
     rec.id = "nvRec"; rec.className = "nv-rec";
@@ -544,6 +564,65 @@
     prox.innerHTML = ult ? `${ICO2.enviar}ENVIAR PARA ANÁLISE` : `PRÓXIMA${ICO3.prox}`;
     prox.classList.toggle("pronto", L[i].st === "done");
   }
+  /* ---------- quem está online (presença em tempo real) ---------- */
+  function presenca(){
+    const p = NUVEM.perfil;
+    const ch = sb.channel("avell-forms-online", { config: { presence: { key: p.id } } });
+    ch.on("presence", { event: "sync" }, () => { NUVEM.online = ch.presenceState(); desenharOnline(); })
+      .subscribe(async st => { if(st === "SUBSCRIBED") await ch.track({ id: p.id, nome: p.nome, desde: new Date().toISOString() }); });
+    NUVEM.chOnline = ch;
+  }
+  function desenharOnline(){
+    const st = NUVEM.online || {}, eu = NUVEM.perfil && NUVEM.perfil.id;
+    const L = Object.values(st).map(v => v && v[0]).filter(Boolean).sort((a, b) => (a.id === eu ? -1 : b.id === eu ? 1 : a.nome.localeCompare(b.nome, "pt-BR")));
+    const n = $$("nvOnlineN"); if(n){ n.hidden = !L.length; n.textContent = L.length; }
+    const pop = $$("nvOnlinePop"); if(!pop || pop.hidden) return;
+    pop.innerHTML = `<div class="nv-on-cab"><b>ONLINE AGORA</b><span>${L.length}</span></div><ul>${L.map(u => `<li><span class="nv-av">${escH(iniciais(u.nome))}</span><span><b>${escH(u.nome.toUpperCase())}${u.id === eu ? " (VOCÊ)" : ""}</b><small>Desde ${new Date(u.desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></span><i class="nv-on-dot"></i></li>`).join("") || '<li class="nv-anx-vazio">Ninguém online.</li>'}</ul>`;
+  }
+  /* ---------- uso do app (para o TRÁFEGO): visita ao abrir + minutos de uso ativo ---------- */
+  function medirUso(){
+    sb.rpc("registrar_acesso", { p_visita: true, p_minutos: 0 });
+    let ultimo = Date.now(), acum = 0;
+    ["mousemove", "keydown", "click", "scroll", "touchstart"].forEach(ev => document.addEventListener(ev, () => { ultimo = Date.now(); }, { passive: true }));
+    const enviar = () => { if(acum > 0){ const m = Math.min(acum, 10); acum -= m; sb.rpc("registrar_acesso", { p_visita: false, p_minutos: m }); } };
+    setInterval(() => { if(document.visibilityState === "visible" && Date.now() - ultimo < 5 * 60000) acum++; if(acum >= 5) enviar(); }, 60000);
+    document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") enviar(); });
+  }
+  async function abrirTrafego(){
+    let m = $$("nvTrafego");
+    if(!m){
+      m = document.createElement("div"); m.id = "nvTrafego"; m.className = "nv-modal-fundo"; document.body.appendChild(m);
+      m.addEventListener("click", e => { if(e.target === m || e.target.closest("[data-fechar]")){ m.hidden = true; document.body.classList.remove("nv-modal-on"); } });
+      document.addEventListener("keydown", e => { if(e.key === "Escape" && !m.hidden){ m.hidden = true; document.body.classList.remove("nv-modal-on"); } });
+    }
+    m.innerHTML = `<section class="nv-modal nv-modal-lg" role="dialog" aria-modal="true" aria-labelledby="nvTrafTit">
+      <header class="nv-modal-h"><button type="button" class="nv-ico nv-ico-box nv-modal-x" data-fechar aria-label="Fechar">${SF + SOLIDO.fechar}</svg></button>
+        <h2 id="nvTrafTit">TRÁFEGO</h2><p>Quem mais usa o app: visitas, tempo de uso ativo e tickets enviados.</p></header>
+      <div class="nv-modal-c"><div class="nv-traf-top"><div class="nv-seg" id="nvTrafPer">${[[7, "7 DIAS"], [30, "30 DIAS"], [90, "90 DIAS"]].map(([d, t]) => `<button type="button" data-d="${d}"${d === (NUVEM.trafDias || 30) ? ' class="on"' : ""}>${t}</button>`).join("")}</div></div>
+        <div id="nvTrafCorpo"><p class="nv-vazio">Carregando…</p></div></div>
+      <footer class="nv-modal-f"><button type="button" class="nv-btn sec" data-fechar>FECHAR</button></footer></section>`;
+    m.hidden = false; document.body.classList.add("nv-modal-on");
+    m.querySelectorAll("#nvTrafPer button").forEach(b => b.addEventListener("click", () => { NUVEM.trafDias = +b.dataset.d; m.querySelectorAll("#nvTrafPer button").forEach(x => x.classList.toggle("on", x === b)); desenharTrafego(); }));
+    desenharTrafego();
+  }
+  async function desenharTrafego(){
+    const dias = NUVEM.trafDias || 30, corpo = $$("nvTrafCorpo"); if(!corpo) return;
+    const desde = new Date(); desde.setHours(0, 0, 0, 0); desde.setDate(desde.getDate() - (dias - 1));
+    const dStr = desde.toISOString().slice(0, 10);
+    const [ra, re] = await Promise.all([sb.from("acessos_diarios").select("*").order("dia", { ascending: false }).limit(5000), sb.from("eventos").select("autor_id,autor_nome,acao,criado_em").order("criado_em", { ascending: false }).limit(5000)]);
+    if(ra.error){ corpo.innerHTML = `<p class="nv-vazio">Não foi possível carregar o tráfego: ${escH(ra.error.message)}</p>`; return; }
+    const U = {};
+    (ra.data || []).filter(r => r.dia >= dStr).forEach(r => { const u = U[r.usuario_id] = U[r.usuario_id] || { nome: r.nome, dias: 0, visitas: 0, min: 0, ult: r.ultimo, env: 0 };
+      u.dias++; u.visitas += r.visitas; u.min += r.minutos; if(r.ultimo > u.ult) u.ult = r.ultimo; });
+    (re.data || []).filter(e => new Date(e.criado_em) >= desde && (e.acao === "enviado" || e.acao === "reenviado")).forEach(e => { const u = U[e.autor_id] = U[e.autor_id] || { nome: e.autor_nome, dias: 0, visitas: 0, min: 0, ult: null, env: 0 }; u.env++; });
+    const L = Object.values(U).sort((a, b) => b.min - a.min || b.visitas - a.visitas), max = Math.max(1, ...L.map(u => u.min));
+    const tot = L.reduce((a, u) => a + u.min, 0), vis = L.reduce((a, u) => a + u.visitas, 0);
+    const hm = m => m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m} min`;
+    corpo.innerHTML = `<div class="nv-traf-kpis"><div><b>${L.filter(u => u.visitas).length}</b><span>USUÁRIOS ATIVOS</span></div><div><b>${vis}</b><span>VISITAS</span></div><div><b>${hm(tot)}</b><span>TEMPO DE USO ATIVO</span></div></div>
+      <div class="nv-tabela-box"><table class="nv-tabela nv-traf-tab"><thead><tr><th><span class="nv-th-btn">#</span></th><th><span class="nv-th-btn">USUÁRIO</span></th><th><span class="nv-th-btn">TEMPO ATIVO</span></th><th><span class="nv-th-btn">VISITAS</span></th><th><span class="nv-th-btn">DIAS ATIVOS</span></th><th><span class="nv-th-btn">TICKETS ENVIADOS</span></th><th><span class="nv-th-btn">ÚLTIMO ACESSO</span></th></tr></thead>
+      <tbody>${L.map((u, i) => `<tr><td class="nv-td-n">${i + 1}</td><td><b>${escH((u.nome || "—").toUpperCase())}</b></td><td><div class="nv-traf-bar"><i style="width:${Math.round(u.min / max * 100)}%"></i><span>${hm(u.min)}</span></div></td><td>${u.visitas}</td><td>${u.dias}</td><td>${u.env}</td><td>${u.ult ? quando(u.ult) : "—"}</td></tr>`).join("") || '<tr><td colspan="7" class="nv-vazio">Sem registros no período.</td></tr>'}</tbody></table></div>
+      <p class="nv-dica">Tempo ativo: minutos com o app aberto na tela e com uso (mouse ou teclado) nos últimos 5 minutos.</p>`;
+  }
   /* ---------- anexos (PDF e PNG, até 10 MB) ---------- */
   const ANX_TIPOS = ["application/pdf", "image/png"], ANX_MAX = 10 * 1024 * 1024;
   const tipoArq = f => f.type && ANX_TIPOS.includes(f.type) ? f.type : /\.pdf$/i.test(f.name) ? "application/pdf" : /\.png$/i.test(f.name) ? "image/png" : "";
@@ -598,6 +677,8 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V37.3", "30/12/2026", "ONLINE, TRÁFEGO E INDICADORES", ["Novo botão ao lado do sair mostra quem está usando o app no momento.", "Indicadores do início: taxa de aprovação, taxa de correção, taxa de reprovação e SLA vencido.", "A escolha do tipo de solicitação foi redesenhada no padrão de registro."]],
+    ["V37.2", "30/12/2026", "MELHORIA VISUAL", []],
     ["V37.1", "30/12/2026", "MELHORIA VISUAL", []],
     ["V36.10", "30/12/2026", "SLA E NOTIFICAÇÕES", ["O SLA de aguardando análise passa a ser de 2 dias úteis.", "A cada vez que o ticket volta para uma etapa, o prazo recomeça do zero.", "Novo indicador de SLA total, somando o tempo de todas as idas e voltas, com a média por etapa e o percentual no prazo.", "Quando um ticket chega para o responsável, há notificação com som e, com o app em segundo plano, aviso do sistema."]],
     ["V36.9", "30/12/2026", "ANEXOS", ["É possível anexar arquivos PDF ou PNG (até 10 MB cada) ao criar a solicitação e depois, dentro do ticket.", "Os anexos ficam listados no ticket para baixar, e o PDF do registro traz a lista de anexos.", "Os títulos das ações do histórico aparecem em letras maiúsculas."]],
@@ -769,7 +850,7 @@
     const L = await baseIndicadores(); if(!$$("nvInd")) return;
     NUVEM.baseInd = L; desenharAbertos();
     /* 2) aprovação, 3) correção, 4) SLA vencido por etapa */
-    const fin = L.filter(s => ["aprovado", "recusado"].includes(s.status)), apr = fin.filter(s => s.status === "aprovado").length;
+    const fin = L.filter(s => ["aprovado", "recusado"].includes(s.status)), apr = fin.filter(s => s.status === "aprovado").length, rec = fin.length - apr;
     const corr = L.filter(s => s.versao > 1).length;
     const etapas = [["analise", "AGUARDANDO ANÁLISE"], ["aprovacao", "AGUARDANDO APROVAÇÃO"], ["correcao", "AGUARDANDO CORREÇÃO"]];
     const norm = etapaDe;
@@ -777,7 +858,8 @@
     const vt = venc.reduce((a, v) => a + v[1], 0);
     $$("nvInd").innerHTML = `
       <div class="nv-tile"><span>TAXA DE APROVAÇÃO</span><b>${fin.length ? Math.round(apr / fin.length * 100) + "%" : "—"}</b><small>${fin.length ? `${apr} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
-      <div class="nv-tile"><span>TICKETS QUE PRECISARAM DE CORREÇÃO</span><b>${L.length ? Math.round(corr / L.length * 100) + "%" : "—"}</b><small>${corr} DE ${L.length} TICKETS</small></div>
+      <div class="nv-tile"><span>TAXA DE CORREÇÃO</span><b>${L.length ? Math.round(corr / L.length * 100) + "%" : "—"}</b><small>${corr} DE ${L.length} ${L.length === 1 ? "TICKET PRECISOU" : "TICKETS PRECISARAM"} DE CORREÇÃO</small></div>
+      <div class="nv-tile"><span>TAXA DE REPROVAÇÃO</span><b>${fin.length ? Math.round(rec / fin.length * 100) + "%" : "—"}</b><small>${fin.length ? `${rec} DE ${fin.length} FINALIZADOS` : "NENHUM FINALIZADO AINDA"}</small></div>
       <div class="nv-tile nv-tile-sla"><span>SLA VENCIDO</span><b>${vt}</b>
         <ul>${venc.map(([t, n, de]) => `<li class="${n ? "v" : ""}"><em>${t}</em><strong>${n}</strong><small>de ${de}</small></li>`).join("")}</ul></div>
       <div class="nv-tile nv-tile-sla nv-tile-ciclo" id="nvCiclo"><span>SLA TOTAL · IDAS E VOLTAS</span><b>…</b></div>`;
