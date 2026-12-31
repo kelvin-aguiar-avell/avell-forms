@@ -1019,3 +1019,7 @@ body.nv-on .nv-appnav .nv-mi.nv-mi-ico{position:relative;margin:0 6px 0 0!import
 body.nv-on .nv-appnav .nv-mi.nv-mi-novo[data-v="tipos"]{margin:0 6px 0 0!important}
 body.nv-on .nv-appnav .nv-mi.nv-mi-ico .nv-badge{position:absolute!important;top:-6px;right:-8px;margin:0!important;box-shadow:0 0 0 2px var(--surface)}
 body.nv-on .nv-appnav .nv-mi.nv-mi-ico.nv-mi-alerta::before{content:"";position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:var(--alert,#BA0517);box-shadow:0 0 0 2px var(--surface)}
+.nv-lg-hero ul{gap:28px}
+.nv-lg-hero li{font-size:15px}
+.nv-lg-hero li b{font-size:14px;margin-bottom:4px}
+.nv-lg-hero li span{width:44px;height:44px}

@@ -71,9 +71,6 @@
     </main>
     <aside class="nv-lg-hero" aria-hidden="true">
       <div class="nv-lg-hero-in">
-        <small>PÓS-VENDAS AVELL</small>
-        <h2>AVELL FORMS</h2>
-        <p>Análises de substituição e de restituição do registro à decisão, com prazos, histórico e integração ao Movidesk.</p>
         <ul>
           <li><span>${ICO_LG.pasta}</span><div><b>TUDO EM UM SÓ LUGAR</b>Solicitações, anexos e histórico de cada ticket.</div></li>
           <li><span>${ICO_LG.relogio}</span><div><b>PRAZOS SOB CONTROLE</b>SLA por etapa, contado em dias úteis.</div></li>
@@ -1255,6 +1252,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V39.9", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.8", "31/12/2026", "MELHORIA VISUAL", []],
     ["V39.7", "31/12/2026", "NOVA TELA DE ENTRADA", ["A tela de entrada foi redesenhada: agora tem opção de mostrar a senha e de lembrar o seu e-mail.", "Ao criar ou trocar a senha, os requisitos aparecem na tela e são conferidos enquanto você digita."]],
     ["V39.6", "31/12/2026", "EXCLUIR NOTIFICAÇÕES", ["Agora é possível excluir notificações: uma a uma, pelo X ao lado de cada aviso, ou de uma vez com EXCLUIR LIDAS e EXCLUIR TODAS, no rodapé do painel."]],
