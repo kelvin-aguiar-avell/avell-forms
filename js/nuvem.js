@@ -251,7 +251,7 @@
     const gb = document.createElement("label");
     gb.className = "nv-gbusca"; gb.innerHTML = `${ICO.busca}<input type="search" id="nvGBusca" placeholder="Pesquisar tickets por protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}" aria-label="Pesquisar tickets">`;
     const sw = $$("sinoWrap"); sw.parentNode.insertBefore(gb, sw.nextSibling);
-    $$("nvGBusca").addEventListener("keydown", e => { if(e.key !== "Enter") return; NUVEM.busca = e.target.value.trim(); $$("nvWfBusca").value = NUVEM.busca; NUVEM.modo = "lista"; irPara("workflow"); });
+    $$("nvGBusca").addEventListener("keydown", e => { if(e.key !== "Enter") return; NUVEM.busca = e.target.value.trim(); $$("nvWfBusca").value = NUVEM.busca; irPara("workflow"); });
     menu.querySelectorAll(".nv-mi").forEach(b => b.addEventListener("click", () => irPara(b.dataset.v)));
 
     const main = document.querySelector("main.wrap") || document.body;
@@ -271,10 +271,7 @@
     const wf = document.createElement("section");
     wf.id = "nvWorkflow"; wf.className = "nv-pagina nv-wf";
     wf.innerHTML = `
-      ${cabPg(ICO.ticket, "wf", "TICKETS", "WORKFLOW", `<div class="nv-alterna" role="group" aria-label="Visualização">
-          <button type="button" class="nv-ico" id="nvVerLista" aria-label="Ver em tabela" data-tip="Tabela">${ICO2.lista}</button>
-          <button type="button" class="nv-ico" id="nvVerQuadro" aria-label="Ver em quadro (kanban)" data-tip="Kanban">${ICO.quadro}</button>
-        </div>`)}
+      ${cabPg(ICO.ticket, "wf", "TICKETS", "WORKFLOW")}
       <p class="nv-lv-meta" id="nvLvMeta"></p>
       <div class="nv-filtros-wf">
         <label class="nv-busca">${ICO.busca}<input type="search" id="nvWfBusca" placeholder="Buscar protocolo${ehGestao() ? ", cliente ou solicitante" : " ou cliente"}"></label>
@@ -283,7 +280,7 @@
         <label class="nv-chk"><input type="checkbox" id="nvFiltroVez"><span>SÓ OS QUE AGUARDAM A MINHA AÇÃO</span></label>
       </div>
       <div class="nv-quadro" id="nvQuadro"></div>
-      <div class="nv-tabela-box" id="nvTabelaBox" hidden><table class="nv-tabela"><thead id="nvThead"></thead><tbody id="nvTabela"></tbody></table></div>`;
+`;
     main.insertBefore(wf, inicio.nextSibling);
     /* página do ticket */
     const tk = document.createElement("section");
@@ -327,9 +324,7 @@
 
     $$("nvWfBusca").addEventListener("input", e => { NUVEM.busca = e.target.value; desenharWorkflow(); });
     ["nvFiltroEtapa", "nvFiltroTipo", "nvFiltroVez"].forEach(id => $$(id).addEventListener("change", desenharWorkflow));
-    $$("nvVerQuadro").addEventListener("click", () => { NUVEM.modo = "quadro"; desenharWorkflow(); });
-    $$("nvVerLista").addEventListener("click", () => { NUVEM.modo = "lista"; desenharWorkflow(); });
-    NUVEM.modo = "lista";
+    NUVEM.modo = "quadro";
     window.__colsMax = 2;   /* campos em 2 colunas, como num registro do Salesforce */
     irPara("inicio");
   }
@@ -476,7 +471,7 @@
       const n = NUVEM.lista.filter(s => norm(s) === k).length, vez = NUVEM.lista.filter(s => norm(s) === k && minhaVez(s)).length;
       return `<button type="button" class="nv-kpi k-${k}" data-etapa="${k}"><b>${n}</b><span>${t}</span>${vez ? `<em>${vez} com você</em>` : ""}</button>`;
     }).join("");
-    $$("nvKpis").querySelectorAll(".nv-kpi").forEach(b => b.addEventListener("click", () => { irPara("workflow"); NUVEM.modo = "lista"; $$("nvFiltroEtapa").value = b.dataset.etapa; desenharWorkflow(); }));
+    $$("nvKpis").querySelectorAll(".nv-kpi").forEach(b => b.addEventListener("click", () => { irPara("workflow"); $$("nvFiltroEtapa").value = b.dataset.etapa; desenharWorkflow(); }));
     desenharIndicadores();
   }
 
@@ -601,9 +596,6 @@
   }
   function desenharWorkflow(){
     sincMenus();
-    const lista = NUVEM.modo === "lista";
-    $$("nvVerQuadro").classList.toggle("on", !lista); $$("nvVerLista").classList.toggle("on", lista);
-    $$("nvQuadro").hidden = lista; $$("nvTabelaBox").hidden = !lista;
     const itens = filtrados();
     const ord = NUVEM.ord || (NUVEM.ord = { k: "atualizado_em", d: -1 });
     const COLS = [["numero", "PROTOCOLO", s => numero(s)], ["tipo", "SOLICITAÇÃO", s => tipoNome(s.tipo)], ["cliente", "CLIENTE", s => s.cliente || ""]]
@@ -612,20 +604,7 @@
         ["sla", "SLA", s => { const p = prazoSla(s); return p ? p.getTime() : Infinity; }], ["atualizado_em", "ATUALIZADO", s => new Date(s.atualizado_em).getTime()]]);
     const col = COLS.find(c => c[0] === ord.k) || COLS[COLS.length - 1];
     itens.sort((a, b) => { const x = col[2](a), y = col[2](b); return (typeof x === "string" ? x.localeCompare(y, "pt-BR") : x - y) * ord.d; });
-    $$("nvLvMeta").textContent = `${itens.length} ${itens.length === 1 ? "ITEM" : "ITENS"} · ORDENADO POR ${col[1]} · ATUALIZADO ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
-    if(lista){
-      $$("nvThead").innerHTML = `<tr><th class="nv-th-n"></th>${COLS.map(([k, t]) => `<th aria-sort="${k === ord.k ? (ord.d > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="nv-th-btn" data-k="${k}">${t}<span class="nv-th-ord">${ICO.seta}</span></button></th>`).join("")}</tr>`;
-      $$("nvThead").querySelectorAll(".nv-th-btn").forEach(b => b.addEventListener("click", () => { const k = b.dataset.k; NUVEM.ord = { k, d: ord.k === k ? -ord.d : (k === "atualizado_em" || k === "etapa_desde" ? -1 : 1) }; desenharWorkflow(); }));
-      $$("nvTabela").innerHTML = itens.length ? itens.map((s, n) => { const st = STATUS[s.status] || STATUS.analise, d = diasNaEtapa(s);
-        return `<tr data-id="${s.id}" class="${minhaVez(s) ? "vez" : ""}${foraSla(s) ? " atraso" : ""}" tabindex="0">
-          <td class="nv-td-n">${n + 1}</td>
-          <td class="nv-td-num"><a href="#" tabindex="-1">${escH(numero(s))}</a>${s.versao > 1 ? ` <i>v${s.versao}</i>` : ""}</td><td>${escH(tipoNome(s.tipo))}</td><td>${escH(s.cliente || "—")}</td>
-          ${ehGestao() ? `<td>${escH(s.solicitante_nome)}</td>` : ""}<td><span class="nv-st ${st.cls}">${st.txt}</span></td>
-          <td>${d === 0 ? "hoje" : d === 1 ? "1 dia" : d + " dias"}</td><td>${selo(s) || "—"}</td><td>${quando(s.atualizado_em)}</td></tr>`; }).join("")
-        : `<tr><td colspan="${COLS.length + 1}" class="nv-vazio">Nenhum ticket encontrado.</td></tr>`;
-      $$("nvTabela").querySelectorAll("tr[data-id]").forEach(tr => { const abre = e => { if(e) e.preventDefault(); abrirDetalhe(+tr.dataset.id); }; tr.addEventListener("click", abre); tr.addEventListener("keydown", e => { if(e.key === "Enter") abre(e); }); });
-      return;
-    }
+    $$("nvLvMeta").textContent = `${itens.length} ${itens.length === 1 ? "ITEM" : "ITENS"} · ATUALIZADO ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
     $$("nvQuadro").innerHTML = ETAPAS.map(([st, tit, sub]) => {
       const col = itens.filter(s => s.status === st || (st === "analise" && s.status === "enviado") || (st === "correcao" && s.status === "ajustes"));
       return `<div class="nv-col nv-col-${st}">
