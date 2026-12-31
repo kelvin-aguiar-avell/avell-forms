@@ -836,7 +836,7 @@
           { t: "NO APLICATIVO", itens: [
             "O sininho reúne os avisos sobre os seus tickets e reportes, com título, mensagem e data.",
             "Os avisos não lidos ficam destacados. Clique em um aviso para abrir o ticket ou o reporte relacionado.",
-            "Use MARCAR TUDO COMO LIDO quando terminar de conferir."] },
+            "Use MARCAR TUDO COMO LIDO quando terminar de conferir.", "Para limpar a lista, use o X ao lado de cada aviso ou, no rodapé do painel, EXCLUIR LIDAS e EXCLUIR TODAS."] },
           { t: "AVISO SONORO E DO NAVEGADOR", itens: [
             "Quando um ticket chega para você, o aplicativo emite um aviso sonoro.",
             "Permita as notificações do navegador para ser avisado mesmo com o aplicativo em outra aba."] }
@@ -1215,6 +1215,7 @@
       <p class="nv-dica">PDF ou PNG, até 10 MB cada.</p>`;
   /* ---------- notas de atualização do app (no padrão do app) ---------- */
   const NOTAS = [
+    ["V39.6", "31/12/2026", "EXCLUIR NOTIFICAÇÕES", ["Agora é possível excluir notificações: uma a uma, pelo X ao lado de cada aviso, ou de uma vez com EXCLUIR LIDAS e EXCLUIR TODAS, no rodapé do painel."]],
     ["V38.7", "31/12/2026", "MELHORIA VISUAL", []],
     ["V38.5", "31/12/2026", "NOVA CENTRAL DE ORIENTAÇÃO", ["A central de orientação agora é uma página própria, com uma trilha de treinamento completa: artigos organizados por tema, progresso salvo e navegação entre os artigos."]],
     ["V38.4", "31/12/2026", "CENTRAL DE REPORTES", ["As etapas finais passam a se chamar APROVADO e REPROVADO.", "O reporte de erro agora é a central de reportes, nas bolinhas: envie sugestões de melhoria ou incidentes (com anexo de evidência) e acompanhe o status de cada um.", "Você é notificado quando o seu reporte for respondido."]],
@@ -2115,6 +2116,7 @@
   NUVEM.tocarSom = tocarSom;
   /* abre o ticket pela notificação do sininho */
   document.addEventListener("click", e => {
+    if(e.target.closest && e.target.closest(".sino-del")) return;
     const li = e.target.closest && e.target.closest("#sinoLista li");
     if(!li || !NUVEM.perfil) return;
     if(/reporte/i.test(li.textContent)) return irPara("reportes");

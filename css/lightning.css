@@ -937,3 +937,15 @@ body.nv-on .nv-mvd-box span.nv-th-btn:hover{background:transparent;color:var(--s
 .nv-mvd-txt,.nv-mvd-det{text-transform:none}
 .nv-mvd-det{max-width:360px;color:var(--sub);font-size:12px}
 .nv-mvd-ult dd{text-transform:none;font-family:ui-monospace,Consolas,monospace;font-size:12px!important}
+/* excluir notificações */
+body.nv-on .sino-lista li{position:relative}
+body.nv-on .sino-lista li > div{padding-right:22px}
+.sino-del{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .12s}
+.sino-del svg{width:12px;height:12px}
+body.nv-on .sino-lista li:hover .sino-del,.sino-del:focus-visible{opacity:1}
+.sino-del:hover{background:var(--bg);color:#BA0517}
+.sino-rod{display:flex;justify-content:flex-end;gap:16px;padding:9px 14px;border-top:1px solid var(--line-2);background:var(--surface-2);border-radius:0 0 4px 4px}
+.sino-acao{border:0;background:transparent;padding:0;color:var(--accent);font:inherit;font-size:11px;font-weight:700;letter-spacing:.03em;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.sino-acao.perigo{color:#BA0517}
+.sino-acao:disabled{color:var(--muted);text-decoration:none;cursor:default}
+@media (hover:none){.sino-del{opacity:1}}
